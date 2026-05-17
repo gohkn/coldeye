@@ -1,0 +1,146 @@
+"""
+Configuration for the Cold Eye Screener.
+
+All thresholds, ticker universe, and runtime knobs live here so users can
+tune the screener without touching core logic. Values default to those
+derived from Cold Eye's《三十年股票投资心得》 framework.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Default ticker universe — Bursa Malaysia large/mid caps
+# All KLSE tickers require the `.KL` suffix on Yahoo Finance
+# ─────────────────────────────────────────────────────────────────────────────
+
+DEFAULT_TICKERS: list[str] = [
+    # Banking & Finance — Cold Eye's favorite sector
+    "1155.KL",  # Maybank          (冷眼极品股之一)
+    "1295.KL",  # Public Bank      (冷眼极品股之一)
+    "1023.KL",  # CIMB Group
+    "1066.KL",  # RHB Bank
+    "5819.KL",  # Hong Leong Bank
+    "1082.KL",  # Hong Leong Financial Group
+    "5185.KL",  # Affin Bank
+    "2488.KL",  # Alliance Bank
+    "5258.KL",  # Bursa Malaysia
+    "1171.KL",  # MBSB
+    # Utilities & Telco
+    "5347.KL",  # Tenaga Nasional
+    "5209.KL",  # Gas Malaysia
+    "6033.KL",  # Petronas Gas
+    "4677.KL",  # YTL Corp
+    "6742.KL",  # YTL Power
+    "5031.KL",  # Time dotCom
+    "6012.KL",  # Maxis
+    "4863.KL",  # Telekom Malaysia
+    "6947.KL",  # CelcomDigi
+    # Consumer & Healthcare
+    "4197.KL",  # Sime Darby
+    "4707.KL",  # Nestle Malaysia
+    "3026.KL",  # Dutch Lady
+    "3719.KL",  # Carlsberg
+    "3255.KL",  # Heineken
+    "7084.KL",  # QL Resources
+    "5168.KL",  # Hartalega
+    "5878.KL",  # KPJ Healthcare
+    "5225.KL",  # IHH Healthcare
+    # Plantations
+    "2089.KL",  # United Plantations
+    "5285.KL",  # SD Guthrie
+    "1961.KL",  # IOI Corp
+    "2445.KL",  # Kuala Lumpur Kepong
+    # Oil & Gas / Industrials
+    "5681.KL",  # Petronas Dagangan
+    "5183.KL",  # Petronas Chemicals
+    "5246.KL",  # Westports
+    "3034.KL",  # Hap Seng Consolidated
+    "5398.KL",  # Gamuda
+    "6888.KL",  # Axiata
+    # REITs
+    "5106.KL",  # IGB REIT
+    "5212.KL",  # Pavilion REIT
+    "5176.KL",  # Sunway REIT
+    "5180.KL",  # CapitaLand Malaysia Trust
+]
+
+
+@dataclass(frozen=True)
+class ColdEyeConfig:
+    """
+    Screening thresholds — straight from Cold Eye's《三十年股票投资心得》framework.
+
+    Tweak via constructor, environment variables, or a YAML file.
+    """
+
+    # ⭐ 1 — Management (proxy via profitability)
+    min_roe: float = 0.10  # ≥ 10%
+
+    # ⭐ 2 — Growth
+    min_revenue_cagr: float = 0.03  # ≥ 3% revenue CAGR
+    min_eps_cagr: float = 0.05  # ≥ 5% EPS CAGR
+
+    # ⭐ 3 — Earnings stability
+    min_profitable_years: int = 5
+
+    # ⭐ 4 — Financial strength
+    max_debt_to_equity: float = 1.0
+    min_free_cash_flow: float = 0.0
+
+    # ⭐ 5 — Scale / enduring demand
+    min_market_cap_myr: float = 1_000_000_000  # RM 1 billion
+
+    # Cold Eye valuation rules
+    max_per: float = 15.0  # 8x no growth / 10x reasonable / 15x fast growers
+    min_dividend_yield: float = 0.04  # beats FD + inflation
+    max_dividend_yield: float = 0.15  # cap to exclude yield-traps
+    min_payout_ratio: float = 0.40
+    max_payout_ratio: float = 0.80
+
+    # Runtime
+    api_sleep_sec: float = 0.5  # politeness delay
+    history_lookback_years: int = 5
+    output_dir: Path = field(default_factory=lambda: Path("./data"))
+    tickers: list[str] = field(default_factory=lambda: list(DEFAULT_TICKERS))
+
+    # Output files
+    winners_csv: str = "coldeye_winners.csv"
+    full_csv: str = "coldeye_full.csv"
+
+    @classmethod
+    def from_env(cls) -> "ColdEyeConfig":
+        """Load with environment variable overrides (COLDEYE_MIN_ROE, etc.)."""
+        kwargs: dict = {}
+        for fld in cls.__dataclass_fields__.values():
+            env_key = f"COLDEYE_{fld.name.upper()}"
+            if env_key in os.environ:
+                raw = os.environ[env_key]
+                # Cast based on field type annotation
+                if fld.type is float:
+                    kwargs[fld.name] = float(raw)
+                elif fld.type is int:
+                    kwargs[fld.name] = int(raw)
+                elif fld.type is Path:
+                    kwargs[fld.name] = Path(raw)
+                elif fld.name == "tickers":
+                    kwargs[fld.name] = [t.strip() for t in raw.split(",") if t.strip()]
+                else:
+                    kwargs[fld.name] = raw
+        return cls(**kwargs)
+
+    @classmethod
+    def from_yaml(cls, path: Path | str) -> "ColdEyeConfig":
+        """Load from a YAML config file."""
+        import yaml
+
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+
+        if "output_dir" in data:
+            data["output_dir"] = Path(data["output_dir"])
+        return cls(**data)

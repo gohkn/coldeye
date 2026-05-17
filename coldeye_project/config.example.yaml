@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Cold Eye Screener — example config
+# Copy this to config.yaml and tune to taste.
+# Run with: coldeye screen --config config.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ⭐ 1 — Management (proxy via profitability)
+min_roe: 0.10                 # Return on Equity ≥ 10%
+
+# ⭐ 2 — Growth
+min_revenue_cagr: 0.03        # 3% revenue CAGR
+min_eps_cagr: 0.05            # 5% EPS CAGR
+
+# ⭐ 3 — Earnings stability
+min_profitable_years: 5
+
+# ⭐ 4 — Financial strength
+max_debt_to_equity: 1.0       # Debt ≤ Equity
+min_free_cash_flow: 0.0       # Must be positive
+
+# ⭐ 5 — Scale / enduring demand (proxy)
+min_market_cap_myr: 1000000000   # RM 1 billion
+
+# Cold Eye's valuation rules
+max_per: 15.0                 # 8x no-growth, 10x reasonable, 15x fast-growers
+min_dividend_yield: 0.04      # Beats FD + inflation
+max_dividend_yield: 0.15      # Cap to exclude yield-traps
+min_payout_ratio: 0.40
+max_payout_ratio: 0.80
+
+# Runtime
+api_sleep_sec: 0.5
+history_lookback_years: 5
+output_dir: ./data
+winners_csv: coldeye_winners.csv
+full_csv: coldeye_full.csv
+
+# Override the ticker universe (uncomment to use)
+# tickers:
+#   - 1295.KL    # Public Bank
+#   - 1155.KL    # Maybank
+#   - 1023.KL    # CIMB
+#   - 5347.KL    # Tenaga
+#   - 4863.KL    # Telekom Malaysia

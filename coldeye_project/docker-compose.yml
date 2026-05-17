@@ -1,0 +1,21 @@
+version: "3.9"
+
+services:
+  coldeye:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: coldeye-screener:latest
+    container_name: coldeye
+    volumes:
+      # CSV outputs land here on the host
+      - ./data:/app/data
+      # Optional: mount a custom config file
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      # Override any threshold without rebuilding the image
+      # COLDEYE_MIN_ROE: "0.12"
+      # COLDEYE_MAX_PER: "12"
+      COLDEYE_OUTPUT_DIR: /app/data
+    # Override the default CMD here:
+    command: ["screen", "--output-dir", "/app/data"]

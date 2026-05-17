@@ -1,0 +1,209 @@
+"""
+Unit tests for the Cold Eye screener.
+
+These tests cover the pure-Python logic only (helpers + evaluate) so they
+run offline without yfinance hits.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from coldeye.config import ColdEyeConfig
+from coldeye.screener import (
+    ColdEyeMetrics,
+    _cagr,
+    _normalize_de,
+    _normalize_yield,
+    _safe_float,
+    evaluate,
+)
+
+
+# ─── helpers ────────────────────────────────────────────────────────────────
+
+
+class TestSafeFloat:
+    def test_valid_number(self):
+        assert _safe_float(3.14) == 3.14
+        assert _safe_float("2.5") == 2.5
+
+    def test_none(self):
+        assert _safe_float(None) is None
+
+    def test_nan(self):
+        assert _safe_float(float("nan")) is None
+
+    def test_inf(self):
+        assert _safe_float(float("inf")) is None
+
+    def test_invalid_string(self):
+        assert _safe_float("abc") is None
+
+
+class TestNormalizeYield:
+    def test_decimal_form(self):
+        # 4.5% already as decimal
+        assert _normalize_yield(0.045) == 0.045
+
+    def test_percent_form(self):
+        # 4.5% as percent
+        assert _normalize_yield(4.5) == 0.045
+
+    def test_none(self):
+        assert _normalize_yield(None) is None
+
+    def test_boundary(self):
+        # Yields above 1.0 (100%) treated as percent form
+        assert _normalize_yield(1.5) == 0.015
+
+
+class TestNormalizeDE:
+    def test_percent_form(self):
+        # yfinance reports 75.3 meaning 0.753
+        assert _normalize_de(75.3) == pytest.approx(0.753)
+
+    def test_decimal_form(self):
+        # Already a decimal
+        assert _normalize_de(0.5) == 0.5
+
+    def test_none(self):
+        assert _normalize_de(None) is None
+
+
+class TestCAGR:
+    def test_basic_growth(self):
+        # 100 → 121 over 2 years = 10% CAGR
+        assert _cagr(100, 121, 2) == pytest.approx(0.1, rel=1e-3)
+
+    def test_no_growth(self):
+        assert _cagr(100, 100, 5) == 0.0
+
+    def test_negative_start(self):
+        # Can't compute CAGR with sign change
+        assert _cagr(-10, 100, 3) is None
+
+    def test_none_inputs(self):
+        assert _cagr(None, 100, 3) is None
+        assert _cagr(100, None, 3) is None
+
+    def test_zero_years(self):
+        assert _cagr(100, 200, 0) is None
+
+
+# ─── evaluate() — the core scoring logic ────────────────────────────────────
+
+
+@pytest.fixture
+def default_config() -> ColdEyeConfig:
+    return ColdEyeConfig()
+
+
+@pytest.fixture
+def perfect_stock() -> ColdEyeMetrics:
+    """A hypothetical stock that should earn all 5 stars + pass valuation."""
+    return ColdEyeMetrics(
+        ticker="TEST.KL",
+        name="Perfect Test Co",
+        price=10.0,
+        market_cap=5_000_000_000,
+        roe=0.15,
+        revenue_cagr=0.08,
+        eps_cagr=0.10,
+        profitable_years=10,
+        debt_to_equity=0.5,
+        free_cash_flow=500_000_000,
+        per=12.0,
+        dividend_yield=0.05,
+        payout_ratio=0.60,
+    )
+
+
+class TestEvaluate:
+    def test_perfect_stock_gets_5_stars(self, perfect_stock, default_config):
+        m = evaluate(perfect_stock, default_config)
+        assert m.stars == 5
+        assert m.valuation_pass is True
+        assert all(m.star_breakdown.values())
+
+    def test_low_roe_loses_star_1(self, perfect_stock, default_config):
+        perfect_stock.roe = 0.05  # below 10% threshold
+        m = evaluate(perfect_stock, default_config)
+        assert m.stars == 4
+        assert m.star_breakdown["star1_management"] is False
+
+    def test_no_growth_loses_star_2(self, perfect_stock, default_config):
+        perfect_stock.eps_cagr = 0.01  # below 5%
+        m = evaluate(perfect_stock, default_config)
+        assert m.star_breakdown["star2_growth"] is False
+
+    def test_unstable_earnings_loses_star_3(self, perfect_stock, default_config):
+        perfect_stock.profitable_years = 2
+        m = evaluate(perfect_stock, default_config)
+        assert m.star_breakdown["star3_stability"] is False
+
+    def test_high_debt_loses_star_4(self, perfect_stock, default_config):
+        perfect_stock.debt_to_equity = 1.5
+        m = evaluate(perfect_stock, default_config)
+        assert m.star_breakdown["star4_financial_strength"] is False
+
+    def test_negative_fcf_loses_star_4(self, perfect_stock, default_config):
+        perfect_stock.free_cash_flow = -1_000_000
+        m = evaluate(perfect_stock, default_config)
+        assert m.star_breakdown["star4_financial_strength"] is False
+
+    def test_small_cap_loses_star_5(self, perfect_stock, default_config):
+        perfect_stock.market_cap = 500_000_000  # under RM 1B
+        m = evaluate(perfect_stock, default_config)
+        assert m.star_breakdown["star5_scale"] is False
+
+    def test_high_per_fails_valuation(self, perfect_stock, default_config):
+        perfect_stock.per = 25.0  # above 15
+        m = evaluate(perfect_stock, default_config)
+        assert m.valuation_pass is False
+
+    def test_low_yield_fails_valuation(self, perfect_stock, default_config):
+        perfect_stock.dividend_yield = 0.02  # below 4%
+        m = evaluate(perfect_stock, default_config)
+        assert m.valuation_pass is False
+
+    def test_excessive_yield_flagged_as_trap(self, perfect_stock, default_config):
+        # 20% yield → likely yield-trap, should fail
+        perfect_stock.dividend_yield = 0.20
+        m = evaluate(perfect_stock, default_config)
+        assert m.valuation_pass is False
+
+    def test_payout_ratio_too_high_fails(self, perfect_stock, default_config):
+        # 95% payout means little buffer for downturns
+        perfect_stock.payout_ratio = 0.95
+        m = evaluate(perfect_stock, default_config)
+        assert m.valuation_pass is False
+
+    def test_missing_data_loses_stars(self, default_config):
+        empty = ColdEyeMetrics(ticker="EMPTY.KL")
+        m = evaluate(empty, default_config)
+        assert m.stars == 0
+        assert m.valuation_pass is False
+
+
+# ─── config ──────────────────────────────────────────────────────────────────
+
+
+class TestConfig:
+    def test_default_values(self):
+        cfg = ColdEyeConfig()
+        assert cfg.min_roe == 0.10
+        assert cfg.max_per == 15.0
+        assert cfg.max_debt_to_equity == 1.0
+
+    def test_env_override(self, monkeypatch):
+        monkeypatch.setenv("COLDEYE_MIN_ROE", "0.15")
+        monkeypatch.setenv("COLDEYE_MAX_PER", "20.0")
+        cfg = ColdEyeConfig.from_env()
+        assert cfg.min_roe == 0.15
+        assert cfg.max_per == 20.0
+
+    def test_env_tickers_override(self, monkeypatch):
+        monkeypatch.setenv("COLDEYE_TICKERS", "1295.KL,1155.KL,1023.KL")
+        cfg = ColdEyeConfig.from_env()
+        assert cfg.tickers == ["1295.KL", "1155.KL", "1023.KL"]
