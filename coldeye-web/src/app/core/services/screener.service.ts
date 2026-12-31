@@ -448,6 +448,7 @@ export class ScreenerService {
     const maxPer = overrides?.max_per ?? DEFAULT_CONFIG.max_per;
     const minYield = overrides?.min_dividend_yield ?? DEFAULT_CONFIG.min_dividend_yield;
     const maxDe = overrides?.max_debt_to_equity ?? DEFAULT_CONFIG.max_debt_to_equity;
+    const minProfYears = overrides?.min_profitable_years ?? DEFAULT_CONFIG.min_profitable_years;
 
     const evaluated = stocks.map((s) => {
       const s1 = s.roe !== null && s.roe >= minRoe;
@@ -456,7 +457,7 @@ export class ScreenerService {
         s.eps_cagr !== null &&
         s.revenue_cagr >= DEFAULT_CONFIG.min_revenue_cagr &&
         s.eps_cagr >= DEFAULT_CONFIG.min_eps_cagr;
-      const s3 = s.profitable_years >= DEFAULT_CONFIG.min_profitable_years;
+      const s3 = s.profitable_years >= minProfYears;
       const s4 =
         s.debt_to_equity !== null &&
         s.debt_to_equity <= maxDe &&

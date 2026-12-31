@@ -66,7 +66,9 @@ interface BarItem {
                 <!-- Grid lines -->
                 @for (tick of xTicks(); track tick.val) {
                   <line [attr.x1]="tick.x" y1="20" [attr.x2]="tick.x" y2="236" class="grid-line" />
-                  <text [attr.x]="tick.x" y="256" text-anchor="middle" class="axis-label">{{ tick.val }}x</text>
+                  <text [attr.x]="tick.x" y="256" text-anchor="middle" class="axis-label">
+                    {{ tick.val === 30 ? '30+x' : tick.val + 'x' }}
+                  </text>
                 }
                 @for (tick of yTicks(); track tick.val) {
                   <line x1="54" [attr.y1]="tick.y" x2="620" [attr.y2]="tick.y" class="grid-line" />

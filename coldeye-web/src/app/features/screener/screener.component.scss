@@ -83,8 +83,7 @@
   gap: 16px;
 }
 
-.filters-grid,
-.thresholds-grid {
+.filters-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
@@ -97,6 +96,13 @@
   @media (max-width: 560px) {
     grid-template-columns: 1fr;
   }
+}
+
+.thresholds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  align-items: end;
 }
 
 .thresholds-panel {

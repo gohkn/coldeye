@@ -56,6 +56,7 @@ export interface ScreenRequest {
   max_per?: number;
   min_dividend_yield?: number;
   max_debt_to_equity?: number;
+  min_profitable_years?: number;
 }
 
 export interface ColdEyeQuote {

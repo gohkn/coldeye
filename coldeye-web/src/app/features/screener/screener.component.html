@@ -92,6 +92,19 @@
 
   <!-- Filters -->
   <section class="arch-card filters-card" aria-label="Filter controls">
+    <div class="presets-row">
+      <span class="mono-label">Quick Views</span>
+      <div class="preset-chips">
+        <button type="button" class="chip" (click)="applyPreset('strict')">Strict 4+★ &amp; Val</button>
+        <button type="button" class="chip" (click)="applyPreset('quality')">Quality (3+★)</button>
+        <button type="button" class="chip" (click)="applyPreset('valuation')">Valuation Pass</button>
+        <button type="button" class="chip" (click)="applyPreset('all')">All Screened ({{ stocks().length }})</button>
+      </div>
+      @if (autoRelaxedNotice()) {
+        <span class="preset-note">0 strict 4+★ winners in current snapshot (Yahoo Finance provides 4y history); showing 3+★ leaders.</span>
+      }
+    </div>
+
     <div class="filters-grid">
       <div class="field">
         <label for="search-input" class="field__label">Search Ticker / Company</label>
@@ -208,6 +221,20 @@
               class="input"
               [ngModel]="maxDe()"
               (ngModelChange)="maxDe.set(+$event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="prof-years-input" class="field__label">Min Profitable Yrs</label>
+            <input
+              id="prof-years-input"
+              type="number"
+              min="1"
+              max="10"
+              step="1"
+              class="input"
+              [ngModel]="minProfYears()"
+              (ngModelChange)="minProfYears.set(+$event)"
             />
           </div>
         </div>

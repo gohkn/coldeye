@@ -37,6 +37,8 @@ export class ScreenerComponent implements OnInit {
   readonly maxPer = signal<number>(15);
   readonly minYieldPct = signal<number>(4);
   readonly maxDe = signal<number>(1.0);
+  readonly minProfYears = signal<number>(5);
+  readonly autoRelaxedNotice = signal<boolean>(false);
 
   // Sort state
   readonly sortKey = signal<SortKey>('stars');
@@ -112,6 +114,11 @@ export class ScreenerComponent implements OnInit {
     this.screener.getResults(4).subscribe({
       next: (res) => {
         this.stocks.set(res.full);
+        if (res.full.length > 0 && this.filteredStocks().length === 0) {
+          this.minStarsFilter.set(3);
+          this.valuationOnly.set(false);
+          this.autoRelaxedNotice.set(true);
+        }
         this.loading.set(false);
       },
       error: () => {
@@ -121,12 +128,32 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
+  applyPreset(preset: 'strict' | 'quality' | 'valuation' | 'all'): void {
+    this.autoRelaxedNotice.set(false);
+    this.searchQuery.set('');
+    this.sectorFilter.set('all');
+    if (preset === 'strict') {
+      this.minStarsFilter.set(4);
+      this.valuationOnly.set(true);
+    } else if (preset === 'quality') {
+      this.minStarsFilter.set(3);
+      this.valuationOnly.set(false);
+    } else if (preset === 'valuation') {
+      this.minStarsFilter.set(0);
+      this.valuationOnly.set(true);
+    } else {
+      this.minStarsFilter.set(0);
+      this.valuationOnly.set(false);
+    }
+  }
+
   applyThresholds(): void {
     const overrides = {
       min_roe: this.minRoePct() / 100,
       max_per: this.maxPer(),
       min_dividend_yield: this.minYieldPct() / 100,
       max_debt_to_equity: this.maxDe(),
+      min_profitable_years: this.minProfYears(),
     };
     const evaluated = this.screener.evaluateList(
       this.stocks(),
@@ -142,6 +169,7 @@ export class ScreenerComponent implements OnInit {
     this.maxPer.set(15);
     this.minYieldPct.set(4);
     this.maxDe.set(1.0);
+    this.minProfYears.set(5);
     this.applyThresholds();
   }
 
