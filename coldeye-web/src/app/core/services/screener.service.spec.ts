@@ -75,4 +75,21 @@ describe('ScreenerService', () => {
     expect(res.full[0].valuation_status).toBe('insufficient');
     expect(res.full[0].data_sufficient).toBe(false);
   });
+
+  it('applies bank-adjusted Star 4 for Financial Services when FCF/DE are null', () => {
+    const res = service.evaluateList(
+      [
+        {
+          ...SNAPSHOT_STOCKS[0],
+          sector: 'Financial Services',
+          profitable_years: 4,
+          debt_to_equity: null,
+          free_cash_flow: null,
+        },
+      ],
+      4,
+    );
+    expect(res.full[0].star4_financial_strength).toBe(true);
+    expect(res.full[0].notes).toContain('bank-adjusted');
+  });
 });

@@ -260,6 +260,20 @@
           </div>
         </div>
 
+        <div class="field">
+          <label for="custom-tickers-input" class="field__label">
+            Custom Live Tickers (optional, comma-separated)
+          </label>
+          <input
+            id="custom-tickers-input"
+            type="text"
+            class="input"
+            placeholder="e.g. 1295.KL, 1155.KL, 1023.KL (leave blank for default 42)"
+            [ngModel]="customTickers()"
+            (ngModelChange)="customTickers.set($event)"
+          />
+        </div>
+
         <div class="thresholds-actions">
           <span class="mono-label">Cold Eye Defaults: ROE ≥ 10%, PER ≤ 15x, Yield ≥ 4%, D/E ≤ 1.0</span>
           <div class="lookup-form">
@@ -424,6 +438,10 @@
 
 <app-stock-modal
   [stock]="selectedStock()"
+  [inWatchlist]="selectedStock() ? watchlist.has(selectedStock()!.ticker) : false"
+  [inCompare]="selectedStock() ? compareTickers().includes(selectedStock()!.ticker) : false"
+  (toggleWatchlist)="watchlist.toggle($event)"
+  (toggleCompare)="toggleCompare($event)"
   (closed)="selectedStock.set(null)"
 />
 

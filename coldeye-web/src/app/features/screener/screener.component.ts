@@ -62,6 +62,7 @@ export class ScreenerComponent implements OnInit {
   readonly minYieldPct = signal<number>(4);
   readonly maxDe = signal<number>(1.0);
   readonly minProfYears = signal<number>(5);
+  readonly customTickers = signal<string>('');
   readonly autoRelaxedNotice = signal<boolean>(false);
 
   // Sort state
@@ -215,13 +216,19 @@ export class ScreenerComponent implements OnInit {
   runLiveScreen(): void {
     this.runningLive.set(true);
     this.errorMsg.set(null);
+    const parsedTickers = this.customTickers()
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
     this.screener
       .runScreen({
+        tickers: parsedTickers.length > 0 ? parsedTickers : undefined,
         min_stars: this.minStarsFilter(),
         min_roe: this.minRoePct() / 100,
         max_per: this.maxPer(),
         min_dividend_yield: this.minYieldPct() / 100,
         max_debt_to_equity: this.maxDe(),
+        min_profitable_years: this.minProfYears(),
       })
       .subscribe({
         next: (res) => {

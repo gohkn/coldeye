@@ -49,6 +49,30 @@ import { StockMetrics } from '../../../core/models/screener.models';
             @if (stock.market_cap !== null) {
               <span class="tech-tag tabular">MCap {{ formatMoney(stock.market_cap) }}</span>
             }
+            @if (stock.data_sufficient === false) {
+              <span class="badge badge--orange">Incomplete Data</span>
+            }
+          </div>
+
+          @if (stock.notes) {
+            <p class="modal-note">{{ stock.notes }}</p>
+          }
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="toggleWatchlist.emit(stock.ticker)"
+            >
+              {{ inWatchlist ? '★ Saved in Watchlist' : '☆ Save to Watchlist' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              (click)="toggleCompare.emit(stock.ticker)"
+            >
+              {{ inCompare ? '✓ Selected for Compare' : '+ Add to Compare' }}
+            </button>
           </div>
 
           <section class="score-section radar-section">
@@ -307,11 +331,32 @@ import { StockMetrics } from '../../../core/models/screener.models';
       font-size: 10px;
       font-weight: 500;
     }
+
+    .modal-note {
+      margin: 12px 0 0;
+      padding: 8px 12px;
+      border-radius: var(--radius-control);
+      background: var(--bg-subtle);
+      border: 1px solid var(--card-border);
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
   `,
 })
 export class StockModalComponent implements OnChanges {
   @Input() stock: StockMetrics | null = null;
+  @Input() inWatchlist = false;
+  @Input() inCompare = false;
   @Output() closed = new EventEmitter<void>();
+  @Output() toggleWatchlist = new EventEmitter<string>();
+  @Output() toggleCompare = new EventEmitter<string>();
   @ViewChild('dialogEl') dialogRef?: ElementRef<HTMLDialogElement>;
 
   ngOnChanges(): void {

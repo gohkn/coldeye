@@ -458,11 +458,14 @@ export class ScreenerService {
         s.revenue_cagr >= DEFAULT_CONFIG.min_revenue_cagr &&
         s.eps_cagr >= DEFAULT_CONFIG.min_eps_cagr;
       const s3 = s.profitable_years >= minProfYears;
+      const isBank = s.sector === 'Financial Services';
       const s4 =
-        s.debt_to_equity !== null &&
-        s.debt_to_equity <= maxDe &&
-        s.free_cash_flow !== null &&
-        s.free_cash_flow > 0;
+        isBank && (s.debt_to_equity === null || s.free_cash_flow === null)
+          ? s.roe !== null && s.roe >= minRoe && s.profitable_years >= Math.min(4, minProfYears)
+          : s.debt_to_equity !== null &&
+            s.debt_to_equity <= maxDe &&
+            s.free_cash_flow !== null &&
+            s.free_cash_flow > 0;
       const s5 = s.market_cap !== null && s.market_cap >= DEFAULT_CONFIG.min_market_cap_myr;
       const stars = [s1, s2, s3, s4, s5].filter(Boolean).length;
 
@@ -484,7 +487,6 @@ export class ScreenerService {
           ? 'pass'
           : 'fail';
 
-      const isBank = s.sector === 'Financial Services';
       const hasCore =
         s.roe !== null &&
         s.revenue_cagr !== null &&
@@ -492,6 +494,14 @@ export class ScreenerService {
         s.market_cap !== null;
       const hasStrength =
         isBank || (s.debt_to_equity !== null && s.free_cash_flow !== null);
+
+      const bankNote =
+        isBank && (s.debt_to_equity === null || s.free_cash_flow === null)
+          ? 'Financial Services: bank-adjusted Star 4'
+          : '';
+      const notes = s.notes
+        ? s.notes
+        : bankNote;
 
       return {
         ...s,
@@ -504,6 +514,7 @@ export class ScreenerService {
         valuation_pass: valuationStatus === 'pass',
         valuation_status: valuationStatus,
         data_sufficient: hasValData && hasCore && hasStrength,
+        notes,
       };
     });
 
