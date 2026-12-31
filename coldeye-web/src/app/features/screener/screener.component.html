@@ -341,9 +341,22 @@
               <td class="num tabular" data-label="D/E">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
               <td data-label="Valuation">
-                <span class="badge" [class.badge--green]="row.valuation_pass" [class.badge--pink]="!row.valuation_pass">
-                  {{ row.valuation_pass ? 'PASS' : 'FAIL' }}
-                </span>
+                @switch (valuationStatus(row)) {
+                  @case ('pass') {
+                    <span class="badge badge--green">PASS</span>
+                  }
+                  @case ('insufficient') {
+                    <span
+                      class="badge badge--orange"
+                      title="Missing PER, Dividend Yield, or Payout Ratio — insufficient data to judge"
+                    >
+                      INSUFFICIENT
+                    </span>
+                  }
+                  @default {
+                    <span class="badge badge--pink">FAIL</span>
+                  }
+                }
               </td>
             </tr>
           } @empty {

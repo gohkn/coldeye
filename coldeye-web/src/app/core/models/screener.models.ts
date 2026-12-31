@@ -22,6 +22,8 @@ export interface StockMetrics {
   star4_financial_strength?: boolean;
   star5_scale?: boolean;
   valuation_pass: boolean;
+  valuation_status?: 'pass' | 'fail' | 'insufficient';
+  data_sufficient?: boolean;
   notes?: string;
 }
 

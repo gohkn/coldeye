@@ -65,4 +65,14 @@ describe('ScreenerService', () => {
     const relaxed = service.evaluateList(SNAPSHOT_STOCKS, 4, { max_per: 25.0 });
     expect(relaxed.winners_count).toBeGreaterThan(strict.winners_count);
   });
+
+  it('marks stocks with missing valuation inputs as insufficient', () => {
+    const res = service.evaluateList(
+      [{ ...SNAPSHOT_STOCKS[0], per: null, payout_ratio: null }],
+      4,
+    );
+    expect(res.full[0].valuation_pass).toBe(false);
+    expect(res.full[0].valuation_status).toBe('insufficient');
+    expect(res.full[0].data_sufficient).toBe(false);
+  });
 });

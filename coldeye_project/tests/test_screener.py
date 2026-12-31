@@ -258,3 +258,18 @@ class TestSourceEnhancements:
         assert m.profitable_years == 5
         assert m.notes == "verified"
 
+    def test_insufficient_data_status(self):
+        cfg = ColdEyeConfig()
+        incomplete = ColdEyeMetrics(
+            ticker="9999.KL",
+            roe=0.14,
+            per=None,
+            dividend_yield=0.05,
+            payout_ratio=None,
+        )
+        res = evaluate(incomplete, cfg)
+        assert res.valuation_pass is False
+        assert res.valuation_status == "insufficient"
+        assert res.data_sufficient is False
+
+

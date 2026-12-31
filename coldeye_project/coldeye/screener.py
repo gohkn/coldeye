@@ -69,6 +69,8 @@ class ColdEyeMetrics:
     stars: int = 0
     star_breakdown: dict = field(default_factory=dict)
     valuation_pass: bool = False
+    valuation_status: str = "fail"  # "pass" | "fail" | "insufficient"
+    data_sufficient: bool = True
     notes: str = ""
 
 
@@ -338,6 +340,11 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
     m.stars = sum(1 for v in sb.values() if v)
 
     # Cold Eye's valuation rules (separate from star score)
+    has_val_data = (
+        m.per is not None
+        and m.dividend_yield is not None
+        and m.payout_ratio is not None
+    )
     per_ok = m.per is not None and 0 < m.per <= cfg.max_per
     yield_ok = (
         m.dividend_yield is not None
@@ -347,7 +354,27 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
         m.payout_ratio is not None
         and cfg.min_payout_ratio <= m.payout_ratio <= cfg.max_payout_ratio
     )
-    m.valuation_pass = per_ok and yield_ok and payout_ok
+    if not has_val_data:
+        m.valuation_pass = False
+        m.valuation_status = "insufficient"
+    elif per_ok and yield_ok and payout_ok:
+        m.valuation_pass = True
+        m.valuation_status = "pass"
+    else:
+        m.valuation_pass = False
+        m.valuation_status = "fail"
+
+    is_bank = m.sector == "Financial Services"
+    has_core = (
+        m.roe is not None
+        and m.revenue_cagr is not None
+        and m.eps_cagr is not None
+        and m.market_cap is not None
+    )
+    has_strength = is_bank or (
+        m.debt_to_equity is not None and m.free_cash_flow is not None
+    )
+    m.data_sufficient = bool(has_val_data and has_core and has_strength)
 
     return m
 

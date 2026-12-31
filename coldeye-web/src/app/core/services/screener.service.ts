@@ -466,6 +466,8 @@ export class ScreenerService {
       const s5 = s.market_cap !== null && s.market_cap >= DEFAULT_CONFIG.min_market_cap_myr;
       const stars = [s1, s2, s3, s4, s5].filter(Boolean).length;
 
+      const hasValData =
+        s.per !== null && s.dividend_yield !== null && s.payout_ratio !== null;
       const perOk = s.per !== null && s.per > 0 && s.per <= maxPer;
       const yieldOk =
         s.dividend_yield !== null &&
@@ -476,6 +478,21 @@ export class ScreenerService {
         s.payout_ratio >= DEFAULT_CONFIG.min_payout_ratio &&
         s.payout_ratio <= DEFAULT_CONFIG.max_payout_ratio;
 
+      const valuationStatus: 'pass' | 'fail' | 'insufficient' = !hasValData
+        ? 'insufficient'
+        : perOk && yieldOk && payoutOk
+          ? 'pass'
+          : 'fail';
+
+      const isBank = s.sector === 'Financial Services';
+      const hasCore =
+        s.roe !== null &&
+        s.revenue_cagr !== null &&
+        s.eps_cagr !== null &&
+        s.market_cap !== null;
+      const hasStrength =
+        isBank || (s.debt_to_equity !== null && s.free_cash_flow !== null);
+
       return {
         ...s,
         stars,
@@ -484,7 +501,9 @@ export class ScreenerService {
         star3_stability: s3,
         star4_financial_strength: s4,
         star5_scale: s5,
-        valuation_pass: perOk && yieldOk && payoutOk,
+        valuation_pass: valuationStatus === 'pass',
+        valuation_status: valuationStatus,
+        data_sufficient: hasValData && hasCore && hasStrength,
       };
     });
 

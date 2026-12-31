@@ -287,6 +287,14 @@ export class ScreenerComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
+  valuationStatus(s: StockMetrics): 'pass' | 'fail' | 'insufficient' {
+    if (s.valuation_status) return s.valuation_status;
+    if (s.per === null || s.dividend_yield === null || s.payout_ratio === null) {
+      return 'insufficient';
+    }
+    return s.valuation_pass ? 'pass' : 'fail';
+  }
+
   renderStars(n: number): string {
     return '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
   }

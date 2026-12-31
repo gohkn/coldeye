@@ -35,8 +35,13 @@ import { StockMetrics } from '../../../core/models/screener.models';
             <span class="badge" [class.badge--green]="stock.stars >= 4" [class.badge--orange]="stock.stars < 4">
               {{ renderStars(stock.stars) }} ({{ stock.stars }}/5 Stars)
             </span>
-            <span class="badge" [class.badge--cyan]="stock.valuation_pass" [class.badge--pink]="!stock.valuation_pass">
-              Valuation: {{ stock.valuation_pass ? 'PASS' : 'FAIL' }}
+            <span
+              class="badge"
+              [class.badge--cyan]="valuationLabel(stock) === 'PASS'"
+              [class.badge--orange]="valuationLabel(stock) === 'INSUFFICIENT DATA'"
+              [class.badge--pink]="valuationLabel(stock) === 'FAIL'"
+            >
+              Valuation: {{ valuationLabel(stock) }}
             </span>
             @if (stock.price !== null) {
               <span class="tech-tag tabular">RM {{ stock.price.toFixed(2) }}</span>
@@ -356,6 +361,15 @@ export class StockModalComponent implements OnChanges {
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' ');
+  }
+
+  valuationLabel(s: StockMetrics): string {
+    if (s.valuation_status === 'insufficient') return 'INSUFFICIENT DATA';
+    if (s.valuation_status === 'pass' || s.valuation_pass) return 'PASS';
+    if (s.per === null || s.dividend_yield === null || s.payout_ratio === null) {
+      return 'INSUFFICIENT DATA';
+    }
+    return 'FAIL';
   }
 
   renderStars(n: number): string {
