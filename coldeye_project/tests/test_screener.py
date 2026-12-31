@@ -206,3 +206,55 @@ class TestConfig:
         monkeypatch.setenv("COLDEYE_TICKERS", "1295.KL,1155.KL,1023.KL")
         cfg = ColdEyeConfig.from_env()
         assert cfg.tickers == ["1295.KL", "1155.KL", "1023.KL"]
+
+
+class TestSourceEnhancements:
+    def test_bank_star4_adjustment(self):
+        cfg = ColdEyeConfig()
+        bank = ColdEyeMetrics(
+            ticker="1155.KL",
+            sector="Financial Services",
+            roe=0.12,
+            revenue_cagr=0.05,
+            eps_cagr=0.06,
+            profitable_years=4,
+            debt_to_equity=None,
+            free_cash_flow=None,
+            market_cap=120e9,
+        )
+        res = evaluate(bank, cfg)
+        assert res.star_breakdown["star4_financial_strength"] is True
+        assert "bank-adjusted" in res.notes
+
+    def test_balance_sheet_and_cashflow_extractors(self):
+        import pandas as pd
+
+        from coldeye.screener import _extract_balance_sheet_metrics, _extract_cashflow_fcf
+
+        bs = pd.DataFrame(
+            {"2025": [1000.0, 250.0, 100.0, 50.0]},
+            index=["Stockholders Equity", "Total Debt", "Goodwill", "Intangible Assets"],
+        )
+        de, nta_ps, p_nta = _extract_balance_sheet_metrics(bs, shares=100.0, price=17.0)
+        assert de == pytest.approx(0.25)
+        assert nta_ps == pytest.approx(8.5)
+        assert p_nta == pytest.approx(2.0)
+
+        cf = pd.DataFrame(
+            {"2025": [500.0, -120.0]},
+            index=["Operating Cash Flow", "Capital Expenditure"],
+        )
+        assert _extract_cashflow_fcf(cf) == pytest.approx(380.0)
+
+    def test_overrides_yaml_application(self, tmp_path):
+        from coldeye.screener import apply_overrides, load_overrides
+
+        ov_file = tmp_path / "overrides.yaml"
+        ov_file.write_text("1295.KL:\n  profitable_years: 5\n  notes: verified\n", encoding="utf-8")
+        overrides = load_overrides(ov_file)
+
+        m = ColdEyeMetrics(ticker="1295.KL", profitable_years=4)
+        apply_overrides(m, overrides)
+        assert m.profitable_years == 5
+        assert m.notes == "verified"
+

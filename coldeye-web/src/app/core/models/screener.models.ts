@@ -13,6 +13,8 @@ export interface StockMetrics {
   per: number | null;
   dividend_yield: number | null;
   payout_ratio: number | null;
+  nta_per_share?: number | null;
+  price_to_nta?: number | null;
   stars: number;
   star1_management?: boolean;
   star2_growth?: boolean;

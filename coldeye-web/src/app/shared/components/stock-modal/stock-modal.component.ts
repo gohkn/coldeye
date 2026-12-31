@@ -122,6 +122,12 @@ import { StockMetrics } from '../../../core/models/screener.models';
                 <span class="val-label">Payout Ratio (40–80%)</span>
                 <strong class="tabular">{{ formatPct(stock.payout_ratio) }}</strong>
               </div>
+              <div class="val-box">
+                <span class="val-label">Price / NTA (≤ 2.5x)</span>
+                <strong class="tabular">
+                  {{ stock.price_to_nta !== null && stock.price_to_nta !== undefined ? stock.price_to_nta.toFixed(2) + 'x' : '—' }}
+                </strong>
+              </div>
             </div>
           </section>
         </div>

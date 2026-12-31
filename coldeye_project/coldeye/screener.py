@@ -62,6 +62,8 @@ class ColdEyeMetrics:
     per: float | None = None
     dividend_yield: float | None = None
     payout_ratio: float | None = None
+    nta_per_share: float | None = None
+    price_to_nta: float | None = None
 
     # Scoring
     stars: int = 0
@@ -112,13 +114,116 @@ def _cagr(start: float | None, end: float | None, years: int) -> float | None:
         return None
 
 
+def _first_latest(df: pd.DataFrame, keys: list[str]) -> float | None:
+    """Return the most recent non-null value for the first matching row key."""
+    if df is None or df.empty:
+        return None
+    for key in keys:
+        if key in df.index:
+            series = df.loc[key].dropna().sort_index()
+            if not series.empty:
+                return _safe_float(series.iloc[-1])
+    return None
+
+
+def _extract_balance_sheet_metrics(
+    balance_sheet: pd.DataFrame | None,
+    shares: float | None,
+    price: float | None,
+) -> tuple[float | None, float | None, float | None]:
+    """Derive (debt_to_equity, nta_per_share, price_to_nta) from balance sheet."""
+    if balance_sheet is None or balance_sheet.empty:
+        return None, None, None
+
+    equity = _first_latest(
+        balance_sheet,
+        ["Stockholders Equity", "Total Equity Gross Minority Interest", "Common Stock Equity"],
+    )
+    total_debt = _first_latest(balance_sheet, ["Total Debt", "Long Term Debt"])
+
+    de_val: float | None = None
+    if total_debt is not None and equity is not None and equity > 0:
+        de_val = total_debt / equity
+
+    nta_ps: float | None = None
+    p_nta: float | None = None
+    if equity is not None and shares is not None and shares > 0:
+        goodwill = _first_latest(balance_sheet, ["Goodwill"]) or 0.0
+        intangibles = _first_latest(balance_sheet, ["Other Intangible Assets", "Intangible Assets"]) or 0.0
+        nta = equity - goodwill - intangibles
+        if nta > 0:
+            nta_ps = nta / shares
+            if price is not None and price > 0:
+                p_nta = price / nta_ps
+
+    return de_val, nta_ps, p_nta
+
+
+def _extract_cashflow_fcf(cashflow: pd.DataFrame | None) -> float | None:
+    """Derive Free Cash Flow from cashflow statement when info['freeCashflow'] is missing."""
+    if cashflow is None or cashflow.empty:
+        return None
+    direct_fcf = _first_latest(cashflow, ["Free Cash Flow"])
+    if direct_fcf is not None:
+        return direct_fcf
+    op_cf = _first_latest(cashflow, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"])
+    capex = _first_latest(cashflow, ["Capital Expenditure"])
+    if op_cf is not None and capex is not None:
+        return op_cf - abs(capex)
+    return None
+
+
+def load_overrides(path) -> dict[str, dict]:
+    """Load optional per-ticker metric overrides from YAML."""
+    from pathlib import Path
+
+    if not path:
+        return {}
+    p = Path(path)
+    if not p.exists():
+        return {}
+    import yaml
+
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    return {str(k).upper(): v for k, v in data.items() if isinstance(v, dict)}
+
+
+def apply_overrides(m: ColdEyeMetrics, overrides: dict[str, dict]) -> ColdEyeMetrics:
+    """Patch ColdEyeMetrics fields from an overrides dictionary."""
+    ov = overrides.get(m.ticker.upper())
+    if not ov:
+        return m
+    allowed = {
+        "name",
+        "sector",
+        "price",
+        "market_cap",
+        "roe",
+        "revenue_cagr",
+        "eps_cagr",
+        "profitable_years",
+        "debt_to_equity",
+        "free_cash_flow",
+        "per",
+        "dividend_yield",
+        "payout_ratio",
+        "nta_per_share",
+        "price_to_nta",
+        "notes",
+    }
+    for k, v in ov.items():
+        if k in allowed and v is not None:
+            setattr(m, k, v)
+    return m
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Data fetcher
 # ─────────────────────────────────────────────────────────────────────────────
 
 
 def fetch_metrics(ticker: str) -> ColdEyeMetrics:
-    """Pull all required data for one ticker."""
+    """Pull all required data for one ticker, with balance sheet and cashflow fallbacks."""
     m = ColdEyeMetrics(ticker=ticker)
     try:
         tk = yf.Ticker(ticker)
@@ -137,11 +242,12 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
         m.dividend_yield = _normalize_yield(_safe_float(info.get("dividendYield")))
         m.payout_ratio = _safe_float(info.get("payoutRatio"))
 
+        shares = _safe_float(info.get("sharesOutstanding"))
+
         # Multi-year history for growth & stability
         try:
             income = tk.income_stmt
             if income is not None and not income.empty:
-                # Revenue CAGR
                 if "Total Revenue" in income.index:
                     rev = income.loc["Total Revenue"].dropna().sort_index()
                     if len(rev) >= 2:
@@ -151,8 +257,6 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
                             max(1, len(rev) - 1),
                         )
 
-                # EPS history → Net Income / shares outstanding
-                shares = _safe_float(info.get("sharesOutstanding"))
                 if shares and "Net Income" in income.index:
                     ni = income.loc["Net Income"].dropna().sort_index()
                     if len(ni) >= 2:
@@ -165,6 +269,24 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
                         )
         except Exception as e:
             log.debug("history error for %s: %s", ticker, e)
+
+        # Balance sheet fallback (D/E & NTA)
+        try:
+            bs = tk.balance_sheet
+            bs_de, nta_ps, p_nta = _extract_balance_sheet_metrics(bs, shares, m.price)
+            if m.debt_to_equity is None and bs_de is not None:
+                m.debt_to_equity = bs_de
+            m.nta_per_share = nta_ps
+            m.price_to_nta = p_nta
+        except Exception as e:
+            log.debug("balance sheet error for %s: %s", ticker, e)
+
+        # Cashflow fallback (FCF)
+        if m.free_cash_flow is None:
+            try:
+                m.free_cash_flow = _extract_cashflow_fcf(tk.cashflow)
+            except Exception as e:
+                log.debug("cashflow error for %s: %s", ticker, e)
 
     except Exception as e:
         log.warning("fetch failed for %s: %s", ticker, e)
@@ -192,10 +314,20 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
     # ⭐3 Earnings stability
     sb["star3_stability"] = m.profitable_years >= cfg.min_profitable_years
 
-    # ⭐4 Financial strength
-    de_ok = m.debt_to_equity is not None and m.debt_to_equity <= cfg.max_debt_to_equity
-    fcf_ok = m.free_cash_flow is not None and m.free_cash_flow > cfg.min_free_cash_flow
-    sb["star4_financial_strength"] = de_ok and fcf_ok
+    # ⭐4 Financial strength (sector-aware for banks/insurers when FCF/DE are omitted)
+    if (
+        m.sector == "Financial Services"
+        and (m.debt_to_equity is None or m.free_cash_flow is None)
+    ):
+        bank_roe_ok = m.roe is not None and m.roe >= cfg.min_roe
+        bank_prof_ok = m.profitable_years >= min(4, cfg.min_profitable_years)
+        sb["star4_financial_strength"] = bank_roe_ok and bank_prof_ok
+        if "bank-adjusted" not in m.notes:
+            m.notes = (m.notes + "; " if m.notes else "") + "Financial Services: bank-adjusted Star 4"
+    else:
+        de_ok = m.debt_to_equity is not None and m.debt_to_equity <= cfg.max_debt_to_equity
+        fcf_ok = m.free_cash_flow is not None and m.free_cash_flow > cfg.min_free_cash_flow
+        sb["star4_financial_strength"] = de_ok and fcf_ok
 
     # ⭐5 Scale / enduring demand
     sb["star5_scale"] = (
@@ -246,13 +378,17 @@ def screen(
         cfg: ColdEyeConfig (uses defaults if None)
         progress_callback: optional `fn(i, total, metrics) -> None`
     """
+    from pathlib import Path
+
     cfg = cfg or ColdEyeConfig()
+    overrides = load_overrides(cfg.overrides_file or Path("overrides.yaml"))
     rows = []
     total = len(tickers)
 
     for i, ticker in enumerate(tickers, 1):
         log.info("[%d/%d] %s", i, total, ticker)
         m = fetch_metrics(ticker)
+        m = apply_overrides(m, overrides)
         m = evaluate(m, cfg)
         rows.append(_flatten(m))
 

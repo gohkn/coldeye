@@ -107,9 +107,10 @@ class ColdEyeConfig:
     output_dir: Path = field(default_factory=lambda: Path("./data"))
     tickers: list[str] = field(default_factory=lambda: list(DEFAULT_TICKERS))
 
-    # Output files
+    # Output & overrides
     winners_csv: str = "coldeye_winners.csv"
     full_csv: str = "coldeye_full.csv"
+    overrides_file: Path | None = None
 
     @classmethod
     def from_env(cls) -> ColdEyeConfig:
@@ -123,8 +124,8 @@ class ColdEyeConfig:
                     kwargs[fld.name] = float(raw)
                 elif fld.type in (int, "int"):
                     kwargs[fld.name] = int(raw)
-                elif fld.type in (Path, "Path"):
-                    kwargs[fld.name] = Path(raw)
+                elif fld.type in (Path, "Path", "Path | None"):
+                    kwargs[fld.name] = Path(raw) if raw else None
                 elif fld.name == "tickers":
                     kwargs[fld.name] = [t.strip() for t in raw.split(",") if t.strip()]
                 else:
@@ -141,4 +142,6 @@ class ColdEyeConfig:
 
         if "output_dir" in data:
             data["output_dir"] = Path(data["output_dir"])
+        if "overrides_file" in data and data["overrides_file"]:
+            data["overrides_file"] = Path(data["overrides_file"])
         return cls(**data)

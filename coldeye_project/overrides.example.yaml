@@ -1,0 +1,11 @@
+# Optional per-ticker metric overrides for Cold Eye Screener.
+# Copy to `overrides.yaml` (or pass via COLDEYE_OVERRIDES_FILE) to backfill
+# 5-10 year Bursa Malaysia annual report figures that Yahoo Finance truncates.
+
+1155.KL:
+  profitable_years: 5
+  notes: "Maybank — 5+ yr profitable streak verified from annual reports"
+
+1295.KL:
+  profitable_years: 5
+  notes: "Public Bank — 5+ yr profitable streak verified from annual reports"
