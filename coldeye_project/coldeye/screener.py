@@ -20,7 +20,6 @@ import logging
 import math
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Optional
 
 import pandas as pd
 import yfinance as yf
@@ -40,29 +39,29 @@ class ColdEyeMetrics:
     """All metrics + screening verdict for a single stock."""
 
     ticker: str
-    name: Optional[str] = None
-    sector: Optional[str] = None
-    price: Optional[float] = None
-    market_cap: Optional[float] = None
+    name: str | None = None
+    sector: str | None = None
+    price: float | None = None
+    market_cap: float | None = None
 
     # ⭐1 Management
-    roe: Optional[float] = None
+    roe: float | None = None
 
     # ⭐2 Growth
-    revenue_cagr: Optional[float] = None
-    eps_cagr: Optional[float] = None
+    revenue_cagr: float | None = None
+    eps_cagr: float | None = None
 
     # ⭐3 Stability
     profitable_years: int = 0
 
     # ⭐4 Financial strength
-    debt_to_equity: Optional[float] = None
-    free_cash_flow: Optional[float] = None
+    debt_to_equity: float | None = None
+    free_cash_flow: float | None = None
 
     # Valuation
-    per: Optional[float] = None
-    dividend_yield: Optional[float] = None
-    payout_ratio: Optional[float] = None
+    per: float | None = None
+    dividend_yield: float | None = None
+    payout_ratio: float | None = None
 
     # Scoring
     stars: int = 0
@@ -76,7 +75,7 @@ class ColdEyeMetrics:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _safe_float(x) -> Optional[float]:
+def _safe_float(x) -> float | None:
     """Cast to float, returning None for NaN/inf/invalid."""
     try:
         f = float(x)
@@ -87,21 +86,21 @@ def _safe_float(x) -> Optional[float]:
         return None
 
 
-def _normalize_yield(raw: Optional[float]) -> Optional[float]:
+def _normalize_yield(raw: float | None) -> float | None:
     """yfinance returns dividendYield as either decimal (0.045) or percent (4.5)."""
     if raw is None:
         return None
     return raw / 100.0 if raw > 1 else raw
 
 
-def _normalize_de(raw: Optional[float]) -> Optional[float]:
+def _normalize_de(raw: float | None) -> float | None:
     """yfinance reports debtToEquity as percent (75.3 means 0.753)."""
     if raw is None:
         return None
     return raw / 100.0 if raw > 5 else raw
 
 
-def _cagr(start: Optional[float], end: Optional[float], years: int) -> Optional[float]:
+def _cagr(start: float | None, end: float | None, years: int) -> float | None:
     """Compound annual growth rate. Returns None on sign change / invalid input."""
     if start is None or end is None or years <= 0:
         return None

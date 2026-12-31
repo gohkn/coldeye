@@ -30,6 +30,13 @@ export class ScreenerComponent implements OnInit {
   readonly valuationOnly = signal<boolean>(true);
   readonly quickTicker = signal<string>('');
 
+  // Threshold tuning (Cold Eye rules)
+  readonly showThresholds = signal<boolean>(false);
+  readonly minRoePct = signal<number>(10);
+  readonly maxPer = signal<number>(15);
+  readonly minYieldPct = signal<number>(4);
+  readonly maxDe = signal<number>(1.0);
+
   // Sort state
   readonly sortKey = signal<SortKey>('stars');
   readonly sortDir = signal<'ascending' | 'descending'>('descending');
@@ -113,19 +120,51 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
+  applyThresholds(): void {
+    const overrides = {
+      min_roe: this.minRoePct() / 100,
+      max_per: this.maxPer(),
+      min_dividend_yield: this.minYieldPct() / 100,
+      max_debt_to_equity: this.maxDe(),
+    };
+    const evaluated = this.screener.evaluateList(
+      this.stocks(),
+      this.minStarsFilter(),
+      overrides,
+      this.screener.dataSource(),
+    );
+    this.stocks.set(evaluated.full);
+  }
+
+  resetThresholds(): void {
+    this.minRoePct.set(10);
+    this.maxPer.set(15);
+    this.minYieldPct.set(4);
+    this.maxDe.set(1.0);
+    this.applyThresholds();
+  }
+
   runLiveScreen(): void {
     this.runningLive.set(true);
     this.errorMsg.set(null);
-    this.screener.runScreen({ min_stars: this.minStarsFilter() }).subscribe({
-      next: (res) => {
-        this.stocks.set(res.full);
-        this.runningLive.set(false);
-      },
-      error: () => {
-        this.errorMsg.set('Live screen failed. Ensure Python API is running (`coldeye serve`).');
-        this.runningLive.set(false);
-      },
-    });
+    this.screener
+      .runScreen({
+        min_stars: this.minStarsFilter(),
+        min_roe: this.minRoePct() / 100,
+        max_per: this.maxPer(),
+        min_dividend_yield: this.minYieldPct() / 100,
+        max_debt_to_equity: this.maxDe(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.stocks.set(res.full);
+          this.runningLive.set(false);
+        },
+        error: () => {
+          this.errorMsg.set('Live screen failed. Ensure Python API is running (`coldeye serve`).');
+          this.runningLive.set(false);
+        },
+      });
   }
 
   lookupTicker(): void {

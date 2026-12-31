@@ -131,11 +131,86 @@
             [ngModel]="valuationOnly()"
             (ngModelChange)="valuationOnly.set($event)"
           />
-          <span>Valuation Pass Only (PER ≤ 15, Yield ≥ 4%)</span>
+          <span>Valuation Pass Only (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%)</span>
         </label>
-        <button type="button" class="link-btn" (click)="resetFilters()">Show All</button>
+        <div class="lookup-form">
+          <button type="button" class="link-btn" (click)="showThresholds.set(!showThresholds())">
+            {{ showThresholds() ? 'Hide Thresholds' : 'Tune Thresholds' }}
+          </button>
+          <button type="button" class="link-btn" (click)="resetFilters()">Show All</button>
+        </div>
       </div>
     </div>
+
+    @if (showThresholds()) {
+      <div class="thresholds-panel" aria-label="Cold Eye threshold tuning">
+        <div class="thresholds-grid">
+          <div class="field">
+            <label for="roe-input" class="field__label">Min ROE (%)</label>
+            <input
+              id="roe-input"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              class="input"
+              [ngModel]="minRoePct()"
+              (ngModelChange)="minRoePct.set(+$event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="per-input" class="field__label">Max PER (x)</label>
+            <input
+              id="per-input"
+              type="number"
+              min="1"
+              max="100"
+              step="0.5"
+              class="input"
+              [ngModel]="maxPer()"
+              (ngModelChange)="maxPer.set(+$event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="yield-input" class="field__label">Min Dividend Yield (%)</label>
+            <input
+              id="yield-input"
+              type="number"
+              min="0"
+              max="20"
+              step="0.5"
+              class="input"
+              [ngModel]="minYieldPct()"
+              (ngModelChange)="minYieldPct.set(+$event)"
+            />
+          </div>
+
+          <div class="field">
+            <label for="de-input" class="field__label">Max Debt / Equity</label>
+            <input
+              id="de-input"
+              type="number"
+              min="0"
+              max="10"
+              step="0.1"
+              class="input"
+              [ngModel]="maxDe()"
+              (ngModelChange)="maxDe.set(+$event)"
+            />
+          </div>
+        </div>
+
+        <div class="thresholds-actions">
+          <span class="mono-label">Cold Eye Defaults: ROE ≥ 10%, PER ≤ 15x, Yield ≥ 4%, D/E ≤ 1.0</span>
+          <div class="lookup-form">
+            <button type="button" class="btn btn--secondary" (click)="resetThresholds()">Reset Defaults</button>
+            <button type="button" class="btn btn--primary" (click)="applyThresholds()">Apply Rules</button>
+          </div>
+        </div>
+      </div>
+    }
   </section>
 
   <!-- Responsive & Sortable Data Table -->
@@ -213,22 +288,22 @@
           @for (row of filteredStocks(); track row.ticker) {
             <tr class="stock-row" (click)="selectedStock.set(row)">
               <th scope="row" class="ticker-cell tabular">{{ row.ticker }}</th>
-              <td class="name-cell">
+              <td class="name-cell" data-label="Company">
                 <strong>{{ row.name || row.ticker }}</strong>
                 <span class="sector-sub">{{ row.sector || '—' }}</span>
               </td>
-              <td>
+              <td data-label="Stars">
                 <span class="stars-pill tabular" [class.stars-pill--top]="row.stars >= 4">
                   {{ renderStars(row.stars) }}
                 </span>
               </td>
-              <td class="num tabular">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
-              <td class="num tabular">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
-              <td class="num tabular yield-cell">{{ formatPct(row.dividend_yield) }}</td>
-              <td class="num tabular">{{ formatPct(row.roe) }}</td>
-              <td class="num tabular">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
-              <td class="num tabular">{{ formatMoney(row.market_cap) }}</td>
-              <td>
+              <td class="num tabular" data-label="Price">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
+              <td class="num tabular" data-label="PER">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
+              <td class="num tabular yield-cell" data-label="Yield">{{ formatPct(row.dividend_yield) }}</td>
+              <td class="num tabular" data-label="ROE">{{ formatPct(row.roe) }}</td>
+              <td class="num tabular" data-label="D/E">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
+              <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
+              <td data-label="Valuation">
                 <span class="badge" [class.badge--green]="row.valuation_pass" [class.badge--pink]="!row.valuation_pass">
                   {{ row.valuation_pass ? 'PASS' : 'FAIL' }}
                 </span>

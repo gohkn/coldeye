@@ -375,7 +375,7 @@ export class ScreenerService {
     );
   }
 
-  getResults(minStars = 4): Observable<ScreenResponse> {
+  getResults(minStars = 4, overrides?: ScreenRequest): Observable<ScreenResponse> {
     return this.http.get<ScreenResponse>(`/api/results?min_stars=${minStars}`).pipe(
       tap((res) => {
         this.apiConnected.set(true);
@@ -383,14 +383,19 @@ export class ScreenerService {
       }),
       map((res) => {
         if (res.full.length === 0) {
-          return this.snapshotResponse(minStars);
+          return this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides);
         }
-        return res;
+        return overrides ? this.evaluateList(res.full, minStars, overrides, res.source) : res;
       }),
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return of(this.snapshotResponse(minStars));
+        return this.http.get<StockMetrics[]>('data/coldeye_snapshot.json').pipe(
+          map((rows) =>
+            this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'),
+          ),
+          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
+        );
       }),
     );
   }
@@ -404,7 +409,12 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return of(this.snapshotResponse(req.min_stars ?? 4, req));
+        return this.http.get<StockMetrics[]>('data/coldeye_snapshot.json').pipe(
+          map((rows) =>
+            this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'),
+          ),
+          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
+        );
       }),
     );
   }
@@ -428,15 +438,24 @@ export class ScreenerService {
     );
   }
 
-  private snapshotResponse(minStars: number, overrides?: ScreenRequest): ScreenResponse {
+  evaluateList(
+    stocks: StockMetrics[],
+    minStars: number,
+    overrides?: ScreenRequest,
+    source = 'snapshot',
+  ): ScreenResponse {
     const minRoe = overrides?.min_roe ?? DEFAULT_CONFIG.min_roe;
     const maxPer = overrides?.max_per ?? DEFAULT_CONFIG.max_per;
     const minYield = overrides?.min_dividend_yield ?? DEFAULT_CONFIG.min_dividend_yield;
     const maxDe = overrides?.max_debt_to_equity ?? DEFAULT_CONFIG.max_debt_to_equity;
 
-    const evaluated = SNAPSHOT_STOCKS.map((s) => {
+    const evaluated = stocks.map((s) => {
       const s1 = s.roe !== null && s.roe >= minRoe;
-      const s2 = Boolean(s.star2_growth);
+      const s2 =
+        s.revenue_cagr !== null &&
+        s.eps_cagr !== null &&
+        s.revenue_cagr >= DEFAULT_CONFIG.min_revenue_cagr &&
+        s.eps_cagr >= DEFAULT_CONFIG.min_eps_cagr;
       const s3 = s.profitable_years >= DEFAULT_CONFIG.min_profitable_years;
       const s4 =
         s.debt_to_equity !== null &&
@@ -473,7 +492,7 @@ export class ScreenerService {
       .sort((a, b) => b.stars - a.stars || (b.dividend_yield ?? 0) - (a.dividend_yield ?? 0));
 
     return {
-      source: 'snapshot',
+      source,
       full: evaluated,
       winners,
       total: evaluated.length,

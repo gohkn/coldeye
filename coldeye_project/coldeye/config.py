@@ -12,7 +12,6 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Default ticker universe — Bursa Malaysia large/mid caps
 # All KLSE tickers require the `.KL` suffix on Yahoo Finance
@@ -113,7 +112,7 @@ class ColdEyeConfig:
     full_csv: str = "coldeye_full.csv"
 
     @classmethod
-    def from_env(cls) -> "ColdEyeConfig":
+    def from_env(cls) -> ColdEyeConfig:
         """Load with environment variable overrides (COLDEYE_MIN_ROE, etc.)."""
         kwargs: dict = {}
         for fld in cls.__dataclass_fields__.values():
@@ -133,7 +132,7 @@ class ColdEyeConfig:
         return cls(**kwargs)
 
     @classmethod
-    def from_yaml(cls, path: Path | str) -> "ColdEyeConfig":
+    def from_yaml(cls, path: Path | str) -> ColdEyeConfig:
         """Load from a YAML config file."""
         import yaml
 

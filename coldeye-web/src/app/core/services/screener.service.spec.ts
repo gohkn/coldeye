@@ -19,7 +19,7 @@ describe('ScreenerService', () => {
     httpMock.verify();
   });
 
-  it('falls back to snapshot stocks when /api/results fails', () => {
+  it('falls back to snapshot stocks when /api/results and static json fail', () => {
     let resultTotal = 0;
     let winnersCount = 0;
 
@@ -28,8 +28,11 @@ describe('ScreenerService', () => {
       winnersCount = res.winners_count;
     });
 
-    const req = httpMock.expectOne('/api/results?min_stars=4');
-    req.error(new ProgressEvent('error'));
+    const apiReq = httpMock.expectOne('/api/results?min_stars=4');
+    apiReq.error(new ProgressEvent('error'));
+
+    const staticReq = httpMock.expectOne('data/coldeye_snapshot.json');
+    staticReq.error(new ProgressEvent('error'));
 
     expect(resultTotal).toBe(SNAPSHOT_STOCKS.length);
     expect(winnersCount).toBeGreaterThan(0);
@@ -55,5 +58,11 @@ describe('ScreenerService', () => {
     expect(source).toBe('data/coldeye_full.csv');
     expect(service.apiConnected()).toBe(true);
     expect(service.dataSource()).toBe('csv');
+  });
+
+  it('re-evaluates stars and valuation when threshold overrides change', () => {
+    const strict = service.evaluateList(SNAPSHOT_STOCKS, 4, { max_per: 10.0 });
+    const relaxed = service.evaluateList(SNAPSHOT_STOCKS, 4, { max_per: 25.0 });
+    expect(relaxed.winners_count).toBeGreaterThan(strict.winners_count);
   });
 });

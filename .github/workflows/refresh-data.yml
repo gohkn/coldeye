@@ -1,0 +1,39 @@
+name: Refresh KLSE Snapshot Data
+
+on:
+  schedule:
+    - cron: '0 1 * * 1' # Weekly on Monday 01:00 UTC (09:00 MYT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install coldeye-screener
+        working-directory: coldeye_project
+        run: pip install -e .
+
+      - name: Screen Bursa Malaysia tickers and export snapshot JSON
+        working-directory: coldeye_project
+        run: python scripts/export_snapshot.py
+
+      - name: Commit updated snapshot if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add coldeye-web/public/data/coldeye_snapshot.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh KLSE snapshot data"
+            git push
+          fi

@@ -19,7 +19,6 @@ from coldeye.screener import (
     evaluate,
 )
 
-
 # ─── helpers ────────────────────────────────────────────────────────────────
 
 

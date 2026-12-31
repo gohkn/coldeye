@@ -1,0 +1,69 @@
+"""Unit tests for the FastAPI HTTP bridge (`coldeye.api`)."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from coldeye.api import create_app
+from coldeye.config import ColdEyeConfig
+
+
+def _route_endpoints(app):
+    return {route.path: route.endpoint for route in app.routes if hasattr(route, "endpoint")}
+
+
+def test_health_and_config(tmp_path):
+    cfg = ColdEyeConfig(output_dir=tmp_path)
+    endpoints = _route_endpoints(create_app(cfg))
+
+    health = endpoints["/api/health"]()
+    assert health["status"] == "ok"
+
+    cfg_res = endpoints["/api/config"]()
+    assert cfg_res["min_roe"] == 0.10
+    assert len(cfg_res["tickers"]) > 0
+
+
+def test_quotes_and_empty_results(tmp_path):
+    cfg = ColdEyeConfig(output_dir=tmp_path)
+    endpoints = _route_endpoints(create_app(cfg))
+
+    quotes = endpoints["/api/quotes"]()
+    assert len(quotes) >= 5
+
+    results = endpoints["/api/results"](min_stars=4)
+    assert results["source"] == "none"
+    assert results["total"] == 0
+
+
+def test_results_from_csv(tmp_path):
+    cfg = ColdEyeConfig(output_dir=tmp_path)
+    df = pd.DataFrame(
+        [
+            {
+                "ticker": "1295.KL",
+                "name": "Public Bank Berhad",
+                "sector": "Financial Services",
+                "price": 4.5,
+                "market_cap": 8e10,
+                "roe": 0.12,
+                "revenue_cagr": 0.05,
+                "eps_cagr": 0.06,
+                "profitable_years": 5,
+                "debt_to_equity": 0.4,
+                "free_cash_flow": 5e9,
+                "per": 12.0,
+                "dividend_yield": 0.048,
+                "payout_ratio": 0.55,
+                "stars": 5,
+                "valuation_pass": True,
+            }
+        ]
+    )
+    df.to_csv(tmp_path / cfg.full_csv, index=False)
+
+    endpoints = _route_endpoints(create_app(cfg))
+    body = endpoints["/api/results"](min_stars=4)
+    assert body["total"] == 1
+    assert body["winners_count"] == 1
+    assert body["winners"][0]["ticker"] == "1295.KL"
