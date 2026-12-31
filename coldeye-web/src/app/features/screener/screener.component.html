@@ -80,6 +80,14 @@
     </article>
   </section>
 
+  <!-- Visual Insights Charts -->
+  <app-screener-charts
+    [stocks]="stocks()"
+    [maxPer]="maxPer()"
+    [minYieldPct]="minYieldPct()"
+    (selectStock)="selectedStock.set($event)"
+  />
+
   <!-- Filters -->
   <section class="arch-card filters-card" aria-label="Filter controls">
     <div class="filters-grid">

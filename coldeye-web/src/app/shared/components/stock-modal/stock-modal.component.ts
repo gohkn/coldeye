@@ -46,6 +46,20 @@ import { StockMetrics } from '../../../core/models/screener.models';
             }
           </div>
 
+          <section class="score-section radar-section">
+            <h3 class="section-heading mono-label">Five-Star Visual Profile</h3>
+            <svg viewBox="0 0 260 210" class="radar-svg" role="img" aria-label="Five-star criteria radar chart">
+              <polygon points="130,30 215,92 183,188 77,188 45,92" class="radar-ring" />
+              <polygon points="130,68 176,102 158,154 102,154 84,102" class="radar-ring" />
+              <polygon [attr.points]="radarPoints(stock)" class="radar-shape" />
+              <text x="130" y="18" text-anchor="middle" class="radar-label">Mgmt (ROE)</text>
+              <text x="224" y="95" text-anchor="start" class="radar-label">Growth</text>
+              <text x="192" y="203" text-anchor="middle" class="radar-label">Stability</text>
+              <text x="68" y="203" text-anchor="middle" class="radar-label">Strength</text>
+              <text x="36" y="95" text-anchor="end" class="radar-label">Scale</text>
+            </svg>
+          </section>
+
           <section class="score-section">
             <h3 class="section-heading mono-label">Five-Star Criteria (五星级标准)</h3>
             <ul class="criteria-list">
@@ -252,6 +266,36 @@ import { StockMetrics } from '../../../core/models/screener.models';
       font-size: 12px;
       color: var(--ink-soft);
     }
+
+    .radar-section {
+      display: grid;
+      justify-items: center;
+    }
+
+    .radar-svg {
+      width: 240px;
+      height: auto;
+    }
+
+    .radar-ring {
+      fill: none;
+      stroke: var(--card-border);
+      stroke-width: 1.2;
+    }
+
+    .radar-shape {
+      fill: var(--pastel-cyan-ink);
+      fill-opacity: 0.25;
+      stroke: var(--accent-deep);
+      stroke-width: 2;
+    }
+
+    .radar-label {
+      fill: var(--ink-soft);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+    }
   `,
 })
 export class StockModalComponent implements OnChanges {
@@ -283,6 +327,29 @@ export class StockModalComponent implements OnChanges {
     if (event.target === this.dialogRef?.nativeElement) {
       this.close();
     }
+  }
+
+  radarPoints(s: StockMetrics): string {
+    const cx = 130;
+    const cy = 115;
+    const maxR = 85;
+    const minR = 24;
+    const flags = [
+      Boolean(s.star1_management),
+      Boolean(s.star2_growth),
+      Boolean(s.star3_stability),
+      Boolean(s.star4_financial_strength),
+      Boolean(s.star5_scale),
+    ];
+    return flags
+      .map((pass, idx) => {
+        const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / 5;
+        const r = pass ? maxR : minR;
+        const x = cx + r * Math.cos(angle);
+        const y = cy + r * Math.sin(angle);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
   }
 
   renderStars(n: number): string {

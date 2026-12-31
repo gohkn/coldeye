@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
 import { StockModalComponent } from '../../shared/components/stock-modal/stock-modal.component';
+import { ScreenerChartsComponent } from './screener-charts.component';
 
 type SortKey = 'ticker' | 'name' | 'stars' | 'price' | 'per' | 'dividend_yield' | 'roe' | 'debt_to_equity' | 'market_cap';
 
 @Component({
   selector: 'app-screener',
   standalone: true,
-  imports: [FormsModule, StockModalComponent],
+  imports: [FormsModule, StockModalComponent, ScreenerChartsComponent],
   templateUrl: './screener.component.html',
   styleUrl: './screener.component.scss',
 })
