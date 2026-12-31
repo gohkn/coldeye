@@ -64,7 +64,7 @@ export class ScreenerComponent implements OnInit {
   readonly maxPer = signal<number>(15);
   readonly minYieldPct = signal<number>(4);
   readonly maxDe = signal<number>(1.0);
-  readonly minProfYears = signal<number>(5);
+  readonly minProfYears = signal<number>(4);
   readonly customTickers = signal<string>('');
   readonly autoRelaxedNotice = signal<boolean>(false);
 
@@ -249,7 +249,7 @@ export class ScreenerComponent implements OnInit {
     this.maxPer.set(15);
     this.minYieldPct.set(4);
     this.maxDe.set(1.0);
-    this.minProfYears.set(5);
+    this.minProfYears.set(4);
     this.applyThresholds();
   }
 

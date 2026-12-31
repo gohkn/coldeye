@@ -13,7 +13,7 @@ export const DEFAULT_CONFIG: ScreenerConfig = {
   min_roe: 0.1,
   min_revenue_cagr: 0.03,
   min_eps_cagr: 0.05,
-  min_profitable_years: 5,
+  min_profitable_years: 4,
   max_debt_to_equity: 1.0,
   min_free_cash_flow: 0.0,
   min_market_cap_myr: 1_000_000_000,

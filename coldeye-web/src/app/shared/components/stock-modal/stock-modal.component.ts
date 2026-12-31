@@ -113,7 +113,7 @@ import { StockMetrics } from '../../../core/models/screener.models';
                 <span class="criteria-icon">{{ stock.star3_stability ? '✓' : '✗' }}</span>
                 <div>
                   <strong>⭐ 3. Earnings Stability (盈利稳定)</strong>
-                  <p>Profitable years ≥ 5 · Actual: <span class="tabular">{{ stock.profitable_years }} yrs</span></p>
+                  <p>Profitable years ≥ 4 · Actual: <span class="tabular">{{ stock.profitable_years }} yrs</span></p>
                 </div>
               </li>
               <li class="criteria-item" [class.is-pass]="stock.star4_financial_strength">

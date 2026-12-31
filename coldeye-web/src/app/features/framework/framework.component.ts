@@ -35,7 +35,7 @@ import { ScreenerService } from '../../core/services/screener.service';
           <span class="badge badge--purple">Star 3 · 盈利稳定</span>
           <h2>Earnings Stability</h2>
           <p>Businesses that swing between profit and loss rarely compound into market leaders.</p>
-          <div class="tech-tag">Profitable Years ≥ 5</div>
+          <div class="tech-tag">Profitable Years ≥ 4</div>
         </article>
 
         <article class="arch-card star-card">

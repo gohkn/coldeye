@@ -85,7 +85,7 @@ class ColdEyeConfig:
     min_eps_cagr: float = 0.05  # ≥ 5% EPS CAGR
 
     # ⭐ 3 — Earnings stability
-    min_profitable_years: int = 5
+    min_profitable_years: int = 4
 
     # ⭐ 4 — Financial strength
     max_debt_to_equity: float = 1.0
