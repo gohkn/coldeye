@@ -50,6 +50,7 @@ export interface ScreenResponse {
   winners: StockMetrics[];
   total: number;
   winners_count: number;
+  generated_at?: string;
 }
 
 export interface ScreenRequest {

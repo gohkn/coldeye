@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SNAPSHOT_STOCKS } from '../../core/services/screener.service';
 import { ScreenerComponent } from './screener.component';
 
@@ -10,7 +11,7 @@ describe('ScreenerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ScreenerComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });

@@ -357,6 +357,7 @@ export class ScreenerService {
   private readonly http = inject(HttpClient);
   readonly apiConnected = signal<boolean>(false);
   readonly dataSource = signal<'live' | 'csv' | 'snapshot'>('snapshot');
+  readonly snapshotUpdated = signal<string | null>(null);
 
   checkHealth(): Observable<boolean> {
     return this.http.get<{ status: string }>('/api/health').pipe(
@@ -375,6 +376,18 @@ export class ScreenerService {
     );
   }
 
+  private parseStaticSnapshot(
+    payload: StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] },
+  ): StockMetrics[] {
+    if (Array.isArray(payload)) {
+      return payload;
+    }
+    if (payload.generated_at) {
+      this.snapshotUpdated.set(payload.generated_at);
+    }
+    return Array.isArray(payload.stocks) ? payload.stocks : [];
+  }
+
   getResults(minStars = 4, overrides?: ScreenRequest): Observable<ScreenResponse> {
     return this.http.get<ScreenResponse>(`/api/results?min_stars=${minStars}`).pipe(
       tap((res) => {
@@ -390,10 +403,11 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http.get<StockMetrics[]>('data/coldeye_snapshot.json').pipe(
-          map((rows) =>
-            this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'),
-          ),
+        return this.http.get<StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] }>('data/coldeye_snapshot.json').pipe(
+          map((payload) => {
+            const rows = this.parseStaticSnapshot(payload);
+            return this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot');
+          }),
           catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
         );
       }),
@@ -409,10 +423,16 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http.get<StockMetrics[]>('data/coldeye_snapshot.json').pipe(
-          map((rows) =>
-            this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'),
-          ),
+        return this.http.get<StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] }>('data/coldeye_snapshot.json').pipe(
+          map((payload) => {
+            const rows = this.parseStaticSnapshot(payload);
+            return this.evaluateList(
+              rows.length > 0 ? rows : SNAPSHOT_STOCKS,
+              req.min_stars ?? 4,
+              req,
+              'snapshot',
+            );
+          }),
           catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
         );
       }),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
@@ -21,9 +22,13 @@ def main() -> None:
     df = screen(DEFAULT_TICKERS, cfg)
     records = [{k: _clean(v) for k, v in row.items()} for row in df.to_dict(orient="records")]
 
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "stocks": records,
+    }
     out_path = Path(__file__).resolve().parents[2] / "coldeye-web" / "public" / "data" / "coldeye_snapshot.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(records, indent=2), encoding="utf-8")
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"Wrote {len(records)} records to {out_path}")
 
 

@@ -159,6 +159,26 @@ import { StockMetrics } from '../../../core/models/screener.models';
               </div>
             </div>
           </section>
+
+          @if (fairValue(stock); as fv) {
+            <section class="score-section">
+              <h3 class="section-heading mono-label">Cold Eye Buy-Zone Estimate (安全边际估算)</h3>
+              <div class="val-grid">
+                <div class="val-box">
+                  <span class="val-label">Implied EPS</span>
+                  <strong class="tabular">RM {{ fv.eps.toFixed(2) }}</strong>
+                </div>
+                <div class="val-box">
+                  <span class="val-label">Fair @ 10x PER</span>
+                  <strong class="tabular">RM {{ fv.per10.toFixed(2) }}</strong>
+                </div>
+                <div class="val-box">
+                  <span class="val-label">Ceiling @ 15x PER</span>
+                  <strong class="tabular">RM {{ fv.per15.toFixed(2) }}</strong>
+                </div>
+              </div>
+            </section>
+          }
         </div>
       }
     </dialog>
@@ -406,6 +426,16 @@ export class StockModalComponent implements OnChanges {
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' ');
+  }
+
+  fairValue(s: StockMetrics): { eps: number; per10: number; per15: number } | null {
+    if (s.price === null || s.per === null || s.per <= 0) return null;
+    const eps = s.price / s.per;
+    return {
+      eps,
+      per10: eps * 10,
+      per15: eps * 15,
+    };
   }
 
   valuationLabel(s: StockMetrics): string {

@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
@@ -29,8 +30,10 @@ type ValuationFilter = 'all' | 'pass' | 'insufficient' | 'fail';
   styleUrl: './screener.component.scss',
 })
 export class ScreenerComponent implements OnInit {
-  private readonly screener = inject(ScreenerService);
+  readonly screener = inject(ScreenerService);
   readonly watchlist = inject(WatchlistService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly stocks = signal<StockMetrics[]>([]);
   readonly loading = signal<boolean>(false);
@@ -68,6 +71,25 @@ export class ScreenerComponent implements OnInit {
   // Sort state
   readonly sortKey = signal<SortKey>('stars');
   readonly sortDir = signal<'ascending' | 'descending'>('descending');
+
+  private pendingDeepLinkTicker: string | null = null;
+  private initializedFromQuery = false;
+
+  constructor() {
+    effect(() => {
+      if (!this.initializedFromQuery) return;
+      const q = this.searchQuery().trim() || null;
+      const sector = this.sectorFilter() !== 'all' ? this.sectorFilter() : null;
+      const stars = this.minStarsFilter();
+      const val = this.valuationFilter();
+      const stock = this.selectedStock()?.ticker ?? null;
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { q, sector, stars, val, stock },
+        replaceUrl: true,
+      });
+    });
+  }
 
   readonly sectors = computed(() => {
     const set = new Set<string>();
@@ -133,19 +155,37 @@ export class ScreenerComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadResults();
+    const qp = this.route.snapshot.queryParamMap;
+    const hasQueryFilters = qp.has('stars') || qp.has('val') || qp.has('sector') || qp.has('q');
+    if (qp.get('q')) this.searchQuery.set(qp.get('q')!);
+    if (qp.get('sector')) this.sectorFilter.set(qp.get('sector')!);
+    if (qp.get('stars') !== null) this.minStarsFilter.set(Number(qp.get('stars')));
+    const val = qp.get('val');
+    if (val === 'all' || val === 'pass' || val === 'insufficient' || val === 'fail') {
+      this.valuationFilter.set(val);
+    }
+    this.pendingDeepLinkTicker = qp.get('stock');
+    this.initializedFromQuery = true;
+    this.loadResults(hasQueryFilters);
   }
 
-  loadResults(): void {
+  loadResults(preserveFilters = false): void {
     this.loading.set(true);
     this.errorMsg.set(null);
     this.screener.getResults(4).subscribe({
       next: (res) => {
         this.stocks.set(res.full);
-        if (res.full.length > 0 && this.filteredStocks().length === 0) {
+        if (!preserveFilters && res.full.length > 0 && this.filteredStocks().length === 0) {
           this.minStarsFilter.set(3);
           this.valuationFilter.set('all');
           this.autoRelaxedNotice.set(true);
+        }
+        if (this.pendingDeepLinkTicker) {
+          const match = res.full.find(
+            (s) => s.ticker.toUpperCase() === this.pendingDeepLinkTicker!.toUpperCase(),
+          );
+          if (match) this.selectedStock.set(match);
+          this.pendingDeepLinkTicker = null;
         }
         this.loading.set(false);
       },

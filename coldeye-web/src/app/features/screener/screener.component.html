@@ -293,7 +293,12 @@
       <span id="screener-table-caption" class="table-toolbar__title">
         Cold Eye Screener Results ({{ filteredStocks().length }} shown)
       </span>
-      <span class="mono-label">Click any row for full 5-star scorecard</span>
+      <span class="mono-label">
+        @if (screener.snapshotUpdated(); as updated) {
+          Snapshot {{ updated.slice(0, 10) }} ·
+        }
+        Click any row for full 5-star scorecard
+      </span>
     </div>
 
     <div

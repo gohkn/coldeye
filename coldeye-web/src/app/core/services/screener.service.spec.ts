@@ -92,4 +92,19 @@ describe('ScreenerService', () => {
     expect(res.full[0].star4_financial_strength).toBe(true);
     expect(res.full[0].notes).toContain('bank-adjusted');
   });
+
+  it('parses generated_at metadata from static snapshot object', () => {
+    service.getResults(4).subscribe();
+
+    const apiReq = httpMock.expectOne('/api/results?min_stars=4');
+    apiReq.error(new ProgressEvent('error'));
+
+    const staticReq = httpMock.expectOne('data/coldeye_snapshot.json');
+    staticReq.flush({
+      generated_at: '2026-12-31T18:00:00+00:00',
+      stocks: [SNAPSHOT_STOCKS[0]],
+    });
+
+    expect(service.snapshotUpdated()).toBe('2026-12-31T18:00:00+00:00');
+  });
 });
