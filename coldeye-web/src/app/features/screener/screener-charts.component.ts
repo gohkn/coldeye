@@ -15,6 +15,7 @@ interface BarItem {
   winners: number;
   pct: number;
   color: string;
+  starValue?: number;
 }
 
 @Component({
@@ -150,10 +151,15 @@ interface BarItem {
           <!-- 2. Five-Star Rating Distribution -->
           <article class="arch-card chart-card">
             <h3>Star Rating Distribution</h3>
-            <p class="chart-sub">Count of screened stocks by Cold Eye star tier.</p>
+            <p class="chart-sub">Count of screened stocks by Cold Eye star tier. Click a bar to filter.</p>
             <div class="bars-list">
               @for (item of starDistribution(); track item.label) {
-                <div class="bar-row">
+                <button
+                  type="button"
+                  class="bar-row bar-btn"
+                  (click)="filterStar.emit(item.starValue ?? 0)"
+                  [attr.aria-label]="'Filter table to ' + item.label"
+                >
                   <div class="bar-meta">
                     <span class="bar-label">{{ item.label }}</span>
                     <span class="bar-val tabular">{{ item.count }} ({{ item.pct.toFixed(0) }}%)</span>
@@ -161,7 +167,7 @@ interface BarItem {
                   <div class="bar-track">
                     <div class="bar-fill" [style.width.%]="item.pct" [style.background]="item.color"></div>
                   </div>
-                </div>
+                </button>
               }
             </div>
           </article>
@@ -188,10 +194,15 @@ interface BarItem {
           <!-- 4. Sector Breakdown -->
           <article class="arch-card chart-card chart-card--wide">
             <h3>Sector Coverage &amp; Winners</h3>
-            <p class="chart-sub">Total screened stocks vs. 4–5★ Valuation Winners per Bursa Malaysia sector.</p>
+            <p class="chart-sub">Total screened stocks vs. 4–5★ Valuation Winners per sector. Click a sector to filter.</p>
             <div class="sector-bars">
               @for (sec of sectorBreakdown(); track sec.label) {
-                <div class="bar-row">
+                <button
+                  type="button"
+                  class="bar-row bar-btn"
+                  (click)="filterSector.emit(sec.label)"
+                  [attr.aria-label]="'Filter table to ' + sec.label + ' sector'"
+                >
                   <div class="bar-meta">
                     <span class="bar-label">{{ sec.label }}</span>
                     <span class="bar-val tabular">{{ sec.winners }} winners / {{ sec.count }} total</span>
@@ -203,7 +214,7 @@ interface BarItem {
                       [style.width.%]="sec.count ? (sec.winners / maxSectorCount()) * 100 : 0"
                     ></div>
                   </div>
-                </div>
+                </button>
               }
             </div>
           </article>
@@ -407,6 +418,25 @@ interface BarItem {
       gap: 5px;
     }
 
+    .bar-btn {
+      width: 100%;
+      padding: 6px 8px;
+      margin: -6px -8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+
+      &:hover {
+        background: var(--bg-subtle);
+        border-color: var(--card-border);
+      }
+    }
+
     .bar-meta {
       display: flex;
       justify-content: space-between;
@@ -456,6 +486,8 @@ export class ScreenerChartsComponent {
   @Input() maxPer = 15;
   @Input() minYieldPct = 4;
   @Output() selectStock = new EventEmitter<StockMetrics>();
+  @Output() filterStar = new EventEmitter<number>();
+  @Output() filterSector = new EventEmitter<string>();
 
   readonly collapsed = signal<boolean>(false);
   readonly hovered = signal<ScatterPoint | null>(null);
@@ -509,10 +541,10 @@ export class ScreenerChartsComponent {
     const all = this.stocksSignal();
     const total = all.length || 1;
     const tiers = [
-      { label: '5 Stars (★★★★★)', count: all.filter((s) => s.stars === 5).length, color: '#15803d' },
-      { label: '4 Stars (★★★★☆)', count: all.filter((s) => s.stars === 4).length, color: '#0891b2' },
-      { label: '3 Stars (★★★☆☆)', count: all.filter((s) => s.stars === 3).length, color: '#d97706' },
-      { label: '0–2 Stars', count: all.filter((s) => s.stars <= 2).length, color: '#64748b' },
+      { label: '5 Stars (★★★★★)', starValue: 5, count: all.filter((s) => s.stars === 5).length, color: '#15803d' },
+      { label: '4 Stars (★★★★☆)', starValue: 4, count: all.filter((s) => s.stars === 4).length, color: '#0891b2' },
+      { label: '3 Stars (★★★☆☆)', starValue: 3, count: all.filter((s) => s.stars === 3).length, color: '#d97706' },
+      { label: '0–2 Stars', starValue: 0, count: all.filter((s) => s.stars <= 2).length, color: '#64748b' },
     ];
     return tiers.map((t) => ({ ...t, winners: t.count, pct: (t.count / total) * 100 }));
   });

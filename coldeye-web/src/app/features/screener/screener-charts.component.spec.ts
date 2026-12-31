@@ -35,4 +35,25 @@ describe('ScreenerChartsComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.charts-grid')).toBeFalsy();
   });
+
+  it('emits filterStar and filterSector when bars are clicked', () => {
+    const fixture = TestBed.createComponent(ScreenerChartsComponent);
+    const comp = fixture.componentInstance;
+    comp.stocks = SNAPSHOT_STOCKS;
+    fixture.detectChanges();
+
+    let emittedStar: number | undefined;
+    let emittedSector: string | undefined;
+    comp.filterStar.subscribe((v) => (emittedStar = v));
+    comp.filterSector.subscribe((v) => (emittedSector = v));
+
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = el.querySelectorAll('button.bar-btn');
+    expect(buttons.length).toBeGreaterThan(4);
+    (buttons[0] as HTMLButtonElement).click();
+    (buttons[4] as HTMLButtonElement).click();
+
+    expect(emittedStar).toBe(5);
+    expect(emittedSector).toBeTruthy();
+  });
 });

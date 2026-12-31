@@ -86,6 +86,8 @@
     [maxPer]="maxPer()"
     [minYieldPct]="minYieldPct()"
     (selectStock)="selectedStock.set($event)"
+    (filterStar)="onChartFilterStar($event)"
+    (filterSector)="onChartFilterSector($event)"
   />
 
   <!-- Filters -->

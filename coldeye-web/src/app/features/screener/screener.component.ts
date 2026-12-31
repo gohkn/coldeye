@@ -210,6 +210,18 @@ export class ScreenerComponent implements OnInit {
     this.valuationOnly.set(false);
   }
 
+  onChartFilterStar(stars: number): void {
+    this.minStarsFilter.set(stars);
+    if (stars === 0) {
+      this.valuationOnly.set(false);
+    }
+  }
+
+  onChartFilterSector(sector: string): void {
+    const next = this.sectorFilter() === sector ? 'all' : sector;
+    this.sectorFilter.set(next);
+  }
+
   exportCsv(): void {
     const rows = this.filteredStocks();
     if (rows.length === 0) return;
