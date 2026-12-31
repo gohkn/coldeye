@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+coldeye_project/data/*.csv
+
+# Node / Angular
+coldeye-web/node_modules/
+coldeye-web/dist/
+coldeye-web/.angular/
+
+# OS / Editor
+.DS_Store
+*.log

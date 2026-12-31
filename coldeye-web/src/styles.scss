@@ -1,0 +1,213 @@
+// =============================================================================
+// Cold Eye Screener — Executive Engineering Design System
+// Aligned with mrkn-portfolio DESIGN.md tokens
+// =============================================================================
+
+:root {
+  --bg: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --card: #ffffff;
+  --card-muted: #f1f5f9;
+  --card-border: #e2e8f0;
+  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.03);
+  --card-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 32px rgba(15, 23, 42, 0.05);
+  --glass-bg: rgba(248, 250, 252, 0.9);
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --ink-mute: #64748b;
+  --accent: #0891b2;
+  --accent-deep: #0e7490;
+  --brand-mark-bg: #0e7490;
+  --brand-mark-ink: #ffffff;
+  --tag-border: #cbd5e1;
+
+  --pastel-cyan: #ecfeff;
+  --pastel-cyan-border: #a5f3fc;
+  --pastel-cyan-ink: #0e7490;
+  --pastel-green: #f0fdf4;
+  --pastel-green-border: #bbf7d0;
+  --pastel-green-ink: #15803d;
+  --pastel-orange: #fff7ed;
+  --pastel-orange-border: #fed7aa;
+  --pastel-orange-ink: #c2410c;
+  --pastel-purple: #f5f3ff;
+  --pastel-purple-border: #ddd6fe;
+  --pastel-purple-ink: #6d28d9;
+  --pastel-pink: #fff1f2;
+  --pastel-pink-border: #fecdd3;
+  --pastel-pink-ink: #be123c;
+
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-tag: 6px;
+  --radius-control: 8px;
+  --radius-badge: 10px;
+  --radius-card: 14px;
+  --container-max: 1120px;
+  --gutter: 24px;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0b0f17;
+  --bg-subtle: #111827;
+  --card: #111827;
+  --card-muted: #1e293b;
+  --card-border: #1f2937;
+  --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --card-shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.48);
+  --glass-bg: rgba(11, 15, 23, 0.9);
+  --ink: #f8fafc;
+  --ink-soft: #94a3b8;
+  --ink-mute: #94a3b8;
+  --accent: #38bdf8;
+  --accent-deep: #7dd3fc;
+  --brand-mark-bg: #0e7490;
+  --brand-mark-ink: #ffffff;
+  --tag-border: #334155;
+
+  --pastel-cyan: #0c2a36;
+  --pastel-cyan-border: #164e63;
+  --pastel-cyan-ink: #67e8f9;
+  --pastel-green: #0f291e;
+  --pastel-green-border: #166534;
+  --pastel-green-ink: #86efac;
+  --pastel-orange: #2d1b10;
+  --pastel-orange-border: #7c2d12;
+  --pastel-orange-ink: #fdba74;
+  --pastel-purple: #201836;
+  --pastel-purple-border: #4c1d95;
+  --pastel-purple-ink: #c4b5fd;
+  --pastel-pink: #2d121d;
+  --pastel-pink-border: #881337;
+  --pastel-pink-ink: #fda4af;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.container {
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@media (max-width: 860px) {
+  .container {
+    padding-inline: 18px;
+  }
+
+  body {
+    padding-block-end: 96px;
+  }
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.arch-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  padding: 24px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tech-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-tag);
+  border: 1px solid var(--tag-border);
+  background: var(--card-muted);
+  color: var(--ink-soft);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-badge);
+  border: 1px solid transparent;
+
+  &--cyan {
+    background: var(--pastel-cyan);
+    border-color: var(--pastel-cyan-border);
+    color: var(--pastel-cyan-ink);
+  }
+  &--green {
+    background: var(--pastel-green);
+    border-color: var(--pastel-green-border);
+    color: var(--pastel-green-ink);
+  }
+  &--orange {
+    background: var(--pastel-orange);
+    border-color: var(--pastel-orange-border);
+    color: var(--pastel-orange-ink);
+  }
+  &--pink {
+    background: var(--pastel-pink);
+    border-color: var(--pastel-pink-border);
+    color: var(--pastel-pink-ink);
+  }
+  &--purple {
+    background: var(--pastel-purple);
+    border-color: var(--pastel-purple-border);
+    color: var(--pastel-purple-ink);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

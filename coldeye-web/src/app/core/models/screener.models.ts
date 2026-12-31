@@ -1,0 +1,65 @@
+export interface StockMetrics {
+  ticker: string;
+  name: string | null;
+  sector: string | null;
+  price: number | null;
+  market_cap: number | null;
+  roe: number | null;
+  revenue_cagr: number | null;
+  eps_cagr: number | null;
+  profitable_years: number;
+  debt_to_equity: number | null;
+  free_cash_flow: number | null;
+  per: number | null;
+  dividend_yield: number | null;
+  payout_ratio: number | null;
+  stars: number;
+  star1_management?: boolean;
+  star2_growth?: boolean;
+  star3_stability?: boolean;
+  star4_financial_strength?: boolean;
+  star5_scale?: boolean;
+  valuation_pass: boolean;
+  notes?: string;
+}
+
+export interface ScreenerConfig {
+  min_roe: number;
+  min_revenue_cagr: number;
+  min_eps_cagr: number;
+  min_profitable_years: number;
+  max_debt_to_equity: number;
+  min_free_cash_flow: number;
+  min_market_cap_myr: number;
+  max_per: number;
+  min_dividend_yield: number;
+  max_dividend_yield: number;
+  min_payout_ratio: number;
+  max_payout_ratio: number;
+  tickers: string[];
+  output_dir: string;
+}
+
+export interface ScreenResponse {
+  source: string;
+  full: StockMetrics[];
+  winners: StockMetrics[];
+  total: number;
+  winners_count: number;
+}
+
+export interface ScreenRequest {
+  tickers?: string[];
+  min_stars?: number;
+  no_valuation_filter?: boolean;
+  min_roe?: number;
+  max_per?: number;
+  min_dividend_yield?: number;
+  max_debt_to_equity?: number;
+}
+
+export interface ColdEyeQuote {
+  zh: string;
+  en: string;
+  tag: string;
+}

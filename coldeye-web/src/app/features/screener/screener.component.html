@@ -1,0 +1,254 @@
+<main class="container page">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero__copy">
+      <span class="mono-label">Bursa Malaysia (KLSE) · 《三十年股票投资心得》</span>
+      <h1 class="hero__title">Cold Eye Five-Star Stock Screener</h1>
+      <p class="hero__equation">
+        <span class="badge badge--cyan">反向 + 成长 + 时间 = 财富</span>
+        <span class="hero__eq-en">Contrarian + Growth + Time = Wealth</span>
+      </p>
+    </div>
+
+    <div class="hero__actions">
+      <form class="lookup-form" (ngSubmit)="lookupTicker()">
+        <label for="quick-ticker" class="sr-only">Lookup KLSE ticker</label>
+        <input
+          id="quick-ticker"
+          type="text"
+          class="input"
+          placeholder="Ticker e.g. 1295.KL"
+          [ngModel]="quickTicker()"
+          (ngModelChange)="quickTicker.set($event)"
+          name="quickTicker"
+        />
+        <button type="submit" class="btn btn--secondary">Inspect</button>
+      </form>
+
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="filteredStocks().length === 0"
+        (click)="exportCsv()"
+      >
+        Export CSV
+      </button>
+
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="runningLive()"
+        (click)="runLiveScreen()"
+      >
+        {{ runningLive() ? 'Screening KLSE…' : 'Run Live Screen' }}
+      </button>
+    </div>
+  </section>
+
+  @if (errorMsg()) {
+    <div class="alert" role="alert">
+      {{ errorMsg() }}
+    </div>
+  }
+
+  <!-- KPI Summary -->
+  <section class="kpi-grid" aria-label="Screener summary metrics">
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Universe Scanned</span>
+      <strong class="kpi-value tabular">{{ stocks().length }}</strong>
+      <span class="kpi-note">Bursa Malaysia large &amp; mid caps</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">4–5★ Winners</span>
+      <strong class="kpi-value kpi-value--accent tabular">{{ winnersCount() }}</strong>
+      <span class="kpi-note">Pass stars + PER/Yield/Payout rules</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Avg Winner Yield</span>
+      <strong class="kpi-value tabular">{{ formatPct(avgWinnerYield()) }}</strong>
+      <span class="kpi-note">Target ≥ 4.00% (beats FD + inflation)</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Avg Winner PER</span>
+      <strong class="kpi-value tabular">
+        {{ avgWinnerPer() !== null ? avgWinnerPer()!.toFixed(1) + 'x' : '—' }}
+      </strong>
+      <span class="kpi-note">Target ≤ 15.0x earnings</span>
+    </article>
+  </section>
+
+  <!-- Filters -->
+  <section class="arch-card filters-card" aria-label="Filter controls">
+    <div class="filters-grid">
+      <div class="field">
+        <label for="search-input" class="field__label">Search Ticker / Company</label>
+        <input
+          id="search-input"
+          type="search"
+          class="input"
+          placeholder="1295, Maybank, Utilities…"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+      </div>
+
+      <div class="field">
+        <label for="sector-select" class="field__label">Sector</label>
+        <select
+          id="sector-select"
+          class="input"
+          [ngModel]="sectorFilter()"
+          (ngModelChange)="sectorFilter.set($event)"
+        >
+          @for (sec of sectors(); track sec) {
+            <option [value]="sec">{{ sec === 'all' ? 'All Sectors' : sec }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="stars-select" class="field__label">Minimum Stars</label>
+        <select
+          id="stars-select"
+          class="input"
+          [ngModel]="minStarsFilter()"
+          (ngModelChange)="minStarsFilter.set(+$event)"
+        >
+          <option [value]="5">5 Stars (★★★★★)</option>
+          <option [value]="4">4+ Stars (★★★★☆)</option>
+          <option [value]="3">3+ Stars (★★★☆☆)</option>
+          <option [value]="0">All Stocks (0–5★)</option>
+        </select>
+      </div>
+
+      <div class="field field--toggle">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            [ngModel]="valuationOnly()"
+            (ngModelChange)="valuationOnly.set($event)"
+          />
+          <span>Valuation Pass Only (PER ≤ 15, Yield ≥ 4%)</span>
+        </label>
+        <button type="button" class="link-btn" (click)="resetFilters()">Show All</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Responsive & Sortable Data Table -->
+  <section class="arch-card table-card">
+    <div role="status" class="sr-only">{{ sortStatusText() }}</div>
+
+    <div class="table-toolbar">
+      <span id="screener-table-caption" class="table-toolbar__title">
+        Cold Eye Screener Results ({{ filteredStocks().length }} shown)
+      </span>
+      <span class="mono-label">Click any row for full 5-star scorecard</span>
+    </div>
+
+    <div
+      tabindex="0"
+      role="region"
+      aria-labelledby="screener-table-caption"
+      class="table-wrapper"
+    >
+      <table class="data-table">
+        <caption class="sr-only">
+          Cold Eye Screener Results ({{ filteredStocks().length }} shown)
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" [attr.aria-sort]="ariaSortFor('ticker')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('ticker', 'Ticker')">
+                Ticker
+              </button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaSortFor('name')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('name', 'Company')">
+                Company
+              </button>
+            </th>
+            <th scope="col" [attr.aria-sort]="ariaSortFor('stars')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('stars', 'Stars')">
+                Stars
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('price')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('price', 'Price')">
+                Price
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('per')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('per', 'PER')">
+                PER
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('dividend_yield')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('dividend_yield', 'Yield')">
+                Yield
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('roe')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('roe', 'ROE')">
+                ROE
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('debt_to_equity')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('debt_to_equity', 'D/E')">
+                D/E
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('market_cap')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('market_cap', 'Market Cap')">
+                Market Cap
+              </button>
+            </th>
+            <th scope="col">Valuation</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of filteredStocks(); track row.ticker) {
+            <tr class="stock-row" (click)="selectedStock.set(row)">
+              <th scope="row" class="ticker-cell tabular">{{ row.ticker }}</th>
+              <td class="name-cell">
+                <strong>{{ row.name || row.ticker }}</strong>
+                <span class="sector-sub">{{ row.sector || '—' }}</span>
+              </td>
+              <td>
+                <span class="stars-pill tabular" [class.stars-pill--top]="row.stars >= 4">
+                  {{ renderStars(row.stars) }}
+                </span>
+              </td>
+              <td class="num tabular">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
+              <td class="num tabular">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
+              <td class="num tabular yield-cell">{{ formatPct(row.dividend_yield) }}</td>
+              <td class="num tabular">{{ formatPct(row.roe) }}</td>
+              <td class="num tabular">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
+              <td class="num tabular">{{ formatMoney(row.market_cap) }}</td>
+              <td>
+                <span class="badge" [class.badge--green]="row.valuation_pass" [class.badge--pink]="!row.valuation_pass">
+                  {{ row.valuation_pass ? 'PASS' : 'FAIL' }}
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10" class="empty-cell">
+                No stocks match the current filters.
+                <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<app-stock-modal
+  [stock]="selectedStock()"
+  (closed)="selectedStock.set(null)"
+/>

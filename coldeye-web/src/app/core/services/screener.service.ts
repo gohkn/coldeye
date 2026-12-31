@@ -1,0 +1,483 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, map, of, tap } from 'rxjs';
+import {
+  ColdEyeQuote,
+  ScreenRequest,
+  ScreenResponse,
+  ScreenerConfig,
+  StockMetrics,
+} from '../models/screener.models';
+
+export const DEFAULT_CONFIG: ScreenerConfig = {
+  min_roe: 0.1,
+  min_revenue_cagr: 0.03,
+  min_eps_cagr: 0.05,
+  min_profitable_years: 5,
+  max_debt_to_equity: 1.0,
+  min_free_cash_flow: 0.0,
+  min_market_cap_myr: 1_000_000_000,
+  max_per: 15.0,
+  min_dividend_yield: 0.04,
+  max_dividend_yield: 0.15,
+  min_payout_ratio: 0.4,
+  max_payout_ratio: 0.8,
+  tickers: [
+    '1155.KL', '1295.KL', '1023.KL', '1066.KL', '5819.KL', '5347.KL',
+    '5209.KL', '6033.KL', '5031.KL', '4863.KL', '4707.KL', '2089.KL',
+    '5246.KL', '5398.KL', '5106.KL',
+  ],
+  output_dir: './data',
+};
+
+export const SNAPSHOT_STOCKS: StockMetrics[] = [
+  {
+    ticker: '1295.KL',
+    name: 'Public Bank Berhad',
+    sector: 'Financial Services',
+    price: 4.52,
+    market_cap: 87_730_000_000,
+    roe: 0.128,
+    revenue_cagr: 0.062,
+    eps_cagr: 0.071,
+    profitable_years: 5,
+    debt_to_equity: 0.42,
+    free_cash_flow: 5_420_000_000,
+    per: 12.6,
+    dividend_yield: 0.0465,
+    payout_ratio: 0.56,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '1155.KL',
+    name: 'Malayan Banking Berhad (Maybank)',
+    sector: 'Financial Services',
+    price: 10.48,
+    market_cap: 126_450_000_000,
+    roe: 0.112,
+    revenue_cagr: 0.058,
+    eps_cagr: 0.064,
+    profitable_years: 5,
+    debt_to_equity: 0.55,
+    free_cash_flow: 7_180_000_000,
+    per: 12.1,
+    dividend_yield: 0.0585,
+    payout_ratio: 0.72,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '1023.KL',
+    name: 'CIMB Group Holdings Berhad',
+    sector: 'Financial Services',
+    price: 8.15,
+    market_cap: 87_120_000_000,
+    roe: 0.114,
+    revenue_cagr: 0.067,
+    eps_cagr: 0.095,
+    profitable_years: 5,
+    debt_to_equity: 0.61,
+    free_cash_flow: 4_850_000_000,
+    per: 10.8,
+    dividend_yield: 0.048,
+    payout_ratio: 0.55,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '5819.KL',
+    name: 'Hong Leong Bank Berhad',
+    sector: 'Financial Services',
+    price: 20.6,
+    market_cap: 44_650_000_000,
+    roe: 0.118,
+    revenue_cagr: 0.049,
+    eps_cagr: 0.082,
+    profitable_years: 5,
+    debt_to_equity: 0.38,
+    free_cash_flow: 3_120_000_000,
+    per: 10.4,
+    dividend_yield: 0.036,
+    payout_ratio: 0.38,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: false,
+  },
+  {
+    ticker: '1066.KL',
+    name: 'RHB Bank Berhad',
+    sector: 'Financial Services',
+    price: 6.45,
+    market_cap: 28_120_000_000,
+    roe: 0.096,
+    revenue_cagr: 0.044,
+    eps_cagr: 0.056,
+    profitable_years: 5,
+    debt_to_equity: 0.49,
+    free_cash_flow: 2_340_000_000,
+    per: 9.4,
+    dividend_yield: 0.062,
+    payout_ratio: 0.61,
+    stars: 4,
+    star1_management: false,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '2089.KL',
+    name: 'United Plantations Berhad',
+    sector: 'Consumer Defensive',
+    price: 31.2,
+    market_cap: 12_980_000_000,
+    roe: 0.224,
+    revenue_cagr: 0.094,
+    eps_cagr: 0.118,
+    profitable_years: 5,
+    debt_to_equity: 0.02,
+    free_cash_flow: 690_000_000,
+    per: 14.2,
+    dividend_yield: 0.049,
+    payout_ratio: 0.71,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '5209.KL',
+    name: 'Gas Malaysia Berhad',
+    sector: 'Utilities',
+    price: 4.02,
+    market_cap: 5_160_000_000,
+    roe: 0.275,
+    revenue_cagr: 0.055,
+    eps_cagr: 0.088,
+    profitable_years: 5,
+    debt_to_equity: 0.28,
+    free_cash_flow: 410_000_000,
+    per: 12.9,
+    dividend_yield: 0.057,
+    payout_ratio: 0.74,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '5031.KL',
+    name: 'TIME dotCom Berhad',
+    sector: 'Communication Services',
+    price: 4.88,
+    market_cap: 9_020_000_000,
+    roe: 0.115,
+    revenue_cagr: 0.081,
+    eps_cagr: 0.068,
+    profitable_years: 5,
+    debt_to_equity: 0.12,
+    free_cash_flow: 380_000_000,
+    per: 18.6,
+    dividend_yield: 0.043,
+    payout_ratio: 0.78,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: false,
+  },
+  {
+    ticker: '4863.KL',
+    name: 'Telekom Malaysia Berhad',
+    sector: 'Communication Services',
+    price: 6.72,
+    market_cap: 25_790_000_000,
+    roe: 0.184,
+    revenue_cagr: 0.036,
+    eps_cagr: 0.104,
+    profitable_years: 5,
+    debt_to_equity: 0.56,
+    free_cash_flow: 1_950_000_000,
+    per: 13.8,
+    dividend_yield: 0.042,
+    payout_ratio: 0.52,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+  {
+    ticker: '5347.KL',
+    name: 'Tenaga Nasional Berhad',
+    sector: 'Utilities',
+    price: 14.1,
+    market_cap: 81_950_000_000,
+    roe: 0.064,
+    revenue_cagr: 0.048,
+    eps_cagr: 0.032,
+    profitable_years: 5,
+    debt_to_equity: 1.18,
+    free_cash_flow: 4_100_000_000,
+    per: 21.4,
+    dividend_yield: 0.034,
+    payout_ratio: 0.65,
+    stars: 2,
+    star1_management: false,
+    star2_growth: false,
+    star3_stability: true,
+    star4_financial_strength: false,
+    star5_scale: true,
+    valuation_pass: false,
+  },
+  {
+    ticker: '5246.KL',
+    name: 'Westports Holdings Berhad',
+    sector: 'Industrials',
+    price: 4.42,
+    market_cap: 15_070_000_000,
+    roe: 0.228,
+    revenue_cagr: 0.045,
+    eps_cagr: 0.059,
+    profitable_years: 5,
+    debt_to_equity: 0.34,
+    free_cash_flow: 860_000_000,
+    per: 17.5,
+    dividend_yield: 0.041,
+    payout_ratio: 0.75,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: false,
+  },
+  {
+    ticker: '5106.KL',
+    name: 'IGB Real Estate Investment Trust',
+    sector: 'Real Estate',
+    price: 2.16,
+    market_cap: 7_810_000_000,
+    roe: 0.104,
+    revenue_cagr: 0.052,
+    eps_cagr: 0.061,
+    profitable_years: 5,
+    debt_to_equity: 0.31,
+    free_cash_flow: 340_000_000,
+    per: 14.5,
+    dividend_yield: 0.051,
+    payout_ratio: 0.79,
+    stars: 5,
+    star1_management: true,
+    star2_growth: true,
+    star3_stability: true,
+    star4_financial_strength: true,
+    star5_scale: true,
+    valuation_pass: true,
+  },
+];
+
+export const DEFAULT_QUOTES: ColdEyeQuote[] = [
+  {
+    zh: '反向 + 成长 + 时间 = 财富',
+    en: 'Contrarian + Growth + Time = Wealth',
+    tag: 'Equation',
+  },
+  {
+    zh: '投资者把注意力集中在 EPS 上，永远错不了。',
+    en: 'Investors who focus on EPS can never go wrong.',
+    tag: 'Earnings',
+  },
+  {
+    zh: '价值是本，价格是末，多数人失败在舍本逐末。',
+    en: 'Value is the root, price is the branch; most fail by chasing the branch.',
+    tag: 'Valuation',
+  },
+  {
+    zh: '股票投资的第一个原则是『不亏本』。',
+    en: 'The first rule of stock investing is: do not lose capital.',
+    tag: 'Risk',
+  },
+  {
+    zh: '五星级股票如根深巨树，即使干旱，亦不枯死。',
+    en: 'Five-star stocks are like deep-rooted giant trees; even in drought, they do not wither.',
+    tag: 'Quality',
+  },
+  {
+    zh: '股市赚钱不靠『炒』。',
+    en: 'Making money in the stock market does not come from speculation.',
+    tag: 'Discipline',
+  },
+  {
+    zh: '越勤劳，做得越多，收获往往越少。',
+    en: 'The busier you trade, the less you often harvest.',
+    tag: 'Patience',
+  },
+  {
+    zh: '领导人是否诚实可靠，永远是选股时首先要考虑的条件。',
+    en: 'Whether leadership is honest and reliable is always the first criterion.',
+    tag: 'Management',
+  },
+];
+
+@Injectable({ providedIn: 'root' })
+export class ScreenerService {
+  private readonly http = inject(HttpClient);
+  readonly apiConnected = signal<boolean>(false);
+  readonly dataSource = signal<'live' | 'csv' | 'snapshot'>('snapshot');
+
+  checkHealth(): Observable<boolean> {
+    return this.http.get<{ status: string }>('/api/health').pipe(
+      map((res) => res?.status === 'ok'),
+      tap((ok) => this.apiConnected.set(ok)),
+      catchError(() => {
+        this.apiConnected.set(false);
+        return of(false);
+      }),
+    );
+  }
+
+  getConfig(): Observable<ScreenerConfig> {
+    return this.http.get<ScreenerConfig>('/api/config').pipe(
+      catchError(() => of(DEFAULT_CONFIG)),
+    );
+  }
+
+  getResults(minStars = 4): Observable<ScreenResponse> {
+    return this.http.get<ScreenResponse>(`/api/results?min_stars=${minStars}`).pipe(
+      tap((res) => {
+        this.apiConnected.set(true);
+        this.dataSource.set(res.full.length > 0 ? 'csv' : 'snapshot');
+      }),
+      map((res) => {
+        if (res.full.length === 0) {
+          return this.snapshotResponse(minStars);
+        }
+        return res;
+      }),
+      catchError(() => {
+        this.apiConnected.set(false);
+        this.dataSource.set('snapshot');
+        return of(this.snapshotResponse(minStars));
+      }),
+    );
+  }
+
+  runScreen(req: ScreenRequest): Observable<ScreenResponse> {
+    return this.http.post<ScreenResponse>('/api/screen', req).pipe(
+      tap(() => {
+        this.apiConnected.set(true);
+        this.dataSource.set('live');
+      }),
+      catchError(() => {
+        this.apiConnected.set(false);
+        this.dataSource.set('snapshot');
+        return of(this.snapshotResponse(req.min_stars ?? 4, req));
+      }),
+    );
+  }
+
+  getStock(ticker: string): Observable<StockMetrics | null> {
+    const normalized = ticker.trim().toUpperCase().endsWith('.KL')
+      ? ticker.trim().toUpperCase()
+      : `${ticker.trim().toUpperCase()}.KL`;
+    return this.http.get<StockMetrics>(`/api/stocks/${encodeURIComponent(normalized)}`).pipe(
+      tap(() => this.apiConnected.set(true)),
+      catchError(() => {
+        const found = SNAPSHOT_STOCKS.find((s) => s.ticker === normalized) ?? null;
+        return of(found);
+      }),
+    );
+  }
+
+  getQuotes(): Observable<ColdEyeQuote[]> {
+    return this.http.get<ColdEyeQuote[]>('/api/quotes').pipe(
+      catchError(() => of(DEFAULT_QUOTES)),
+    );
+  }
+
+  private snapshotResponse(minStars: number, overrides?: ScreenRequest): ScreenResponse {
+    const minRoe = overrides?.min_roe ?? DEFAULT_CONFIG.min_roe;
+    const maxPer = overrides?.max_per ?? DEFAULT_CONFIG.max_per;
+    const minYield = overrides?.min_dividend_yield ?? DEFAULT_CONFIG.min_dividend_yield;
+    const maxDe = overrides?.max_debt_to_equity ?? DEFAULT_CONFIG.max_debt_to_equity;
+
+    const evaluated = SNAPSHOT_STOCKS.map((s) => {
+      const s1 = s.roe !== null && s.roe >= minRoe;
+      const s2 = Boolean(s.star2_growth);
+      const s3 = s.profitable_years >= DEFAULT_CONFIG.min_profitable_years;
+      const s4 =
+        s.debt_to_equity !== null &&
+        s.debt_to_equity <= maxDe &&
+        s.free_cash_flow !== null &&
+        s.free_cash_flow > 0;
+      const s5 = s.market_cap !== null && s.market_cap >= DEFAULT_CONFIG.min_market_cap_myr;
+      const stars = [s1, s2, s3, s4, s5].filter(Boolean).length;
+
+      const perOk = s.per !== null && s.per > 0 && s.per <= maxPer;
+      const yieldOk =
+        s.dividend_yield !== null &&
+        s.dividend_yield >= minYield &&
+        s.dividend_yield <= DEFAULT_CONFIG.max_dividend_yield;
+      const payoutOk =
+        s.payout_ratio !== null &&
+        s.payout_ratio >= DEFAULT_CONFIG.min_payout_ratio &&
+        s.payout_ratio <= DEFAULT_CONFIG.max_payout_ratio;
+
+      return {
+        ...s,
+        stars,
+        star1_management: s1,
+        star2_growth: s2,
+        star3_stability: s3,
+        star4_financial_strength: s4,
+        star5_scale: s5,
+        valuation_pass: perOk && yieldOk && payoutOk,
+      };
+    });
+
+    const winners = evaluated
+      .filter((s) => s.stars >= minStars && (overrides?.no_valuation_filter || s.valuation_pass))
+      .sort((a, b) => b.stars - a.stars || (b.dividend_yield ?? 0) - (a.dividend_yield ?? 0));
+
+    return {
+      source: 'snapshot',
+      full: evaluated,
+      winners,
+      total: evaluated.length,
+      winners_count: winners.length,
+    };
+  }
+}

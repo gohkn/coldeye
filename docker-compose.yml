@@ -1,0 +1,25 @@
+services:
+  coldeye-api:
+    build:
+      context: ./coldeye_project
+      dockerfile: Dockerfile
+    image: coldeye-screener:latest
+    container_name: coldeye-api
+    volumes:
+      - ./coldeye_project/data:/app/data
+    environment:
+      COLDEYE_OUTPUT_DIR: /app/data
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000", "--output-dir", "/app/data"]
+    ports:
+      - "8000:8000"
+
+  coldeye-web:
+    build:
+      context: ./coldeye-web
+      dockerfile: Dockerfile
+    image: coldeye-web:latest
+    container_name: coldeye-web
+    depends_on:
+      - coldeye-api
+    ports:
+      - "8080:8080"

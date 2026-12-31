@@ -120,12 +120,11 @@ class ColdEyeConfig:
             env_key = f"COLDEYE_{fld.name.upper()}"
             if env_key in os.environ:
                 raw = os.environ[env_key]
-                # Cast based on field type annotation
-                if fld.type is float:
+                if fld.type in (float, "float"):
                     kwargs[fld.name] = float(raw)
-                elif fld.type is int:
+                elif fld.type in (int, "int"):
                     kwargs[fld.name] = int(raw)
-                elif fld.type is Path:
+                elif fld.type in (Path, "Path"):
                     kwargs[fld.name] = Path(raw)
                 elif fld.name == "tickers":
                     kwargs[fld.name] = [t.strip() for t in raw.split(",") if t.strip()]

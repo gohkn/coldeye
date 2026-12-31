@@ -1,0 +1,224 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { StockMetrics } from '../../core/models/screener.models';
+import { ScreenerService } from '../../core/services/screener.service';
+import { StockModalComponent } from '../../shared/components/stock-modal/stock-modal.component';
+
+type SortKey = 'ticker' | 'name' | 'stars' | 'price' | 'per' | 'dividend_yield' | 'roe' | 'debt_to_equity' | 'market_cap';
+
+@Component({
+  selector: 'app-screener',
+  standalone: true,
+  imports: [FormsModule, StockModalComponent],
+  templateUrl: './screener.component.html',
+  styleUrl: './screener.component.scss',
+})
+export class ScreenerComponent implements OnInit {
+  private readonly screener = inject(ScreenerService);
+
+  readonly stocks = signal<StockMetrics[]>([]);
+  readonly loading = signal<boolean>(false);
+  readonly runningLive = signal<boolean>(false);
+  readonly errorMsg = signal<string | null>(null);
+  readonly selectedStock = signal<StockMetrics | null>(null);
+  readonly sortStatusText = signal<string>('');
+
+  // Filters
+  readonly searchQuery = signal<string>('');
+  readonly sectorFilter = signal<string>('all');
+  readonly minStarsFilter = signal<number>(4);
+  readonly valuationOnly = signal<boolean>(true);
+  readonly quickTicker = signal<string>('');
+
+  // Sort state
+  readonly sortKey = signal<SortKey>('stars');
+  readonly sortDir = signal<'ascending' | 'descending'>('descending');
+
+  readonly sectors = computed(() => {
+    const set = new Set<string>();
+    for (const s of this.stocks()) {
+      if (s.sector) set.add(s.sector);
+    }
+    return ['all', ...Array.from(set).sort()];
+  });
+
+  readonly filteredStocks = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const sector = this.sectorFilter();
+    const minStars = this.minStarsFilter();
+    const valOnly = this.valuationOnly();
+    const key = this.sortKey();
+    const dir = this.sortDir();
+
+    const list = this.stocks().filter((s) => {
+      if (s.stars < minStars) return false;
+      if (valOnly && !s.valuation_pass) return false;
+      if (sector !== 'all' && s.sector !== sector) return false;
+      if (q) {
+        const hay = `${s.ticker} ${s.name ?? ''} ${s.sector ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const factor = dir === 'ascending' ? 1 : -1;
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    return [...list].sort((a, b) => {
+      const av = a[key];
+      const bv = b[key];
+      if (av === null || av === undefined) return 1;
+      if (bv === null || bv === undefined) return -1;
+      if (typeof av === 'number' && typeof bv === 'number') {
+        return factor * (av - bv);
+      }
+      return factor * collator.compare(String(av), String(bv));
+    });
+  });
+
+  readonly winnersCount = computed(
+    () => this.stocks().filter((s) => s.stars >= 4 && s.valuation_pass).length,
+  );
+
+  readonly avgWinnerYield = computed(() => {
+    const winners = this.stocks().filter((s) => s.stars >= 4 && s.valuation_pass && s.dividend_yield !== null);
+    if (winners.length === 0) return null;
+    const sum = winners.reduce((acc, s) => acc + (s.dividend_yield ?? 0), 0);
+    return sum / winners.length;
+  });
+
+  readonly avgWinnerPer = computed(() => {
+    const winners = this.stocks().filter((s) => s.stars >= 4 && s.valuation_pass && s.per !== null);
+    if (winners.length === 0) return null;
+    const sum = winners.reduce((acc, s) => acc + (s.per ?? 0), 0);
+    return sum / winners.length;
+  });
+
+  ngOnInit(): void {
+    this.loadResults();
+  }
+
+  loadResults(): void {
+    this.loading.set(true);
+    this.errorMsg.set(null);
+    this.screener.getResults(4).subscribe({
+      next: (res) => {
+        this.stocks.set(res.full);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMsg.set('Unable to load screener results.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  runLiveScreen(): void {
+    this.runningLive.set(true);
+    this.errorMsg.set(null);
+    this.screener.runScreen({ min_stars: this.minStarsFilter() }).subscribe({
+      next: (res) => {
+        this.stocks.set(res.full);
+        this.runningLive.set(false);
+      },
+      error: () => {
+        this.errorMsg.set('Live screen failed. Ensure Python API is running (`coldeye serve`).');
+        this.runningLive.set(false);
+      },
+    });
+  }
+
+  lookupTicker(): void {
+    const raw = this.quickTicker().trim();
+    if (!raw) return;
+    this.errorMsg.set(null);
+    this.screener.getStock(raw).subscribe({
+      next: (stock) => {
+        if (stock) {
+          this.selectedStock.set(stock);
+        } else {
+          this.errorMsg.set(`No data found for ${raw.toUpperCase()}. Start Python API (\`coldeye serve\`) for live Bursa lookup.`);
+        }
+      },
+      error: () => {
+        this.errorMsg.set(`Lookup failed for ${raw.toUpperCase()}.`);
+      },
+    });
+  }
+
+  toggleSort(column: SortKey, label: string): void {
+    if (this.sortKey() === column) {
+      const next = this.sortDir() === 'ascending' ? 'descending' : 'ascending';
+      this.sortDir.set(next);
+    } else {
+      this.sortKey.set(column);
+      this.sortDir.set(column === 'ticker' || column === 'name' ? 'ascending' : 'descending');
+    }
+    this.sortStatusText.set(
+      `Sorted by ${label}, ${this.sortDir()}, ${this.filteredStocks().length} rows`,
+    );
+  }
+
+  ariaSortFor(column: SortKey): 'ascending' | 'descending' | null {
+    return this.sortKey() === column ? this.sortDir() : null;
+  }
+
+  resetFilters(): void {
+    this.searchQuery.set('');
+    this.sectorFilter.set('all');
+    this.minStarsFilter.set(0);
+    this.valuationOnly.set(false);
+  }
+
+  exportCsv(): void {
+    const rows = this.filteredStocks();
+    if (rows.length === 0) return;
+    const headers = [
+      'ticker',
+      'name',
+      'sector',
+      'stars',
+      'price',
+      'per',
+      'dividend_yield',
+      'payout_ratio',
+      'roe',
+      'debt_to_equity',
+      'free_cash_flow',
+      'market_cap',
+      'valuation_pass',
+    ];
+    const escape = (val: unknown): string => {
+      if (val === null || val === undefined) return '';
+      const s = String(val);
+      return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv = [
+      headers.join(','),
+      ...rows.map((r) => headers.map((h) => escape(r[h as keyof StockMetrics])).join(',')),
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'coldeye_screened.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  renderStars(n: number): string {
+    return '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+  }
+
+  formatPct(v: number | null | undefined): string {
+    return v !== null && v !== undefined ? `${(v * 100).toFixed(2)}%` : '—';
+  }
+
+  formatMoney(v: number | null | undefined): string {
+    if (v === null || v === undefined) return '—';
+    if (v >= 1e9) return `RM ${(v / 1e9).toFixed(2)}B`;
+    if (v >= 1e6) return `RM ${(v / 1e6).toFixed(0)}M`;
+    return `RM ${v.toLocaleString()}`;
+  }
+}

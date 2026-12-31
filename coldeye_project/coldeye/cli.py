@@ -280,6 +280,41 @@ def quotes() -> None:
     console.print()
 
 
+@cli.command()
+@click.option("--host", default="0.0.0.0", show_default=True, help="Bind host.")
+@click.option("--port", default=8000, show_default=True, help="Bind port.")
+@click.option(
+    "--config", "-c",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="YAML config file.",
+)
+@click.option(
+    "--output-dir", "-o",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Where to read/write CSV outputs (default: ./data).",
+)
+def serve(host: str, port: int, config: Path | None, output_dir: Path | None) -> None:
+    """Start the Cold Eye Screener HTTP API server for the web UI."""
+    try:
+        import uvicorn
+    except ImportError:
+        console.print(
+            "[red]✗ Missing API dependencies.[/red] Install with: "
+            "[cyan]pip install -e \".[api]\"[/cyan]"
+        )
+        sys.exit(1)
+
+    from coldeye.api import create_app
+
+    cfg = ColdEyeConfig.from_yaml(config) if config else ColdEyeConfig.from_env()
+    if output_dir:
+        cfg = ColdEyeConfig(**{**cfg.__dict__, "output_dir": output_dir})
+
+    console.print(f"\n[bold cyan]Cold Eye API[/bold cyan] listening on http://{host}:{port}")
+    uvicorn.run(create_app(cfg), host=host, port=port)
+
+
 def main() -> None:
     """Entrypoint for `coldeye` console script."""
     cli()

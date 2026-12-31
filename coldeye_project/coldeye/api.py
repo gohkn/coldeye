@@ -1,0 +1,225 @@
+"""
+FastAPI HTTP bridge for the Cold Eye Screener.
+
+Exposes the existing Python screening engine (`coldeye.screener` & `coldeye.config`)
+over JSON endpoints so the Angular web application can trigger screens, inspect
+individual Bursa Malaysia tickers, and read CSV results from `./data/`.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from coldeye import __version__
+from coldeye.config import DEFAULT_TICKERS, ColdEyeConfig
+from coldeye.screener import ColdEyeMetrics, evaluate, fetch_metrics, screen, summarize
+
+COLD_EYE_QUOTES: list[dict[str, str]] = [
+    {
+        "zh": "反向 + 成长 + 时间 = 财富",
+        "en": "Contrarian + Growth + Time = Wealth",
+        "tag": "Equation",
+    },
+    {
+        "zh": "投资者把注意力集中在 EPS 上，永远错不了。",
+        "en": "Investors who focus on EPS can never go wrong.",
+        "tag": "Earnings",
+    },
+    {
+        "zh": "价值是本，价格是末，多数人失败在舍本逐末。",
+        "en": "Value is the root, price is the branch; most fail by chasing the branch.",
+        "tag": "Valuation",
+    },
+    {
+        "zh": "股票投资的第一个原则是『不亏本』。",
+        "en": "The first rule of stock investing is: do not lose capital.",
+        "tag": "Risk",
+    },
+    {
+        "zh": "五星级股票如根深巨树，即使干旱，亦不枯死。",
+        "en": "Five-star stocks are like deep-rooted giant trees; even in drought, they do not wither.",
+        "tag": "Quality",
+    },
+    {
+        "zh": "股市赚钱不靠『炒』。",
+        "en": "Making money in the stock market does not come from speculation.",
+        "tag": "Discipline",
+    },
+    {
+        "zh": "越勤劳，做得越多，收获往往越少。",
+        "en": "The busier you trade, the less you often harvest.",
+        "tag": "Patience",
+    },
+    {
+        "zh": "领导人是否诚实可靠，永远是选股时首先要考虑的条件。",
+        "en": "Whether leadership is honest and reliable is always the first criterion.",
+        "tag": "Management",
+    },
+]
+
+
+def _clean_value(v: Any) -> Any:
+    if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
+        return None
+    if isinstance(v, Path):
+        return str(v)
+    return v
+
+
+def _clean_record(row: dict[str, Any]) -> dict[str, Any]:
+    return {k: _clean_value(v) for k, v in row.items()}
+
+
+def _metrics_to_dict(m: ColdEyeMetrics) -> dict[str, Any]:
+    d = asdict(m)
+    sb = d.pop("star_breakdown", {})
+    for k, v in sb.items():
+        d[k] = bool(v)
+    return _clean_record(d)
+
+
+class ScreenRequest(BaseModel):
+    tickers: list[str] | None = None
+    min_stars: int = Field(default=4, ge=0, le=5)
+    no_valuation_filter: bool = False
+    min_roe: float | None = None
+    max_per: float | None = None
+    min_dividend_yield: float | None = None
+    max_debt_to_equity: float | None = None
+
+
+def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
+    base_cfg = config or ColdEyeConfig.from_env()
+
+    app = FastAPI(
+        title="Cold Eye Screener API",
+        description="Bursa Malaysia dividend stock screener built on Cold Eye's Five-Star framework.",
+        version=__version__,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok", "version": __version__}
+
+    @app.get("/api/config")
+    def get_config() -> dict[str, Any]:
+        return {
+            "min_roe": base_cfg.min_roe,
+            "min_revenue_cagr": base_cfg.min_revenue_cagr,
+            "min_eps_cagr": base_cfg.min_eps_cagr,
+            "min_profitable_years": base_cfg.min_profitable_years,
+            "max_debt_to_equity": base_cfg.max_debt_to_equity,
+            "min_free_cash_flow": base_cfg.min_free_cash_flow,
+            "min_market_cap_myr": base_cfg.min_market_cap_myr,
+            "max_per": base_cfg.max_per,
+            "min_dividend_yield": base_cfg.min_dividend_yield,
+            "max_dividend_yield": base_cfg.max_dividend_yield,
+            "min_payout_ratio": base_cfg.min_payout_ratio,
+            "max_payout_ratio": base_cfg.max_payout_ratio,
+            "tickers": base_cfg.tickers or DEFAULT_TICKERS,
+            "output_dir": str(base_cfg.output_dir),
+        }
+
+    @app.get("/api/quotes")
+    def get_quotes() -> list[dict[str, str]]:
+        return COLD_EYE_QUOTES
+
+    @app.get("/api/results")
+    def get_results(min_stars: int = 4) -> dict[str, Any]:
+        import pandas as pd
+
+        full_path = base_cfg.output_dir / base_cfg.full_csv
+        if not full_path.exists():
+            return {
+                "source": "none",
+                "full": [],
+                "winners": [],
+                "total": 0,
+                "winners_count": 0,
+            }
+
+        df = pd.read_csv(full_path)
+        winners_df = summarize(df, min_stars=min_stars)
+        full_records = [_clean_record(r) for r in df.to_dict(orient="records")]
+        winner_records = [_clean_record(r) for r in winners_df.to_dict(orient="records")]
+        return {
+            "source": str(full_path),
+            "full": full_records,
+            "winners": winner_records,
+            "total": len(full_records),
+            "winners_count": len(winner_records),
+        }
+
+    @app.post("/api/screen")
+    def run_screen(req: ScreenRequest) -> dict[str, Any]:
+        overrides: dict[str, Any] = {}
+        if req.min_roe is not None:
+            overrides["min_roe"] = req.min_roe
+        if req.max_per is not None:
+            overrides["max_per"] = req.max_per
+        if req.min_dividend_yield is not None:
+            overrides["min_dividend_yield"] = req.min_dividend_yield
+        if req.max_debt_to_equity is not None:
+            overrides["max_debt_to_equity"] = req.max_debt_to_equity
+
+        cfg = ColdEyeConfig(**{**base_cfg.__dict__, **overrides})
+        ticker_list = req.tickers if req.tickers else (cfg.tickers or DEFAULT_TICKERS)
+        ticker_list = [
+            t.strip().upper() if t.strip().upper().endswith(".KL") else f"{t.strip().upper()}.KL"
+            for t in ticker_list
+            if t.strip()
+        ]
+
+        df = screen(ticker_list, cfg)
+        cfg.output_dir.mkdir(parents=True, exist_ok=True)
+        full_path = cfg.output_dir / cfg.full_csv
+        df.to_csv(full_path, index=False)
+
+        if req.no_valuation_filter:
+            winners_df = df[df["stars"] >= req.min_stars].sort_values(["stars"], ascending=False)
+        else:
+            winners_df = summarize(df, min_stars=req.min_stars)
+
+        if not winners_df.empty:
+            winners_df.to_csv(cfg.output_dir / cfg.winners_csv, index=False)
+
+        full_records = [_clean_record(r) for r in df.to_dict(orient="records")]
+        winner_records = [_clean_record(r) for r in winners_df.to_dict(orient="records")]
+        return {
+            "source": "live",
+            "full": full_records,
+            "winners": winner_records,
+            "total": len(full_records),
+            "winners_count": len(winner_records),
+        }
+
+    @app.get("/api/stocks/{ticker}")
+    def get_stock(ticker: str) -> dict[str, Any]:
+        normalized = ticker.strip().upper()
+        if not normalized.endswith(".KL"):
+            normalized = f"{normalized}.KL"
+        m = fetch_metrics(normalized)
+        m = evaluate(m, base_cfg)
+        if not m.name and m.price is None:
+            raise HTTPException(status_code=404, detail=f"Could not fetch data for {normalized}")
+        return _metrics_to_dict(m)
+
+    return app
+
+
+app = create_app()

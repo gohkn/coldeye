@@ -24,7 +24,7 @@ COPY coldeye ./coldeye
 
 # Build a wheel and pre-install dependencies into a layer we can copy across
 RUN pip install --upgrade pip build && \
-    pip wheel --wheel-dir /wheels .
+    pip wheel --wheel-dir /wheels ".[api]"
 
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
 FROM python:3.12-slim AS runtime

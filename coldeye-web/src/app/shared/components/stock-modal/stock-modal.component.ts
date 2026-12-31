@@ -1,0 +1,304 @@
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild } from '@angular/core';
+import { StockMetrics } from '../../../core/models/screener.models';
+
+@Component({
+  selector: 'app-stock-modal',
+  standalone: true,
+  template: `
+    <dialog
+      #dialogEl
+      class="scorecard-dialog"
+      (cancel)="onCancel($event)"
+      (click)="onBackdropClick($event)"
+      aria-labelledby="modal-stock-title"
+    >
+      @if (stock) {
+        <div class="dialog-panel">
+          <div class="dialog-header">
+            <div>
+              <span class="mono-label">{{ stock.ticker }} · {{ stock.sector || 'Bursa Malaysia' }}</span>
+              <h2 id="modal-stock-title" class="dialog-title">
+                {{ stock.name || stock.ticker }}
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="close-btn"
+              (click)="close()"
+              aria-label="Close stock scorecard"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="dialog-badges">
+            <span class="badge" [class.badge--green]="stock.stars >= 4" [class.badge--orange]="stock.stars < 4">
+              {{ renderStars(stock.stars) }} ({{ stock.stars }}/5 Stars)
+            </span>
+            <span class="badge" [class.badge--cyan]="stock.valuation_pass" [class.badge--pink]="!stock.valuation_pass">
+              Valuation: {{ stock.valuation_pass ? 'PASS' : 'FAIL' }}
+            </span>
+            @if (stock.price !== null) {
+              <span class="tech-tag tabular">RM {{ stock.price.toFixed(2) }}</span>
+            }
+            @if (stock.market_cap !== null) {
+              <span class="tech-tag tabular">MCap {{ formatMoney(stock.market_cap) }}</span>
+            }
+          </div>
+
+          <section class="score-section">
+            <h3 class="section-heading mono-label">Five-Star Criteria (五星级标准)</h3>
+            <ul class="criteria-list">
+              <li class="criteria-item" [class.is-pass]="stock.star1_management">
+                <span class="criteria-icon">{{ stock.star1_management ? '✓' : '✗' }}</span>
+                <div>
+                  <strong>⭐ 1. Excellent Management (卓越管理)</strong>
+                  <p>ROE ≥ 10% · Actual: <span class="tabular">{{ formatPct(stock.roe) }}</span></p>
+                </div>
+              </li>
+              <li class="criteria-item" [class.is-pass]="stock.star2_growth">
+                <span class="criteria-icon">{{ stock.star2_growth ? '✓' : '✗' }}</span>
+                <div>
+                  <strong>⭐ 2. Growing Business (成长业务)</strong>
+                  <p>
+                    Rev CAGR ≥ 3% (<span class="tabular">{{ formatPct(stock.revenue_cagr) }}</span>) &amp;
+                    EPS CAGR ≥ 5% (<span class="tabular">{{ formatPct(stock.eps_cagr) }}</span>)
+                  </p>
+                </div>
+              </li>
+              <li class="criteria-item" [class.is-pass]="stock.star3_stability">
+                <span class="criteria-icon">{{ stock.star3_stability ? '✓' : '✗' }}</span>
+                <div>
+                  <strong>⭐ 3. Earnings Stability (盈利稳定)</strong>
+                  <p>Profitable years ≥ 5 · Actual: <span class="tabular">{{ stock.profitable_years }} yrs</span></p>
+                </div>
+              </li>
+              <li class="criteria-item" [class.is-pass]="stock.star4_financial_strength">
+                <span class="criteria-icon">{{ stock.star4_financial_strength ? '✓' : '✗' }}</span>
+                <div>
+                  <strong>⭐ 4. Financial Strength (财务稳健)</strong>
+                  <p>
+                    D/E ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) &amp;
+                    FCF &gt; 0 (<span class="tabular">{{ formatMoney(stock.free_cash_flow) }}</span>)
+                  </p>
+                </div>
+              </li>
+              <li class="criteria-item" [class.is-pass]="stock.star5_scale">
+                <span class="criteria-icon">{{ stock.star5_scale ? '✓' : '✗' }}</span>
+                <div>
+                  <strong>⭐ 5. Enduring Demand / Scale (规模)</strong>
+                  <p>Market Cap ≥ RM 1B · Actual: <span class="tabular">{{ formatMoney(stock.market_cap) }}</span></p>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <section class="score-section">
+            <h3 class="section-heading mono-label">Valuation Rules (估值准则)</h3>
+            <div class="val-grid">
+              <div class="val-box">
+                <span class="val-label">PER (本益比 ≤ 15)</span>
+                <strong class="tabular">{{ stock.per !== null ? stock.per.toFixed(2) + 'x' : '—' }}</strong>
+              </div>
+              <div class="val-box">
+                <span class="val-label">Dividend Yield (周息率 4–15%)</span>
+                <strong class="tabular">{{ formatPct(stock.dividend_yield) }}</strong>
+              </div>
+              <div class="val-box">
+                <span class="val-label">Payout Ratio (40–80%)</span>
+                <strong class="tabular">{{ formatPct(stock.payout_ratio) }}</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+      }
+    </dialog>
+  `,
+  styles: `
+    .scorecard-dialog {
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-card);
+      background: var(--card);
+      color: var(--ink);
+      padding: 0;
+      max-width: 620px;
+      width: calc(100% - 32px);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+
+      &::backdrop {
+        background: rgba(11, 15, 23, 0.65);
+        backdrop-filter: blur(4px);
+      }
+    }
+
+    .dialog-panel {
+      padding: 24px;
+    }
+
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .dialog-title {
+      margin: 4px 0 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--card-border);
+      background: var(--card-muted);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+
+      &:hover {
+        border-color: var(--accent);
+      }
+    }
+
+    .dialog-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .score-section {
+      margin-top: 20px;
+    }
+
+    .section-heading {
+      margin: 0 0 10px;
+    }
+
+    .criteria-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .criteria-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--card-border);
+      background: var(--bg-subtle);
+
+      strong {
+        font-size: 14px;
+        display: block;
+      }
+
+      p {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
+
+      .criteria-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 13px;
+        flex-shrink: 0;
+        background: var(--pastel-pink);
+        color: var(--pastel-pink-ink);
+      }
+
+      &.is-pass .criteria-icon {
+        background: var(--pastel-green);
+        color: var(--pastel-green-ink);
+      }
+    }
+
+    .val-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+
+      @media (max-width: 560px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .val-box {
+      padding: 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--card-border);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .val-label {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+  `,
+})
+export class StockModalComponent implements OnChanges {
+  @Input() stock: StockMetrics | null = null;
+  @Output() closed = new EventEmitter<void>();
+  @ViewChild('dialogEl') dialogRef?: ElementRef<HTMLDialogElement>;
+
+  ngOnChanges(): void {
+    const dlg = this.dialogRef?.nativeElement;
+    if (!dlg) return;
+    if (this.stock && !dlg.open) {
+      dlg.showModal();
+    } else if (!this.stock && dlg.open) {
+      dlg.close();
+    }
+  }
+
+  close(): void {
+    this.dialogRef?.nativeElement.close();
+    this.closed.emit();
+  }
+
+  onCancel(event: Event): void {
+    event.preventDefault();
+    this.close();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === this.dialogRef?.nativeElement) {
+      this.close();
+    }
+  }
+
+  renderStars(n: number): string {
+    return '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+  }
+
+  formatPct(v: number | null | undefined): string {
+    return v !== null && v !== undefined ? `${(v * 100).toFixed(2)}%` : '—';
+  }
+
+  formatMoney(v: number | null | undefined): string {
+    if (v === null || v === undefined) return '—';
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    if (abs >= 1e9) return `${sign}RM ${(abs / 1e9).toFixed(2)}B`;
+    if (abs >= 1e6) return `${sign}RM ${(abs / 1e6).toFixed(0)}M`;
+    return `${sign}RM ${abs.toLocaleString()}`;
+  }
+}
