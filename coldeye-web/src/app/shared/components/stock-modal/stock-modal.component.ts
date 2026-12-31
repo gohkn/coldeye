@@ -176,6 +176,18 @@ import { StockMetrics } from '../../../core/models/screener.models';
                   <span class="val-label">Ceiling @ 15x PER</span>
                   <strong class="tabular">RM {{ fv.per15.toFixed(2) }}</strong>
                 </div>
+                <div class="val-box">
+                  <span class="val-label">Margin vs 15x PER</span>
+                  <strong class="tabular">
+                    {{ fv.discount15 >= 0 ? '+' : '' }}{{ fv.discount15.toFixed(1) }}%
+                  </strong>
+                </div>
+                @if (fv.ntaCeiling !== null) {
+                  <div class="val-box">
+                    <span class="val-label">2.5x NTA Ceiling</span>
+                    <strong class="tabular">RM {{ fv.ntaCeiling.toFixed(2) }}</strong>
+                  </div>
+                }
               </div>
             </section>
           }
@@ -428,13 +440,21 @@ export class StockModalComponent implements OnChanges {
       .join(' ');
   }
 
-  fairValue(s: StockMetrics): { eps: number; per10: number; per15: number } | null {
+  fairValue(
+    s: StockMetrics,
+  ): { eps: number; per10: number; per15: number; discount15: number; ntaCeiling: number | null } | null {
     if (s.price === null || s.per === null || s.per <= 0) return null;
     const eps = s.price / s.per;
+    const per15 = eps * 15;
+    const discount15 = ((per15 - s.price) / per15) * 100;
+    const ntaCeiling =
+      s.nta_per_share !== null && s.nta_per_share !== undefined ? s.nta_per_share * 2.5 : null;
     return {
       eps,
       per10: eps * 10,
-      per15: eps * 15,
+      per15,
+      discount15,
+      ntaCeiling,
     };
   }
 

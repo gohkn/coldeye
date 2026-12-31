@@ -1,0 +1,32 @@
+import { TestBed } from '@angular/core/testing';
+import { SNAPSHOT_STOCKS } from '../../../core/services/screener.service';
+import { StockModalComponent } from './stock-modal.component';
+
+describe('StockModalComponent', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [StockModalComponent],
+    }).compileComponents();
+  });
+
+  it('computes fairValue, radarPoints, and valuationLabel accurately', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    const stock = { ...SNAPSHOT_STOCKS[0], nta_per_share: 2.8, price_to_nta: 1.61 };
+
+    const fv = comp.fairValue(stock);
+    expect(fv).toBeTruthy();
+    expect(fv!.per15).toBeGreaterThan(fv!.per10);
+    expect(fv!.ntaCeiling).toBeCloseTo(7.0, 2);
+    expect(comp.valuationLabel(stock)).toBe('PASS');
+    expect(comp.radarPoints(stock).split(' ').length).toBe(5);
+  });
+
+  it('returns INSUFFICIENT DATA when valuation metrics are missing', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    const incomplete = { ...SNAPSHOT_STOCKS[0], per: null, valuation_pass: false };
+    expect(comp.valuationLabel(incomplete)).toBe('INSUFFICIENT DATA');
+    expect(comp.fairValue(incomplete)).toBeNull();
+  });
+});

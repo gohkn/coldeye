@@ -91,6 +91,18 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
+  readonly activePreset = computed<'strict' | 'quality' | 'valuation' | 'watchlist' | 'all' | null>(() => {
+    if (this.searchQuery().trim() || this.sectorFilter() !== 'all') return null;
+    if (this.watchlistOnly()) return 'watchlist';
+    const stars = this.minStarsFilter();
+    const val = this.valuationFilter();
+    if (stars === 4 && val === 'pass') return 'strict';
+    if (stars === 3 && val === 'all') return 'quality';
+    if (stars === 0 && val === 'pass') return 'valuation';
+    if (stars === 0 && val === 'all') return 'all';
+    return null;
+  });
+
   readonly sectors = computed(() => {
     const set = new Set<string>();
     for (const s of this.stocks()) {

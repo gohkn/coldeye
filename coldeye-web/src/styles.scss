@@ -313,7 +313,8 @@ body {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 
-  &:hover {
+  &:hover,
+  &.is-active {
     border-color: var(--accent);
     background: var(--pastel-cyan);
     color: var(--pastel-cyan-ink);

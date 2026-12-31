@@ -1,0 +1,16 @@
+{
+  "name": "Cold Eye Screener",
+  "short_name": "Cold Eye",
+  "description": "Bursa Malaysia (KLSE) Five-Star dividend & value stock screener",
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#0e7490",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -95,13 +95,21 @@
     <div class="presets-row">
       <span class="mono-label">Quick Views</span>
       <div class="preset-chips">
-        <button type="button" class="chip" (click)="applyPreset('strict')">Strict 4+★ &amp; Val</button>
-        <button type="button" class="chip" (click)="applyPreset('quality')">Quality (3+★)</button>
-        <button type="button" class="chip" (click)="applyPreset('valuation')">Valuation Pass</button>
-        <button type="button" class="chip" (click)="applyPreset('watchlist')">
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'strict'" (click)="applyPreset('strict')">
+          Strict 4+★ &amp; Val
+        </button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'quality'" (click)="applyPreset('quality')">
+          Quality (3+★)
+        </button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'valuation'" (click)="applyPreset('valuation')">
+          Valuation Pass
+        </button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'watchlist'" (click)="applyPreset('watchlist')">
           Watchlist ({{ watchlist.tickers().length }})
         </button>
-        <button type="button" class="chip" (click)="applyPreset('all')">All Screened ({{ stocks().length }})</button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'all'" (click)="applyPreset('all')">
+          All Screened ({{ stocks().length }})
+        </button>
       </div>
       @if (autoRelaxedNotice()) {
         <span class="preset-note">0 strict 4+★ winners in current snapshot (Yahoo Finance provides 4y history); showing 3+★ leaders.</span>
