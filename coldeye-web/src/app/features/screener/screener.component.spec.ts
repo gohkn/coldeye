@@ -43,5 +43,15 @@ describe('ScreenerComponent', () => {
     component.showThresholds.set(true);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cold Eye Defaults');
+
+    component.watchlist.toggle('1295.KL');
+    expect(component.watchlist.has('1295.KL')).toBe(true);
+
+    component.toggleCompare('1295.KL');
+    component.toggleCompare('1155.KL');
+    expect(component.compareStocks().length).toBe(2);
+
+    component.applyPreset('watchlist');
+    expect(component.filteredStocks().map((s) => s.ticker)).toEqual(['1295.KL']);
   });
 });

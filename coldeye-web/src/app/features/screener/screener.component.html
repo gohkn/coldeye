@@ -98,6 +98,9 @@
         <button type="button" class="chip" (click)="applyPreset('strict')">Strict 4+★ &amp; Val</button>
         <button type="button" class="chip" (click)="applyPreset('quality')">Quality (3+★)</button>
         <button type="button" class="chip" (click)="applyPreset('valuation')">Valuation Pass</button>
+        <button type="button" class="chip" (click)="applyPreset('watchlist')">
+          Watchlist ({{ watchlist.tickers().length }})
+        </button>
         <button type="button" class="chip" (click)="applyPreset('all')">All Screened ({{ stocks().length }})</button>
       </div>
       @if (autoRelaxedNotice()) {
@@ -147,22 +150,40 @@
         </select>
       </div>
 
-      <div class="field field--toggle">
-        <label class="checkbox-label">
-          <input
-            type="checkbox"
-            [ngModel]="valuationOnly()"
-            (ngModelChange)="valuationOnly.set($event)"
-          />
-          <span>Valuation Pass Only (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%)</span>
-        </label>
-        <div class="lookup-form">
-          <button type="button" class="link-btn" (click)="showThresholds.set(!showThresholds())">
-            {{ showThresholds() ? 'Hide Thresholds' : 'Tune Thresholds' }}
-          </button>
-          <button type="button" class="link-btn" (click)="resetFilters()">Show All</button>
-        </div>
+      <div class="field">
+        <label for="val-select" class="field__label">Valuation Status</label>
+        <select
+          id="val-select"
+          class="input"
+          [ngModel]="valuationFilter()"
+          (ngModelChange)="valuationFilter.set($event)"
+        >
+          <option value="all">All Statuses</option>
+          <option value="pass">PASS (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%)</option>
+          <option value="insufficient">INSUFFICIENT DATA</option>
+          <option value="fail">FAIL</option>
+        </select>
       </div>
+    </div>
+
+    <div class="thresholds-actions">
+      <div class="lookup-form">
+        <button type="button" class="link-btn" (click)="showThresholds.set(!showThresholds())">
+          {{ showThresholds() ? 'Hide Thresholds' : 'Tune Thresholds' }}
+        </button>
+        <button type="button" class="link-btn" (click)="resetFilters()">Show All</button>
+      </div>
+
+      @if (compareTickers().length > 0) {
+        <div class="lookup-form">
+          <button type="button" class="btn btn--secondary" (click)="compareTickers.set([])">
+            Clear Compare
+          </button>
+          <button type="button" class="btn btn--primary" (click)="compareOpen.set(true)">
+            Compare ({{ compareTickers().length }}/3)
+          </button>
+        </div>
+      }
     </div>
 
     @if (showThresholds()) {
@@ -273,6 +294,7 @@
         </caption>
         <thead>
           <tr>
+            <th scope="col">Save</th>
             <th scope="col" [attr.aria-sort]="ariaSortFor('ticker')">
               <button type="button" aria-description="Sortable" (click)="toggleSort('ticker', 'Ticker')">
                 Ticker
@@ -303,6 +325,11 @@
                 Yield
               </button>
             </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('price_to_nta')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('price_to_nta', 'P/NTA')">
+                P/NTA
+              </button>
+            </th>
             <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('roe')">
               <button type="button" aria-description="Sortable" (click)="toggleSort('roe', 'ROE')">
                 ROE
@@ -324,6 +351,25 @@
         <tbody>
           @for (row of filteredStocks(); track row.ticker) {
             <tr class="stock-row" (click)="selectedStock.set(row)">
+              <td class="actions-cell" data-label="Save / Compare" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="icon-action"
+                  [class.is-active]="watchlist.has(row.ticker)"
+                  (click)="watchlist.toggle(row.ticker)"
+                  [attr.aria-label]="'Toggle watchlist for ' + row.ticker"
+                  title="Save to Watchlist"
+                >
+                  {{ watchlist.has(row.ticker) ? '★' : '☆' }}
+                </button>
+                <input
+                  type="checkbox"
+                  [checked]="compareTickers().includes(row.ticker)"
+                  (change)="toggleCompare(row.ticker)"
+                  [attr.aria-label]="'Compare ' + row.ticker"
+                  title="Select to compare (up to 3)"
+                />
+              </td>
               <th scope="row" class="ticker-cell tabular">{{ row.ticker }}</th>
               <td class="name-cell" data-label="Company">
                 <strong>{{ row.name || row.ticker }}</strong>
@@ -337,6 +383,9 @@
               <td class="num tabular" data-label="Price">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="PER">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
               <td class="num tabular yield-cell" data-label="Yield">{{ formatPct(row.dividend_yield) }}</td>
+              <td class="num tabular" data-label="P/NTA">
+                {{ row.price_to_nta !== null && row.price_to_nta !== undefined ? row.price_to_nta.toFixed(2) + 'x' : '—' }}
+              </td>
               <td class="num tabular" data-label="ROE">{{ formatPct(row.roe) }}</td>
               <td class="num tabular" data-label="D/E">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
@@ -361,7 +410,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="10" class="empty-cell">
+              <td colspan="12" class="empty-cell">
                 No stocks match the current filters.
                 <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
               </td>
@@ -376,4 +425,10 @@
 <app-stock-modal
   [stock]="selectedStock()"
   (closed)="selectedStock.set(null)"
+/>
+
+<app-compare-modal
+  [stocks]="compareStocks()"
+  [open]="compareOpen()"
+  (closed)="compareOpen.set(false)"
 />

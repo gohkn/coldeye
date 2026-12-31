@@ -324,3 +324,26 @@ body {
   font-size: 12px;
   color: var(--pastel-orange-ink);
 }
+
+.actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.icon-action {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 5px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink-mute);
+  cursor: pointer;
+
+  &:hover,
+  &.is-active {
+    color: #d97706;
+  }
+}

@@ -2,20 +2,35 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
+import { WatchlistService } from '../../core/services/watchlist.service';
+import { CompareModalComponent } from '../../shared/components/compare-modal/compare-modal.component';
 import { StockModalComponent } from '../../shared/components/stock-modal/stock-modal.component';
 import { ScreenerChartsComponent } from './screener-charts.component';
 
-type SortKey = 'ticker' | 'name' | 'stars' | 'price' | 'per' | 'dividend_yield' | 'roe' | 'debt_to_equity' | 'market_cap';
+type SortKey =
+  | 'ticker'
+  | 'name'
+  | 'stars'
+  | 'price'
+  | 'per'
+  | 'dividend_yield'
+  | 'price_to_nta'
+  | 'roe'
+  | 'debt_to_equity'
+  | 'market_cap';
+
+type ValuationFilter = 'all' | 'pass' | 'insufficient' | 'fail';
 
 @Component({
   selector: 'app-screener',
   standalone: true,
-  imports: [FormsModule, StockModalComponent, ScreenerChartsComponent],
+  imports: [FormsModule, StockModalComponent, CompareModalComponent, ScreenerChartsComponent],
   templateUrl: './screener.component.html',
   styleUrl: './screener.component.scss',
 })
 export class ScreenerComponent implements OnInit {
   private readonly screener = inject(ScreenerService);
+  readonly watchlist = inject(WatchlistService);
 
   readonly stocks = signal<StockMetrics[]>([]);
   readonly loading = signal<boolean>(false);
@@ -28,8 +43,17 @@ export class ScreenerComponent implements OnInit {
   readonly searchQuery = signal<string>('');
   readonly sectorFilter = signal<string>('all');
   readonly minStarsFilter = signal<number>(4);
-  readonly valuationOnly = signal<boolean>(true);
+  readonly valuationFilter = signal<ValuationFilter>('pass');
+  readonly watchlistOnly = signal<boolean>(false);
   readonly quickTicker = signal<string>('');
+
+  // Side-by-side comparison
+  readonly compareTickers = signal<string[]>([]);
+  readonly compareOpen = signal<boolean>(false);
+  readonly compareStocks = computed(() => {
+    const selected = this.compareTickers();
+    return this.stocks().filter((s) => selected.includes(s.ticker));
+  });
 
   // Threshold tuning (Cold Eye rules)
   readonly showThresholds = signal<boolean>(false);
@@ -56,13 +80,16 @@ export class ScreenerComponent implements OnInit {
     const q = this.searchQuery().trim().toLowerCase();
     const sector = this.sectorFilter();
     const minStars = this.minStarsFilter();
-    const valOnly = this.valuationOnly();
+    const valFilter = this.valuationFilter();
+    const wlOnly = this.watchlistOnly();
+    const wl = this.watchlist.tickers();
     const key = this.sortKey();
     const dir = this.sortDir();
 
     const list = this.stocks().filter((s) => {
       if (s.stars < minStars) return false;
-      if (valOnly && !s.valuation_pass) return false;
+      if (valFilter !== 'all' && this.valuationStatus(s) !== valFilter) return false;
+      if (wlOnly && !wl.includes(s.ticker)) return false;
       if (sector !== 'all' && s.sector !== sector) return false;
       if (q) {
         const hay = `${s.ticker} ${s.name ?? ''} ${s.sector ?? ''}`.toLowerCase();
@@ -116,7 +143,7 @@ export class ScreenerComponent implements OnInit {
         this.stocks.set(res.full);
         if (res.full.length > 0 && this.filteredStocks().length === 0) {
           this.minStarsFilter.set(3);
-          this.valuationOnly.set(false);
+          this.valuationFilter.set('all');
           this.autoRelaxedNotice.set(true);
         }
         this.loading.set(false);
@@ -128,22 +155,34 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
-  applyPreset(preset: 'strict' | 'quality' | 'valuation' | 'all'): void {
+  applyPreset(preset: 'strict' | 'quality' | 'valuation' | 'watchlist' | 'all'): void {
     this.autoRelaxedNotice.set(false);
     this.searchQuery.set('');
     this.sectorFilter.set('all');
+    this.watchlistOnly.set(preset === 'watchlist');
     if (preset === 'strict') {
       this.minStarsFilter.set(4);
-      this.valuationOnly.set(true);
+      this.valuationFilter.set('pass');
     } else if (preset === 'quality') {
       this.minStarsFilter.set(3);
-      this.valuationOnly.set(false);
+      this.valuationFilter.set('all');
     } else if (preset === 'valuation') {
       this.minStarsFilter.set(0);
-      this.valuationOnly.set(true);
+      this.valuationFilter.set('pass');
     } else {
       this.minStarsFilter.set(0);
-      this.valuationOnly.set(false);
+      this.valuationFilter.set('all');
+    }
+  }
+
+  toggleCompare(ticker: string): void {
+    const cur = this.compareTickers();
+    if (cur.includes(ticker)) {
+      this.compareTickers.set(cur.filter((t) => t !== ticker));
+    } else if (cur.length < 3) {
+      this.compareTickers.set([...cur, ticker]);
+    } else {
+      this.compareTickers.set([...cur.slice(1), ticker]);
     }
   }
 
@@ -235,13 +274,14 @@ export class ScreenerComponent implements OnInit {
     this.searchQuery.set('');
     this.sectorFilter.set('all');
     this.minStarsFilter.set(0);
-    this.valuationOnly.set(false);
+    this.valuationFilter.set('all');
+    this.watchlistOnly.set(false);
   }
 
   onChartFilterStar(stars: number): void {
     this.minStarsFilter.set(stars);
     if (stars === 0) {
-      this.valuationOnly.set(false);
+      this.valuationFilter.set('all');
     }
   }
 
@@ -262,11 +302,12 @@ export class ScreenerComponent implements OnInit {
       'per',
       'dividend_yield',
       'payout_ratio',
+      'price_to_nta',
       'roe',
       'debt_to_equity',
       'free_cash_flow',
       'market_cap',
-      'valuation_pass',
+      'valuation_status',
     ];
     const escape = (val: unknown): string => {
       if (val === null || val === undefined) return '';
