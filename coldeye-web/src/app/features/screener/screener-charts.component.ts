@@ -557,7 +557,7 @@ export class ScreenerChartsComponent {
     const pillars = [
       { label: '⭐1 Management (ROE)', count: all.filter((s) => s.star1_management).length, color: '#0891b2' },
       { label: '⭐2 Growth (Rev & EPS)', count: all.filter((s) => s.star2_growth).length, color: '#15803d' },
-      { label: '⭐3 Stability (≥5y)', count: all.filter((s) => s.star3_stability).length, color: '#6d28d9' },
+      { label: '⭐3 Stability (≥4y)', count: all.filter((s) => s.star3_stability).length, color: '#6d28d9' },
       { label: '⭐4 Fin. Strength', count: all.filter((s) => s.star4_financial_strength).length, color: '#c2410c' },
       { label: '⭐5 Scale (≥RM 1B)', count: all.filter((s) => s.star5_scale).length, color: '#be123c' },
     ];

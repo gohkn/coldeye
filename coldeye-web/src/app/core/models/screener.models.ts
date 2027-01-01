@@ -29,6 +29,7 @@ export interface StockMetrics {
   valuation_pass: boolean;
   valuation_status?: 'pass' | 'fail' | 'insufficient';
   data_sufficient?: boolean;
+  data_warnings?: string[];
   price_history?: PricePoint[];
   notes?: string;
 }

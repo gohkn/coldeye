@@ -532,6 +532,24 @@ export class ScreenerService {
       const exemptNote = isFcfExempt ? `${s.sector}: FCF N/A (exempt)` : '';
       const notes = s.notes ? s.notes : exemptNote;
 
+      const dataWarnings: string[] = [];
+      if (
+        s.payout_ratio !== null &&
+        s.dividend_yield !== null &&
+        s.per !== null &&
+        s.per > 0
+      ) {
+        const impliedPayout = s.dividend_yield * s.per;
+        if (Math.abs(s.payout_ratio - impliedPayout) > 0.15) {
+          dataWarnings.push(
+            `Payout ${(s.payout_ratio * 100).toFixed(1)}% vs Yield×PER ${(impliedPayout * 100).toFixed(1)}% (>15pp gap)`,
+          );
+        }
+      }
+      if (s.dividend_yield !== null && s.dividend_yield > 0.07) {
+        dataWarnings.push(`High trailing yield (${(s.dividend_yield * 100).toFixed(1)}%)`);
+      }
+
       return {
         ...s,
         stars,
@@ -543,6 +561,7 @@ export class ScreenerService {
         valuation_pass: valuationStatus === 'pass',
         valuation_status: valuationStatus,
         data_sufficient: hasValData && hasCore && hasStrength,
+        data_warnings: dataWarnings,
         notes,
       };
     });

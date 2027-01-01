@@ -20,6 +20,9 @@ describe('StockModalComponent', () => {
     expect(fv!.ntaCeiling).toBeCloseTo(7.0, 2);
     expect(fv!.grahamNumber).toBeGreaterThan(0);
     expect(typeof fv!.premium10).toBe('number');
+    expect(fv!.stressedPer).toBeCloseTo(stock.per! / 0.8, 2);
+    expect(fv!.buy5).toBeGreaterThan(0);
+    expect(fv!.buy6).toBeGreaterThan(0);
     expect(comp.valuationLabel(stock)).toBe('PASS');
     expect(comp.radarPoints(stock).split(' ').length).toBe(5);
   });

@@ -71,6 +71,7 @@ class ColdEyeMetrics:
     valuation_pass: bool = False
     valuation_status: str = "fail"  # "pass" | "fail" | "insufficient"
     data_sufficient: bool = True
+    data_warnings: list[str] = field(default_factory=list)
     notes: str = ""
 
 
@@ -399,6 +400,22 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
         m.debt_to_equity is not None and m.free_cash_flow is not None
     )
     m.data_sufficient = bool(has_val_data and has_core and has_strength)
+
+    warnings: list[str] = []
+    if (
+        m.payout_ratio is not None
+        and m.dividend_yield is not None
+        and m.per is not None
+        and m.per > 0
+    ):
+        implied_payout = m.dividend_yield * m.per
+        if abs(m.payout_ratio - implied_payout) > 0.15:
+            warnings.append(
+                f"Payout {m.payout_ratio:.1%} vs Yield×PER {implied_payout:.1%} (>15pp gap)"
+            )
+    if m.dividend_yield is not None and m.dividend_yield > 0.07:
+        warnings.append(f"High trailing yield ({m.dividend_yield:.1%}) — verify sustainability")
+    m.data_warnings = warnings
 
     return m
 

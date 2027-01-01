@@ -94,6 +94,22 @@ describe('ScreenerService', () => {
     expect(res.full[0].notes).toContain('FCF N/A (exempt)');
   });
 
+  it('flags data_warnings when Payout diverges > 15pp from Yield × PER', () => {
+    const res = service.evaluateList(
+      [
+        {
+          ...SNAPSHOT_STOCKS[0],
+          dividend_yield: 0.0513,
+          per: 9.6,
+          payout_ratio: 0.7989,
+        },
+      ],
+      4,
+    );
+    expect(res.full[0].data_warnings?.length).toBeGreaterThan(0);
+    expect(res.full[0].data_warnings?.[0]).toContain('Payout');
+  });
+
   it('parses generated_at metadata from static snapshot object', () => {
     service.getResults(4).subscribe();
 

@@ -92,12 +92,13 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
-  readonly activePreset = computed<'strict' | 'quality' | 'valuation' | 'watchlist' | 'all' | null>(() => {
+  readonly activePreset = computed<'strict' | 'quality' | 'nearMiss' | 'valuation' | 'watchlist' | 'all' | null>(() => {
     if (this.searchQuery().trim() || this.sectorFilter() !== 'all') return null;
     if (this.watchlistOnly()) return 'watchlist';
     const stars = this.minStarsFilter();
     const val = this.valuationFilter();
     if (stars === 4 && val === 'pass') return 'strict';
+    if (stars === 5 && val === 'fail') return 'nearMiss';
     if (stars === 3 && val === 'all') return 'quality';
     if (stars === 0 && val === 'pass') return 'valuation';
     if (stars === 0 && val === 'all') return 'all';
@@ -231,7 +232,7 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
-  applyPreset(preset: 'strict' | 'quality' | 'valuation' | 'watchlist' | 'all'): void {
+  applyPreset(preset: 'strict' | 'quality' | 'nearMiss' | 'valuation' | 'watchlist' | 'all'): void {
     this.autoRelaxedNotice.set(false);
     this.searchQuery.set('');
     this.sectorFilter.set('all');
@@ -239,6 +240,9 @@ export class ScreenerComponent implements OnInit {
     if (preset === 'strict') {
       this.minStarsFilter.set(4);
       this.valuationFilter.set('pass');
+    } else if (preset === 'nearMiss') {
+      this.minStarsFilter.set(5);
+      this.valuationFilter.set('fail');
     } else if (preset === 'quality') {
       this.minStarsFilter.set(3);
       this.valuationFilter.set('all');
@@ -408,6 +412,20 @@ export class ScreenerComponent implements OnInit {
     a.download = 'coldeye_screened.csv';
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  isMarginalRoe(s: StockMetrics): boolean {
+    const minRoe = this.minRoePct() / 100;
+    return s.roe !== null && s.roe >= minRoe && s.roe <= minRoe + 0.005;
+  }
+
+  isMarginalPayout(s: StockMetrics): boolean {
+    return s.payout_ratio !== null && s.payout_ratio >= 0.76 && s.payout_ratio <= 0.80;
+  }
+
+  sortLabel(): string {
+    const arrow = this.sortDir() === 'ascending' ? '↑' : '↓';
+    return `${this.sortKey().replace('_', ' ')} ${arrow}`;
   }
 
   valuationStatus(s: StockMetrics): 'pass' | 'fail' | 'insufficient' {

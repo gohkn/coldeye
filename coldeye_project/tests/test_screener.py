@@ -282,5 +282,19 @@ class TestSourceEnhancements:
         assert "1818.KL" in DEFAULT_TICKERS  # Bursa Malaysia
         assert "5258.KL" in DEFAULT_TICKERS  # Bank Islam Malaysia
 
+    def test_data_warnings_flags_payout_vs_yield_per_gap(self):
+        cfg = ColdEyeConfig()
+        m = ColdEyeMetrics(
+            ticker="5819.KL",
+            sector="Financial Services",
+            dividend_yield=0.0513,
+            per=9.6,
+            payout_ratio=0.7989,  # implied = 49.25%, gap > 30pp
+        )
+        res = evaluate(m, cfg)
+        assert res.data_warnings
+        assert any("Payout" in w for w in res.data_warnings)
+
+
 
 

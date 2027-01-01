@@ -101,6 +101,9 @@
         <button type="button" class="chip" [class.is-active]="activePreset() === 'quality'" (click)="applyPreset('quality')">
           Quality (3+★)
         </button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'nearMiss'" (click)="applyPreset('nearMiss')">
+          5★ Expensive
+        </button>
         <button type="button" class="chip" [class.is-active]="activePreset() === 'valuation'" (click)="applyPreset('valuation')">
           Valuation Pass
         </button>
@@ -309,7 +312,7 @@
         Cold Eye Screener Results ({{ filteredStocks().length }} of {{ stocks().length }} large/mid caps)
       </span>
       <span class="mono-label">
-        4★ = any 4 of 5 pillars ·
+        Sorted: {{ sortLabel() }} · 4★ = any 4 of 5 pillars ·
         @if (screener.snapshotUpdated(); as updated) {
           Snapshot {{ updated.slice(0, 10) }} ·
         }
@@ -440,11 +443,23 @@
                   <span title="High yield (>7%) — check dividend sustainability">⚠</span>
                 }
               </td>
-              <td class="num tabular" data-label="Payout">{{ formatPct(row.payout_ratio) }}</td>
+              <td class="num tabular" data-label="Payout">
+                {{ formatPct(row.payout_ratio) }}
+                @if (row.data_warnings?.length) {
+                  <span [title]="row.data_warnings!.join(' · ')">⚠</span>
+                } @else if (isMarginalPayout(row)) {
+                  <span title="Marginal payout (76–80% near 80% cap)">~</span>
+                }
+              </td>
               <td class="num tabular" data-label="P/NTA">
                 {{ row.price_to_nta !== null && row.price_to_nta !== undefined ? row.price_to_nta.toFixed(2) + 'x' : '—' }}
               </td>
-              <td class="num tabular" data-label="ROE">{{ formatPct(row.roe) }}</td>
+              <td class="num tabular" data-label="ROE">
+                {{ formatPct(row.roe) }}
+                @if (isMarginalRoe(row)) {
+                  <span title="Marginal ROE (within 0.5pp of threshold)">~</span>
+                }
+              </td>
               <td class="num tabular" data-label="D/E">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
               <td data-label="Valuation">

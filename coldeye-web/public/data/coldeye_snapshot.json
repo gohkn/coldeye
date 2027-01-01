@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T03:55:30.760386+00:00",
+  "generated_at": "2027-01-01T04:10:14.900066+00:00",
   "stocks": [
     {
       "ticker": "1155.KL",
@@ -22,6 +22,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -264,6 +265,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -506,6 +508,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -748,6 +751,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -990,6 +994,9 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 79.9% vs Yield\u00d7PER 49.4% (>15pp gap)"
+      ],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -1232,6 +1239,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": true,
@@ -1474,6 +1482,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": false,
@@ -1716,6 +1725,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 38.6% vs Yield\u00d7PER 1.9% (>15pp gap)"
+      ],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -1958,6 +1970,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": false,
@@ -2200,6 +2213,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -2442,6 +2456,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": true,
       "star2_growth": false,
@@ -2684,6 +2699,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 128.4% vs Yield\u00d7PER 104.0% (>15pp gap)"
+      ],
       "notes": "Financial Services: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": false,
@@ -2926,6 +2944,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": true,
@@ -3168,6 +3187,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 84.6% vs Yield\u00d7PER 51.1% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -3410,6 +3432,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -3652,6 +3675,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -3894,6 +3918,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -4136,6 +4161,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -4378,6 +4404,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -4620,6 +4647,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 76.5% vs Yield\u00d7PER 100.1% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -4862,6 +4892,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": true,
@@ -5104,6 +5135,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": true,
@@ -5346,6 +5378,7 @@
       "valuation_pass": false,
       "valuation_status": "insufficient",
       "data_sufficient": false,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -5588,6 +5621,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 79.0% vs Yield\u00d7PER 110.0% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -5617,7 +5653,7 @@
         },
         {
           "date": "2026-02-02",
-          "close": 109.4466
+          "close": 109.4465
         },
         {
           "date": "2026-02-09",
@@ -5693,7 +5729,7 @@
         },
         {
           "date": "2026-06-15",
-          "close": 94.6355
+          "close": 94.6354
         },
         {
           "date": "2026-06-22",
@@ -5830,6 +5866,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": true,
@@ -6072,6 +6109,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -6314,6 +6352,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "High trailing yield (8.2%) \u2014 verify sustainability"
+      ],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -6556,6 +6597,10 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 158.7% vs Yield\u00d7PER 125.6% (>15pp gap)",
+        "High trailing yield (11.0%) \u2014 verify sustainability"
+      ],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -6798,6 +6843,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": true,
@@ -7040,6 +7086,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 122.7% vs Yield\u00d7PER 88.6% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": true,
       "star2_growth": true,
@@ -7282,6 +7331,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": false,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -7524,6 +7574,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": true,
@@ -7766,6 +7817,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": true,
@@ -8008,6 +8060,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -8250,6 +8303,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -8492,6 +8546,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -8734,6 +8789,7 @@
       "valuation_pass": false,
       "valuation_status": "insufficient",
       "data_sufficient": false,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -8976,6 +9032,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -9218,6 +9275,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": false,
+      "data_warnings": [
+        "Payout 454.5% vs Yield\u00d7PER 399.6% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -9460,6 +9520,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -9702,6 +9763,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -9944,6 +10006,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": true,
@@ -10186,6 +10249,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": true,
       "star2_growth": false,
@@ -10428,6 +10492,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "High trailing yield (9.0%) \u2014 verify sustainability"
+      ],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -10670,6 +10737,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -10912,6 +10980,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 100.0% vs Yield\u00d7PER 220.1% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -11154,6 +11225,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 131.7% vs Yield\u00d7PER 150.0% (>15pp gap)"
+      ],
       "notes": "",
       "star1_management": false,
       "star2_growth": false,
@@ -11396,6 +11470,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 115.9% vs Yield\u00d7PER 66.4% (>15pp gap)"
+      ],
       "notes": "Real Estate: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -11638,6 +11715,7 @@
       "valuation_pass": true,
       "valuation_status": "pass",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Real Estate: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -11880,6 +11958,7 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [],
       "notes": "Real Estate: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -12122,6 +12201,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "Payout 102.5% vs Yield\u00d7PER 74.0% (>15pp gap)"
+      ],
       "notes": "Real Estate: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,
@@ -12364,6 +12446,9 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
+      "data_warnings": [
+        "High trailing yield (8.1%) \u2014 verify sustainability"
+      ],
       "notes": "Real Estate: FCF N/A (exempt)",
       "star1_management": false,
       "star2_growth": true,

@@ -59,6 +59,12 @@ import { ScreenerService } from '../../../core/services/screener.service';
             <p class="modal-note">{{ stock.notes }}</p>
           }
 
+          @if (stock.data_warnings?.length) {
+            <div class="alert" role="status">
+              <strong>Data check:</strong> {{ stock.data_warnings!.join(' · ') }}
+            </div>
+          }
+
           <div class="modal-actions">
             <button
               type="button"
@@ -232,6 +238,16 @@ import { ScreenerService } from '../../../core/services/screener.service';
                   <div class="val-box">
                     <span class="val-label">Graham Number</span>
                     <strong class="tabular">RM {{ fv.grahamNumber.toFixed(2) }}</strong>
+                  </div>
+                }
+                <div class="val-box">
+                  <span class="val-label">Stressed PER (-20% EPS)</span>
+                  <strong class="tabular">{{ fv.stressedPer.toFixed(1) }}x</strong>
+                </div>
+                @if (fv.buy5 !== null && fv.buy6 !== null) {
+                  <div class="val-box">
+                    <span class="val-label">Target @ 5% / 6% Yield</span>
+                    <strong class="tabular">RM {{ fv.buy5.toFixed(2) }} / {{ fv.buy6.toFixed(2) }}</strong>
                   </div>
                 }
                 @if (fv.ntaCeiling !== null) {
@@ -601,6 +617,9 @@ export class StockModalComponent implements OnChanges {
     per15: number;
     premium10: number;
     discount15: number;
+    stressedPer: number;
+    buy5: number | null;
+    buy6: number | null;
     grahamNumber: number | null;
     ntaCeiling: number | null;
   } | null {
@@ -610,6 +629,10 @@ export class StockModalComponent implements OnChanges {
     const per15 = eps * 15;
     const premium10 = ((s.price - per10) / per10) * 100;
     const discount15 = ((per15 - s.price) / per15) * 100;
+    const stressedPer = s.per / 0.8;
+    const dps = s.dividend_yield !== null && s.dividend_yield > 0 ? s.price * s.dividend_yield : null;
+    const buy5 = dps !== null ? dps / 0.05 : null;
+    const buy6 = dps !== null ? dps / 0.06 : null;
     const nta = s.nta_per_share ?? null;
     const grahamNumber = nta !== null && nta > 0 && eps > 0 ? Math.sqrt(22.5 * eps * nta) : null;
     const ntaCeiling = nta !== null ? nta * 2.5 : null;
@@ -619,6 +642,9 @@ export class StockModalComponent implements OnChanges {
       per15,
       premium10,
       discount15,
+      stressedPer,
+      buy5,
+      buy6,
       grahamNumber,
       ntaCeiling,
     };
