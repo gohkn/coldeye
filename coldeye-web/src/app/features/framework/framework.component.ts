@@ -41,8 +41,8 @@ import { ScreenerService } from '../../core/services/screener.service';
 
         <div class="framework-hero__art">
           <img
-            src="coldeye-crest.jpg"
-            alt="Cold Eye Five-Star Game Crest Emblem"
+            src="coldeye-icon.jpg"
+            alt="Cold Eye 2D Gentleman Investor Portrait"
             class="crest-art"
             width="160"
             height="160"
@@ -143,7 +143,7 @@ import { ScreenerService } from '../../core/services/screener.service';
           </div>
           <h2>Valuation Discipline</h2>
           <p>Even a five-star business is risky if bought too expensive. Cold Eye pairs quality with margin of safety.</p>
-          <div class="tech-tag">PER ≤ 15 · Yield 4–15% · Payout 40–80%</div>
+          <div class="tech-tag">PER ≤ 15 · Yield 4–15% · Payout 40–80% · P/NTA ≤ 2.5x</div>
         </article>
       </section>
 
@@ -200,6 +200,7 @@ import { ScreenerService } from '../../core/services/screener.service';
       border: 2px solid var(--card-border);
       box-shadow: var(--card-shadow-hover);
       object-fit: cover;
+      image-rendering: pixelated;
     }
 
     .page-title {

@@ -12,47 +12,13 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div class="container topbar__inner">
         <a routerLink="/screener" class="brand" aria-label="Cold Eye Screener Home">
           <span class="brand__mark" aria-hidden="true">
-            <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="14" fill="#0B0F17" />
-              <path
-                d="M32 6L52 14V31C52 44 43 53 32 58C21 53 12 44 12 31V14L32 6Z"
-                fill="#111827"
-                stroke="#F59E0B"
-                stroke-width="2.8"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M32 10L48 16.5V30.5C48 41 40.5 48.5 32 53C23.5 48.5 16 41 16 30.5V16.5L32 10Z"
-                fill="#0E7490"
-                fill-opacity="0.28"
-                stroke="#38BDF8"
-                stroke-width="1.2"
-              />
-              <polygon
-                points="32,7 34.4,12.2 40,12.8 35.8,16.6 37,22 32,19.2 27,22 28.2,16.6 24,12.8 29.6,12.2"
-                fill="#FBBF24"
-                stroke="#0B0F17"
-                stroke-width="1.2"
-              />
-              <path
-                d="M17 34C21.5 26.5 26.5 23.5 32 23.5C37.5 23.5 42.5 26.5 47 34C42.5 41.5 37.5 44.5 32 44.5C26.5 44.5 21.5 41.5 17 34Z"
-                fill="#E0F2FE"
-                stroke="#0B0F17"
-                stroke-width="2"
-              />
-              <circle cx="32" cy="34" r="6.8" fill="#0891B2" />
-              <circle cx="32" cy="34" r="3.6" fill="#38BDF8" />
-              <circle cx="30" cy="32" r="1.4" fill="#FFFFFF" />
-              <path
-                d="M22 41L31 33L36 36.5L48 23"
-                fill="none"
-                stroke="#FBBF24"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path d="M43 22L50 21L49 28Z" fill="#FBBF24" stroke="#0B0F17" stroke-width="0.9" />
-            </svg>
+            <img
+              src="coldeye-icon.jpg"
+              alt=""
+              width="38"
+              height="38"
+              class="brand__img"
+            />
           </span>
           <span class="brand__text">
             <span class="brand__title">Cold Eye <span class="brand__zh">冷眼</span></span>
@@ -156,11 +122,18 @@ import { ThemeService } from '../../../core/services/theme.service';
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: var(--brand-mark-bg);
-      color: var(--brand-mark-ink);
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.02em;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+      box-shadow: var(--card-shadow);
+    }
+
+    .brand__img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      display: block;
     }
 
     .brand__text {

@@ -33,6 +33,12 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
       align-items: center;
       gap: 12px;
     }
+
+    @media (max-width: 860px) {
+      .site-footer {
+        padding-bottom: 92px;
+      }
+    }
   `,
 })
 export class App implements OnInit {
