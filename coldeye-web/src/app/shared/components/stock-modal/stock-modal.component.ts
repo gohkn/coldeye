@@ -17,7 +17,12 @@ import { ScreenerService } from '../../../core/services/screener.service';
         <div class="dialog-panel">
           <div class="dialog-header">
             <div>
-              <span class="mono-label">{{ stock.ticker }} · {{ stock.sector || 'Bursa Malaysia' }}</span>
+              <span class="mono-label">
+                {{ stock.ticker }} · {{ stock.sector || 'Bursa Malaysia' }}
+                @if (stock.data_period) {
+                  · {{ stock.data_period }}
+                }
+              </span>
               <h2 id="modal-stock-title" class="dialog-title">
                 {{ stock.name || stock.ticker }}
               </h2>
@@ -57,6 +62,16 @@ import { ScreenerService } from '../../../core/services/screener.service';
 
           @if (stock.notes) {
             <p class="modal-note">{{ stock.notes }}</p>
+          }
+
+          @if (stock.sector === 'Real Estate') {
+            <div class="sector-caveat">
+              <strong>REIT Lens:</strong> ROE is distorted by property revaluations &amp; trust structure. Cross-check DPU stability, P/NAV discount, gearing limit, and WALE / occupancy.
+            </div>
+          } @else if (stock.sector === 'Energy' || stock.sector === 'Basic Materials' || stock.sector === 'Industrials') {
+            <div class="sector-caveat">
+              <strong>Cyclical Lens:</strong> Compare trailing PER against multi-year cycle-average EPS before treating low PER as cheap.
+            </div>
           }
 
           @if (stock.data_warnings?.length) {
@@ -163,9 +178,9 @@ import { ScreenerService } from '../../../core/services/screener.service';
                 <div>
                   <strong>⭐ 4. Financial Strength (财务稳健)</strong>
                   <p>
-                    D/E ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) ·
+                    D/E (borrowings/equity) ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) ·
                     @if (stock.sector === 'Financial Services' || stock.sector === 'Real Estate') {
-                      <span>FCF: N/A ({{ stock.sector }})</span>
+                      <span>FCF: N/A ({{ stock.sector }}; D/E ex-deposits)</span>
                     } @else {
                       <span>FCF &gt; 0 (<span class="tabular">{{ formatMoney(stock.free_cash_flow) }}</span>)</span>
                     }
@@ -188,6 +203,9 @@ import { ScreenerService } from '../../../core/services/screener.service';
               <div class="val-box">
                 <span class="val-label">PER (本益比 ≤ 15)</span>
                 <strong class="tabular">{{ stock.per !== null ? stock.per.toFixed(2) + 'x' : '—' }}</strong>
+                @if (stock.per_source) {
+                  <span class="val-source">{{ stock.per_source }}</span>
+                }
               </div>
               <div class="val-box">
                 <span class="val-label">Dividend Yield (周息率 4–15%)</span>
@@ -196,6 +214,9 @@ import { ScreenerService } from '../../../core/services/screener.service';
               <div class="val-box">
                 <span class="val-label">Payout Ratio (40–80%)</span>
                 <strong class="tabular">{{ formatPct(stock.payout_ratio) }}</strong>
+                @if (stock.payout_source) {
+                  <span class="val-source">{{ stock.payout_source }}</span>
+                }
               </div>
               <div class="val-box">
                 <span class="val-label">Price / NTA (≤ 2.5x)</span>

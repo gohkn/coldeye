@@ -110,6 +110,7 @@ class ColdEyeConfig:
     max_dividend_yield: float = 0.15  # cap to exclude yield-traps
     min_payout_ratio: float = 0.40
     max_payout_ratio: float = 0.80
+    max_price_to_nta: float = 2.5
 
     # Runtime
     api_sleep_sec: float = 0.5  # politeness delay

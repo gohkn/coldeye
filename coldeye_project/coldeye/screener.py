@@ -72,6 +72,9 @@ class ColdEyeMetrics:
     valuation_status: str = "fail"  # "pass" | "fail" | "insufficient"
     data_sufficient: bool = True
     data_warnings: list[str] = field(default_factory=list)
+    data_period: str | None = None
+    per_source: str | None = None
+    payout_source: str | None = None
     notes: str = ""
 
 
@@ -225,6 +228,34 @@ def apply_overrides(m: ColdEyeMetrics, overrides: dict[str, dict]) -> ColdEyeMet
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _format_epoch_date(ts) -> str | None:
+    """Convert Unix epoch seconds from Yahoo info to YYYY-MM-DD."""
+    val = _safe_float(ts)
+    if val is None or val <= 0:
+        return None
+    from datetime import datetime, timezone
+
+    try:
+        return datetime.fromtimestamp(val, tz=timezone.utc).strftime("%Y-%m-%d")
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _extract_cash_dividend_payout(
+    income: pd.DataFrame | None, cashflow: pd.DataFrame | None
+) -> float | None:
+    """Compute FY cash payout ratio as abs(Cash Dividends Paid) / Net Income."""
+    if income is None or income.empty or cashflow is None or cashflow.empty:
+        return None
+    net_inc = _first_latest(income, ["Net Income"])
+    div_paid = _first_latest(
+        cashflow, ["Cash Dividends Paid", "Common Stock Dividend Paid"]
+    )
+    if net_inc is None or net_inc <= 0 or div_paid is None:
+        return None
+    return abs(div_paid) / net_inc
+
+
 def fetch_metrics(ticker: str) -> ColdEyeMetrics:
     """Pull all required data for one ticker, with balance sheet and cashflow fallbacks."""
     m = ColdEyeMetrics(ticker=ticker)
@@ -241,16 +272,40 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
         m.roe = _safe_float(info.get("returnOnEquity"))
         m.debt_to_equity = _normalize_de(_safe_float(info.get("debtToEquity")))
         m.free_cash_flow = _safe_float(info.get("freeCashflow"))
-        m.per = _safe_float(info.get("trailingPE"))
+        raw_per = _safe_float(info.get("trailingPE"))
+        m.per = raw_per
+        if raw_per is not None:
+            m.per_source = "Yahoo trailingPE (TTM)"
         m.dividend_yield = _normalize_yield(_safe_float(info.get("dividendYield")))
-        m.payout_ratio = _safe_float(info.get("payoutRatio"))
+        raw_payout = _safe_float(info.get("payoutRatio"))
+        m.payout_ratio = raw_payout
+        if raw_payout is not None:
+            m.payout_source = "Yahoo payoutRatio (TTM)"
 
         shares = _safe_float(info.get("sharesOutstanding"))
+        raw_eps = _safe_float(info.get("trailingEps"))
+        ttm_dps = _safe_float(
+            info.get("trailingAnnualDividendRate") or info.get("dividendRate")
+        )
+
+        fy_label: str | None = _format_epoch_date(info.get("lastFiscalYearEnd"))
+        mrq_label: str | None = _format_epoch_date(info.get("mostRecentQuarter"))
+        latest_fy_eps: float | None = None
+        income: pd.DataFrame | None = None
 
         # Multi-year history for growth & stability
         try:
             income = tk.income_stmt
             if income is not None and not income.empty:
+                try:
+                    cols_sorted = sorted(income.columns)
+                    if cols_sorted:
+                        col_date = str(cols_sorted[-1])[:10]
+                        if len(col_date) == 10:
+                            fy_label = col_date
+                except Exception:
+                    pass
+
                 for rev_key in ("Total Revenue", "Operating Revenue", "Net Interest Income"):
                     if rev_key in income.index:
                         rev = income.loc[rev_key].dropna().sort_index()
@@ -263,6 +318,7 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
                             if m.revenue_cagr is not None:
                                 break
 
+                latest_fy_eps = _first_latest(income, ["Basic EPS", "Diluted EPS"])
                 if shares and "Net Income" in income.index:
                     ni = income.loc["Net Income"].dropna().sort_index()
                     if len(ni) >= 2:
@@ -273,8 +329,31 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
                             _safe_float(eps_series.iloc[-1]),
                             max(1, len(eps_series) - 1),
                         )
+                    if latest_fy_eps is None and not ni.empty:
+                        ni_latest = _safe_float(ni.iloc[-1])
+                        if ni_latest is not None and shares > 0:
+                            latest_fy_eps = ni_latest / shares
         except Exception as e:
             log.debug("history error for %s: %s", ticker, e)
+
+        period_parts = []
+        if fy_label:
+            period_parts.append(f"FY {fy_label}")
+        if mrq_label:
+            period_parts.append(f"MRQ {mrq_label}")
+        if period_parts:
+            m.data_period = " · ".join(period_parts)
+
+        # PER sanity recovery: fix Yahoo trailingPE when trailingEps unit/split is broken
+        # (e.g., 2488.KL Yahoo trailingEps=12.78 -> PER=0.36x vs FY Basic EPS=0.493 -> PER=9.31x)
+        if m.price is not None and m.price > 0 and latest_fy_eps is not None and latest_fy_eps > 0:
+            fy_per = m.price / latest_fy_eps
+            per_is_anomalous = raw_per is None or raw_per < 1.5 or raw_per > 100.0
+            eps_mismatch = raw_eps is not None and raw_eps > 0 and max(raw_eps / latest_fy_eps, latest_fy_eps / raw_eps) > 2.5
+            if (per_is_anomalous and 1.5 <= fy_per <= 100.0) and (raw_per is None or eps_mismatch or raw_per < 1.5):
+                m.per = round(fy_per, 4)
+                old_txt = f"{raw_per:.2f}x" if raw_per is not None else "missing"
+                m.per_source = f"FY Basic EPS (PER {fy_per:.2f}x; Yahoo trailingPE {old_txt})"
 
         # Balance sheet fallback (D/E & NTA)
         try:
@@ -287,12 +366,36 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
         except Exception as e:
             log.debug("balance sheet error for %s: %s", ticker, e)
 
-        # Cashflow fallback (FCF)
-        if m.free_cash_flow is None:
-            try:
-                m.free_cash_flow = _extract_cashflow_fcf(tk.cashflow)
-            except Exception as e:
-                log.debug("cashflow error for %s: %s", ticker, e)
+        # Cashflow extraction (FCF + FY Cash Dividend Payout cross-check)
+        cf: pd.DataFrame | None = None
+        try:
+            cf = tk.cashflow
+            if m.free_cash_flow is None:
+                m.free_cash_flow = _extract_cashflow_fcf(cf)
+        except Exception as e:
+            log.debug("cashflow error for %s: %s", ticker, e)
+
+        # Payout reconciliation: replace anomalous Yahoo payoutRatio when BOTH TTM DPS/EPS
+        # and FY Cash Dividends/Net Income agree within 15pp and disagree >20pp with Yahoo
+        cash_pr = _extract_cash_dividend_payout(income, cf)
+        ref_eps = (
+            raw_eps
+            if (raw_eps is not None and raw_eps > 0 and (raw_per is None or raw_per >= 1.5))
+            else latest_fy_eps
+        )
+        ttm_pr = (ttm_dps / ref_eps) if (ttm_dps is not None and ttm_dps > 0 and ref_eps is not None and ref_eps > 0) else None
+        if (
+            raw_payout is not None
+            and cash_pr is not None
+            and ttm_pr is not None
+            and abs(raw_payout - cash_pr) > 0.20
+            and abs(raw_payout - ttm_pr) > 0.20
+            and abs(ttm_pr - cash_pr) <= 0.15
+        ):
+            m.payout_ratio = round(ttm_pr, 4)
+            m.payout_source = (
+                f"Reconciled TTM DPS/EPS ({ttm_pr:.1%}; Yahoo {raw_payout:.1%} vs Cash {cash_pr:.1%})"
+            )
 
     except Exception as e:
         log.warning("fetch failed for %s: %s", ticker, e)
@@ -330,29 +433,29 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
     """Award up to 5 stars + a separate valuation_pass flag."""
     sb: dict[str, bool] = {}
 
-    # ⭐1 Management (ROE proxy)
-    sb["star1_management"] = m.roe is not None and m.roe >= cfg.min_roe
+    # ⭐1 Management (ROE proxy — compare at 2dp display precision so 9.999% -> 10.00% passes >= 10.00%)
+    sb["star1_management"] = m.roe is not None and round(m.roe, 4) >= round(cfg.min_roe, 4)
 
     # ⭐2 Growth (both revenue and EPS must grow)
-    grew_rev = m.revenue_cagr is not None and m.revenue_cagr >= cfg.min_revenue_cagr
-    grew_eps = m.eps_cagr is not None and m.eps_cagr >= cfg.min_eps_cagr
+    grew_rev = m.revenue_cagr is not None and round(m.revenue_cagr, 4) >= round(cfg.min_revenue_cagr, 4)
+    grew_eps = m.eps_cagr is not None and round(m.eps_cagr, 4) >= round(cfg.min_eps_cagr, 4)
     sb["star2_growth"] = grew_rev and grew_eps
 
     # ⭐3 Earnings stability
     sb["star3_stability"] = m.profitable_years >= cfg.min_profitable_years
 
-    # ⭐4 Financial strength (banks & REITs exempt from FCF > 0)
+    # ⭐4 Financial strength (banks & REITs exempt from FCF > 0; D/E excludes bank customer deposits)
     if m.sector in ("Financial Services", "Real Estate"):
         de_ok = (
-            m.debt_to_equity <= cfg.max_debt_to_equity
+            round(m.debt_to_equity, 2) <= round(cfg.max_debt_to_equity, 2)
             if m.debt_to_equity is not None
-            else (m.roe is not None and m.roe >= cfg.min_roe)
+            else (m.roe is not None and round(m.roe, 4) >= round(cfg.min_roe, 4))
         )
         sb["star4_financial_strength"] = de_ok
         if "FCF N/A" not in m.notes:
-            m.notes = (m.notes + "; " if m.notes else "") + f"{m.sector}: FCF N/A (exempt)"
+            m.notes = (m.notes + "; " if m.notes else "") + f"{m.sector}: FCF N/A (exempt); D/E ex-deposits"
     else:
-        de_ok = m.debt_to_equity is not None and m.debt_to_equity <= cfg.max_debt_to_equity
+        de_ok = m.debt_to_equity is not None and round(m.debt_to_equity, 2) <= round(cfg.max_debt_to_equity, 2)
         fcf_ok = m.free_cash_flow is not None and m.free_cash_flow > cfg.min_free_cash_flow
         sb["star4_financial_strength"] = de_ok and fcf_ok
 
@@ -370,38 +473,41 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
         and m.dividend_yield is not None
         and m.payout_ratio is not None
     )
-    per_ok = m.per is not None and 0 < m.per <= cfg.max_per
+    per_ok = m.per is not None and 0 < round(m.per, 2) <= round(cfg.max_per, 2)
     yield_ok = (
         m.dividend_yield is not None
-        and cfg.min_dividend_yield <= m.dividend_yield <= cfg.max_dividend_yield
+        and round(cfg.min_dividend_yield, 4) <= round(m.dividend_yield, 4) <= round(cfg.max_dividend_yield, 4)
     )
     payout_ok = (
         m.payout_ratio is not None
-        and cfg.min_payout_ratio <= m.payout_ratio <= cfg.max_payout_ratio
+        and round(cfg.min_payout_ratio, 4) <= round(m.payout_ratio, 4) <= round(cfg.max_payout_ratio, 4)
     )
+    p_nta_ok = m.price_to_nta is None or round(m.price_to_nta, 2) <= round(cfg.max_price_to_nta, 2)
     if not has_val_data:
         m.valuation_pass = False
         m.valuation_status = "insufficient"
-    elif per_ok and yield_ok and payout_ok:
+    elif per_ok and yield_ok and payout_ok and p_nta_ok:
         m.valuation_pass = True
         m.valuation_status = "pass"
     else:
         m.valuation_pass = False
         m.valuation_status = "fail"
 
-    is_bank = m.sector == "Financial Services"
+    is_bank_or_reit = m.sector in ("Financial Services", "Real Estate")
     has_core = (
         m.roe is not None
         and m.revenue_cagr is not None
         and m.eps_cagr is not None
         and m.market_cap is not None
     )
-    has_strength = is_bank or (
+    has_strength = is_bank_or_reit or (
         m.debt_to_equity is not None and m.free_cash_flow is not None
     )
     m.data_sufficient = bool(has_val_data and has_core and has_strength)
 
     warnings: list[str] = []
+    if m.per is not None and (m.per < 2.0 or m.per > 100.0):
+        warnings.append(f"Extreme PER ({m.per:.2f}x) — verify earnings base")
     if (
         m.payout_ratio is not None
         and m.dividend_yield is not None

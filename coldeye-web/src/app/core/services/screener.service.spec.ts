@@ -110,7 +110,23 @@ describe('ScreenerService', () => {
     expect(res.full[0].data_warnings?.[0]).toContain('Payout');
   });
 
-  it('parses generated_at metadata from static snapshot object', () => {
+  it('treats 0.09999 ROE (10.00% displayed) as passing Star 1 and enforces P/NTA <= 2.5x', () => {
+    const res = service.evaluateList(
+      [
+        {
+          ...SNAPSHOT_STOCKS[0],
+          roe: 0.099989995,
+          price_to_nta: 2.8,
+        },
+      ],
+      4,
+    );
+    expect(res.full[0].star1_management).toBe(true);
+    expect(res.full[0].valuation_pass).toBe(false);
+    expect(res.full[0].valuation_status).toBe('fail');
+  });
+
+  it('parses generated_at, snapshot_version, and source_name from static snapshot object', () => {
     service.getResults(4).subscribe();
 
     const apiReq = httpMock.expectOne('/api/results?min_stars=4');
@@ -119,9 +135,13 @@ describe('ScreenerService', () => {
     const staticReq = httpMock.expectOne('data/coldeye_snapshot.json');
     staticReq.flush({
       generated_at: '2026-12-31T18:00:00+00:00',
+      snapshot_version: '20261231-1800',
+      source_name: 'Yahoo Finance (yfinance)',
       stocks: [SNAPSHOT_STOCKS[0]],
     });
 
     expect(service.snapshotUpdated()).toBe('2026-12-31T18:00:00+00:00');
+    expect(service.snapshotVersion()).toBe('20261231-1800');
+    expect(service.snapshotSourceName()).toBe('Yahoo Finance (yfinance)');
   });
 });

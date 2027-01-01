@@ -2,11 +2,11 @@
   <!-- Hero -->
   <section class="hero">
     <div class="hero__copy">
-      <span class="mono-label">Bursa Malaysia (KLSE) · 《三十年股票投资心得》</span>
+      <span class="mono-label">Bursa Malaysia (KLSE) · 《三十年股票投资心得》 · {{ screener.snapshotSourceName() }}</span>
       <h1 class="hero__title">Cold Eye Five-Star Stock Screener</h1>
       <p class="hero__equation">
         <span class="badge badge--cyan">反向 + 成长 + 时间 = 财富</span>
-        <span class="hero__eq-en">Contrarian + Growth + Time = Wealth</span>
+        <span class="hero__eq-en">Contrarian + Growth + Time = Wealth · Default winners qualify 4–5★ quality + Valuation PASS</span>
       </p>
     </div>
 
@@ -104,6 +104,9 @@
         <button type="button" class="chip" [class.is-active]="activePreset() === 'nearMiss'" (click)="applyPreset('nearMiss')">
           5★ Expensive
         </button>
+        <button type="button" class="chip" [class.is-active]="activePreset() === 'nearMiss4'" (click)="applyPreset('nearMiss4')">
+          4–5★ Near Miss
+        </button>
         <button type="button" class="chip" [class.is-active]="activePreset() === 'valuation'" (click)="applyPreset('valuation')">
           Valuation Pass
         </button>
@@ -170,7 +173,7 @@
           (ngModelChange)="valuationFilter.set($event)"
         >
           <option value="all">All Statuses</option>
-          <option value="pass">PASS (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%, Payout 40–80%)</option>
+          <option value="pass">PASS (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%, Payout 40–80%, P/NTA ≤ {{ maxPNta() }}x)</option>
           <option value="insufficient">INSUFFICIENT DATA</option>
           <option value="fail">FAIL</option>
         </select>
@@ -269,6 +272,20 @@
               (ngModelChange)="minProfYears.set(+$event)"
             />
           </div>
+
+          <div class="field">
+            <label for="pnta-input" class="field__label">Max P/NTA (x)</label>
+            <input
+              id="pnta-input"
+              type="number"
+              min="0.5"
+              max="20"
+              step="0.25"
+              class="input"
+              [ngModel]="maxPNta()"
+              (ngModelChange)="maxPNta.set(+$event)"
+            />
+          </div>
         </div>
 
         <div class="field">
@@ -279,14 +296,14 @@
             id="custom-tickers-input"
             type="text"
             class="input"
-            placeholder="e.g. 1295.KL, 1155.KL, 1023.KL (leave blank for default 42)"
+            [placeholder]="'e.g. 1295.KL, 1155.KL, 1023.KL (leave blank for default ' + (stocks().length || 52) + ')'"
             [ngModel]="customTickers()"
             (ngModelChange)="customTickers.set($event)"
           />
         </div>
 
         <div class="thresholds-actions">
-          <span class="mono-label">Cold Eye Defaults: ROE ≥ 10%, PER ≤ 15x, Yield ≥ 4%, D/E ≤ 1.0</span>
+          <span class="mono-label">Cold Eye Defaults: ROE ≥ 10%, PER ≤ 15x, Yield ≥ 4%, Payout 40–80%, P/NTA ≤ 2.5x, D/E ≤ 1.0</span>
           <div class="lookup-form">
             <button type="button" class="btn btn--secondary" (click)="resetThresholds()">Reset Defaults</button>
             <button type="button" class="btn btn--primary" (click)="applyThresholds()">Apply Rules</button>
@@ -311,13 +328,30 @@
       <span id="screener-table-caption" class="table-toolbar__title">
         Cold Eye Screener Results ({{ filteredStocks().length }} of {{ stocks().length }} large/mid caps)
       </span>
-      <span class="mono-label">
-        Sorted: {{ sortLabel() }} · 4★ = any 4 of 5 pillars ·
-        @if (screener.snapshotUpdated(); as updated) {
-          Snapshot {{ updated.slice(0, 10) }} ·
-        }
-        Click row for scorecard
-      </span>
+      <div class="lookup-form">
+        <span class="mono-label">
+          Sorted: {{ sortLabel() }} · 4★ = any 4 of 5 pillars ·
+          @if (screener.snapshotUpdated(); as updated) {
+            {{ screener.snapshotSourceName() }} @ {{ formatSnapshotTime(updated) }} ·
+          }
+          Click row for scorecard
+        </span>
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="showFullMetrics()"
+          (click)="showFullMetrics.set(!showFullMetrics())"
+        >
+          {{ showFullMetrics() ? 'Compact View' : 'Full Metrics (+CAGR/FCF)' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="legend-strip" aria-label="Symbol and threshold legend">
+      <span><strong>●●●●●</strong> Pillars 1–5 (Mgmt · Growth · Stab · Fin · Scale)</span>
+      <span><strong>~</strong> Marginal pass (ROE ≤+0.5pp or Payout 76–80%)</span>
+      <span><strong>⚠</strong> Data check (&gt;15pp Payout gap / &gt;7% yield / extreme PER)</span>
+      <span><strong>D/E</strong> Excludes bank deposits; Fin/REIT FCF exempt</span>
     </div>
 
     <div
@@ -388,6 +422,29 @@
                 Market Cap
               </button>
             </th>
+            @if (showFullMetrics()) {
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('revenue_cagr')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('revenue_cagr', 'Rev CAGR')">
+                  Rev CAGR
+                </button>
+              </th>
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('eps_cagr')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('eps_cagr', 'EPS CAGR')">
+                  EPS CAGR
+                </button>
+              </th>
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('profitable_years')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('profitable_years', 'Prof. Yrs')">
+                  Prof Yrs
+                </button>
+              </th>
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('free_cash_flow')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('free_cash_flow', 'FCF')">
+                  FCF
+                </button>
+              </th>
+              <th scope="col">As-Of Period</th>
+            }
             <th scope="col">Valuation</th>
           </tr>
         </thead>
@@ -436,14 +493,19 @@
                 </div>
               </td>
               <td class="num tabular" data-label="Price">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
-              <td class="num tabular" data-label="PER">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
+              <td class="num tabular" data-label="PER" [title]="row.per_source || 'Yahoo trailingPE'">
+                {{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}
+                @if (row.per !== null && (row.per < 2 || row.per > 100)) {
+                  <span title="Extreme PER — verify earnings base">⚠</span>
+                }
+              </td>
               <td class="num tabular yield-cell" data-label="Yield">
                 {{ formatPct(row.dividend_yield) }}
                 @if (row.dividend_yield !== null && row.dividend_yield > 0.07) {
                   <span title="High yield (>7%) — check dividend sustainability">⚠</span>
                 }
               </td>
-              <td class="num tabular" data-label="Payout">
+              <td class="num tabular" data-label="Payout" [title]="row.payout_source || 'Yahoo payoutRatio'">
                 {{ formatPct(row.payout_ratio) }}
                 @if (row.data_warnings?.length) {
                   <span [title]="row.data_warnings!.join(' · ')">⚠</span>
@@ -460,8 +522,19 @@
                   <span title="Marginal ROE (within 0.5pp of threshold)">~</span>
                 }
               </td>
-              <td class="num tabular" data-label="D/E">{{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}</td>
+              <td class="num tabular" data-label="D/E" [title]="row.sector === 'Financial Services' ? 'Borrowings / Equity (excludes customer deposits)' : 'Total Debt / Equity'">
+                {{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}
+              </td>
               <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
+              @if (showFullMetrics()) {
+                <td class="num tabular" data-label="Rev CAGR">{{ formatPct(row.revenue_cagr) }}</td>
+                <td class="num tabular" data-label="EPS CAGR">{{ formatPct(row.eps_cagr) }}</td>
+                <td class="num tabular" data-label="Prof Yrs">{{ row.profitable_years }}y</td>
+                <td class="num tabular" data-label="FCF">
+                  {{ row.sector === 'Financial Services' || row.sector === 'Real Estate' ? 'Exempt' : formatMoney(row.free_cash_flow) }}
+                </td>
+                <td class="tabular" data-label="Period">{{ row.data_period || '—' }}</td>
+              }
               <td data-label="Valuation">
                 @switch (valuationStatus(row)) {
                   @case ('pass') {
@@ -476,14 +549,17 @@
                     </span>
                   }
                   @default {
-                    <span class="badge badge--pink">FAIL</span>
+                    <span class="badge badge--pink" [title]="valuationFailReasons(row).join(' · ')">FAIL</span>
+                    @if (valuationFailReasons(row).length) {
+                      <span class="fail-reasons tabular">{{ valuationFailReasons(row).join(' · ') }}</span>
+                    }
                   }
                 }
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="13" class="empty-cell">
+              <td [attr.colspan]="showFullMetrics() ? 18 : 13" class="empty-cell">
                 No stocks match the current filters.
                 <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
               </td>

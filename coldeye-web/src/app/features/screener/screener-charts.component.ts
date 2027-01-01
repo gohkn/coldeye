@@ -191,6 +191,7 @@ interface BarItem {
                 </div>
               }
             </div>
+            <p class="chart-note">Scale ≥ RM 1B &amp; 4y Stability clear >90% of large caps; ⭐1 Mgmt (ROE) &amp; ⭐2 Growth differentiate leaders.</p>
           </article>
 
           <!-- 4. Sector Breakdown -->

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import math
+from datetime import datetime, timezone
 from pathlib import Path
 
 from coldeye.config import DEFAULT_TICKERS, ColdEyeConfig
@@ -24,8 +24,12 @@ def main() -> None:
     for rec in records:
         rec["price_history"] = fetch_price_history(rec["ticker"], period="1y", interval="1wk")
 
+    now_utc = datetime.now(timezone.utc)
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": now_utc.isoformat(),
+        "snapshot_version": now_utc.strftime("%Y%m%d-%H%M"),
+        "source_name": "Yahoo Finance (yfinance)",
+        "universe_size": len(records),
         "stocks": records,
     }
     out_path = Path(__file__).resolve().parents[2] / "coldeye-web" / "public" / "data" / "coldeye_snapshot.json"

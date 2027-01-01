@@ -52,6 +52,23 @@ describe('ScreenerComponent', () => {
     component.toggleCompare('1155.KL');
     expect(component.compareStocks().length).toBe(2);
 
+    component.showFullMetrics.set(true);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rev CAGR');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Excludes bank deposits');
+
+    const expensive = { ...SNAPSHOT_STOCKS[0], per: 22.0, dividend_yield: 0.025, payout_ratio: 0.85, price_to_nta: 3.1 };
+    expect(component.valuationFailReasons(expensive)).toEqual([
+      'PER 22.0x',
+      'Yield 2.5%',
+      'Payout 85%',
+      'P/NTA 3.1x',
+    ]);
+
+    component.applyPreset('nearMiss4');
+    expect(component.minStarsFilter()).toBe(4);
+    expect(component.valuationFilter()).toBe('fail');
+
     component.applyPreset('watchlist');
     expect(component.filteredStocks().map((s) => s.ticker)).toEqual(['1295.KL']);
   });

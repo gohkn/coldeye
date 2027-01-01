@@ -295,6 +295,41 @@ class TestSourceEnhancements:
         assert res.data_warnings
         assert any("Payout" in w for w in res.data_warnings)
 
+    def test_roe_display_precision_passes_at_boundary(self):
+        cfg = ColdEyeConfig()
+        # 0.099989995 displays as 10.00% and must pass >= 10.00%
+        m = ColdEyeMetrics(
+            ticker="2488.KL",
+            sector="Financial Services",
+            roe=0.099989995,
+            revenue_cagr=0.05,
+            eps_cagr=0.05,
+            profitable_years=4,
+            debt_to_equity=0.30,
+            market_cap=7_000_000_000,
+        )
+        res = evaluate(m, cfg)
+        assert res.star_breakdown["star1_management"] is True
+        assert res.stars == 5
 
+    def test_extreme_per_warning_and_p_nta_gate(self):
+        cfg = ColdEyeConfig()
+        m = ColdEyeMetrics(
+            ticker="TEST.KL",
+            per=1.2,
+            dividend_yield=0.05,
+            payout_ratio=0.60,
+            price_to_nta=3.1,
+        )
+        res = evaluate(m, cfg)
+        assert res.valuation_pass is False
+        assert any("Extreme PER" in w for w in res.data_warnings)
 
+    def test_extract_cash_dividend_payout_helper(self):
+        import pandas as pd
 
+        from coldeye.screener import _extract_cash_dividend_payout
+
+        inc = pd.DataFrame({"2026": [4_500_000.0]}, index=["Net Income"])
+        cf = pd.DataFrame({"2026": [-2_000_000.0]}, index=["Cash Dividends Paid"])
+        assert _extract_cash_dividend_payout(inc, cf) == pytest.approx(2_000_000.0 / 4_500_000.0)

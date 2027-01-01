@@ -23,6 +23,7 @@ export const DEFAULT_CONFIG: ScreenerConfig = {
   max_dividend_yield: 0.15,
   min_payout_ratio: 0.4,
   max_payout_ratio: 0.8,
+  max_price_to_nta: 2.5,
   tickers: [
     '1155.KL', '1295.KL', '1023.KL', '1066.KL', '5819.KL', '5347.KL',
     '5209.KL', '6033.KL', '5031.KL', '4863.KL', '4707.KL', '2089.KL',
@@ -359,6 +360,8 @@ export class ScreenerService {
   readonly apiConnected = signal<boolean>(false);
   readonly dataSource = signal<'live' | 'csv' | 'snapshot'>('snapshot');
   readonly snapshotUpdated = signal<string | null>(null);
+  readonly snapshotVersion = signal<string | null>(null);
+  readonly snapshotSourceName = signal<string>('Yahoo Finance (yfinance)');
 
   checkHealth(): Observable<boolean> {
     return this.http.get<{ status: string }>('/api/health').pipe(
@@ -378,13 +381,21 @@ export class ScreenerService {
   }
 
   private parseStaticSnapshot(
-    payload: StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] },
+    payload:
+      | StockMetrics[]
+      | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] },
   ): StockMetrics[] {
     if (Array.isArray(payload)) {
       return payload;
     }
     if (payload.generated_at) {
       this.snapshotUpdated.set(payload.generated_at);
+    }
+    if (payload.snapshot_version) {
+      this.snapshotVersion.set(payload.snapshot_version);
+    }
+    if (payload.source_name) {
+      this.snapshotSourceName.set(payload.source_name);
     }
     return Array.isArray(payload.stocks) ? payload.stocks : [];
   }
@@ -404,13 +415,18 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http.get<StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] }>('data/coldeye_snapshot.json').pipe(
-          map((payload) => {
-            const rows = this.parseStaticSnapshot(payload);
-            return this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot');
-          }),
-          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
-        );
+        return this.http
+          .get<
+            | StockMetrics[]
+            | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] }
+          >('data/coldeye_snapshot.json')
+          .pipe(
+            map((payload) => {
+              const rows = this.parseStaticSnapshot(payload);
+              return this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot');
+            }),
+            catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
+          );
       }),
     );
   }
@@ -424,18 +440,23 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http.get<StockMetrics[] | { generated_at?: string; stocks?: StockMetrics[] }>('data/coldeye_snapshot.json').pipe(
-          map((payload) => {
-            const rows = this.parseStaticSnapshot(payload);
-            return this.evaluateList(
-              rows.length > 0 ? rows : SNAPSHOT_STOCKS,
-              req.min_stars ?? 4,
-              req,
-              'snapshot',
-            );
-          }),
-          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
-        );
+        return this.http
+          .get<
+            | StockMetrics[]
+            | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] }
+          >('data/coldeye_snapshot.json')
+          .pipe(
+            map((payload) => {
+              const rows = this.parseStaticSnapshot(payload);
+              return this.evaluateList(
+                rows.length > 0 ? rows : SNAPSHOT_STOCKS,
+                req.min_stars ?? 4,
+                req,
+                'snapshot',
+              );
+            }),
+            catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
+          );
       }),
     );
   }
@@ -482,22 +503,26 @@ export class ScreenerService {
     const minYield = overrides?.min_dividend_yield ?? DEFAULT_CONFIG.min_dividend_yield;
     const maxDe = overrides?.max_debt_to_equity ?? DEFAULT_CONFIG.max_debt_to_equity;
     const minProfYears = overrides?.min_profitable_years ?? DEFAULT_CONFIG.min_profitable_years;
+    const maxPNta = overrides?.max_price_to_nta ?? DEFAULT_CONFIG.max_price_to_nta ?? 2.5;
+
+    const round4 = (n: number) => Math.round(n * 10000);
+    const round2 = (n: number) => Math.round(n * 100);
 
     const evaluated = stocks.map((s) => {
-      const s1 = s.roe !== null && s.roe >= minRoe;
+      const s1 = s.roe !== null && round4(s.roe) >= round4(minRoe);
       const s2 =
         s.revenue_cagr !== null &&
         s.eps_cagr !== null &&
-        s.revenue_cagr >= DEFAULT_CONFIG.min_revenue_cagr &&
-        s.eps_cagr >= DEFAULT_CONFIG.min_eps_cagr;
+        round4(s.revenue_cagr) >= round4(DEFAULT_CONFIG.min_revenue_cagr) &&
+        round4(s.eps_cagr) >= round4(DEFAULT_CONFIG.min_eps_cagr);
       const s3 = s.profitable_years >= minProfYears;
       const isFcfExempt = s.sector === 'Financial Services' || s.sector === 'Real Estate';
       const s4 = isFcfExempt
         ? s.debt_to_equity !== null
-          ? s.debt_to_equity <= maxDe
-          : s.roe !== null && s.roe >= minRoe
+          ? round2(s.debt_to_equity) <= round2(maxDe)
+          : s.roe !== null && round4(s.roe) >= round4(minRoe)
         : s.debt_to_equity !== null &&
-          s.debt_to_equity <= maxDe &&
+          round2(s.debt_to_equity) <= round2(maxDe) &&
           s.free_cash_flow !== null &&
           s.free_cash_flow > 0;
       const s5 = s.market_cap !== null && s.market_cap >= DEFAULT_CONFIG.min_market_cap_myr;
@@ -505,19 +530,23 @@ export class ScreenerService {
 
       const hasValData =
         s.per !== null && s.dividend_yield !== null && s.payout_ratio !== null;
-      const perOk = s.per !== null && s.per > 0 && s.per <= maxPer;
+      const perOk = s.per !== null && s.per > 0 && round2(s.per) <= round2(maxPer);
       const yieldOk =
         s.dividend_yield !== null &&
-        s.dividend_yield >= minYield &&
-        s.dividend_yield <= DEFAULT_CONFIG.max_dividend_yield;
+        round4(s.dividend_yield) >= round4(minYield) &&
+        round4(s.dividend_yield) <= round4(DEFAULT_CONFIG.max_dividend_yield);
       const payoutOk =
         s.payout_ratio !== null &&
-        s.payout_ratio >= DEFAULT_CONFIG.min_payout_ratio &&
-        s.payout_ratio <= DEFAULT_CONFIG.max_payout_ratio;
+        round4(s.payout_ratio) >= round4(DEFAULT_CONFIG.min_payout_ratio) &&
+        round4(s.payout_ratio) <= round4(DEFAULT_CONFIG.max_payout_ratio);
+      const pNtaOk =
+        s.price_to_nta === null ||
+        s.price_to_nta === undefined ||
+        round2(s.price_to_nta) <= round2(maxPNta);
 
       const valuationStatus: 'pass' | 'fail' | 'insufficient' = !hasValData
         ? 'insufficient'
-        : perOk && yieldOk && payoutOk
+        : perOk && yieldOk && payoutOk && pNtaOk
           ? 'pass'
           : 'fail';
 
@@ -529,10 +558,13 @@ export class ScreenerService {
       const hasStrength =
         isFcfExempt || (s.debt_to_equity !== null && s.free_cash_flow !== null);
 
-      const exemptNote = isFcfExempt ? `${s.sector}: FCF N/A (exempt)` : '';
+      const exemptNote = isFcfExempt ? `${s.sector}: FCF N/A (exempt); D/E ex-deposits` : '';
       const notes = s.notes ? s.notes : exemptNote;
 
       const dataWarnings: string[] = [];
+      if (s.per !== null && (s.per < 2.0 || s.per > 100.0)) {
+        dataWarnings.push(`Extreme PER (${s.per.toFixed(2)}x) — verify earnings base`);
+      }
       if (
         s.payout_ratio !== null &&
         s.dividend_yield !== null &&
@@ -547,7 +579,7 @@ export class ScreenerService {
         }
       }
       if (s.dividend_yield !== null && s.dividend_yield > 0.07) {
-        dataWarnings.push(`High trailing yield (${(s.dividend_yield * 100).toFixed(1)}%)`);
+        dataWarnings.push(`High trailing yield (${(s.dividend_yield * 100).toFixed(1)}%) — verify sustainability`);
       }
 
       return {

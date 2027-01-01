@@ -30,6 +30,9 @@ export interface StockMetrics {
   valuation_status?: 'pass' | 'fail' | 'insufficient';
   data_sufficient?: boolean;
   data_warnings?: string[];
+  data_period?: string | null;
+  per_source?: string | null;
+  payout_source?: string | null;
   price_history?: PricePoint[];
   notes?: string;
 }
@@ -47,6 +50,7 @@ export interface ScreenerConfig {
   max_dividend_yield: number;
   min_payout_ratio: number;
   max_payout_ratio: number;
+  max_price_to_nta?: number;
   tickers: string[];
   output_dir: string;
 }
@@ -58,6 +62,9 @@ export interface ScreenResponse {
   total: number;
   winners_count: number;
   generated_at?: string;
+  snapshot_version?: string;
+  source_name?: string;
+  universe_size?: number;
 }
 
 export interface ScreenRequest {
@@ -69,6 +76,7 @@ export interface ScreenRequest {
   min_dividend_yield?: number;
   max_debt_to_equity?: number;
   min_profitable_years?: number;
+  max_price_to_nta?: number;
 }
 
 export interface ColdEyeQuote {

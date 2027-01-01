@@ -19,7 +19,11 @@ type SortKey =
   | 'price_to_nta'
   | 'roe'
   | 'debt_to_equity'
-  | 'market_cap';
+  | 'market_cap'
+  | 'revenue_cagr'
+  | 'eps_cagr'
+  | 'profitable_years'
+  | 'free_cash_flow';
 
 type ValuationFilter = 'all' | 'pass' | 'insufficient' | 'fail';
 
@@ -42,6 +46,7 @@ export class ScreenerComponent implements OnInit {
   readonly errorMsg = signal<string | null>(null);
   readonly selectedStock = signal<StockMetrics | null>(null);
   readonly sortStatusText = signal<string>('');
+  readonly showFullMetrics = signal<boolean>(false);
 
   // Filters
   readonly searchQuery = signal<string>('');
@@ -66,6 +71,7 @@ export class ScreenerComponent implements OnInit {
   readonly minYieldPct = signal<number>(4);
   readonly maxDe = signal<number>(1.0);
   readonly minProfYears = signal<number>(4);
+  readonly maxPNta = signal<number>(2.5);
   readonly customTickers = signal<string>('');
   readonly autoRelaxedNotice = signal<boolean>(false);
 
@@ -92,13 +98,16 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
-  readonly activePreset = computed<'strict' | 'quality' | 'nearMiss' | 'valuation' | 'watchlist' | 'all' | null>(() => {
+  readonly activePreset = computed<
+    'strict' | 'quality' | 'nearMiss' | 'nearMiss4' | 'valuation' | 'watchlist' | 'all' | null
+  >(() => {
     if (this.searchQuery().trim() || this.sectorFilter() !== 'all') return null;
     if (this.watchlistOnly()) return 'watchlist';
     const stars = this.minStarsFilter();
     const val = this.valuationFilter();
     if (stars === 4 && val === 'pass') return 'strict';
     if (stars === 5 && val === 'fail') return 'nearMiss';
+    if (stars === 4 && val === 'fail') return 'nearMiss4';
     if (stars === 3 && val === 'all') return 'quality';
     if (stars === 0 && val === 'pass') return 'valuation';
     if (stars === 0 && val === 'all') return 'all';
@@ -232,7 +241,9 @@ export class ScreenerComponent implements OnInit {
     });
   }
 
-  applyPreset(preset: 'strict' | 'quality' | 'nearMiss' | 'valuation' | 'watchlist' | 'all'): void {
+  applyPreset(
+    preset: 'strict' | 'quality' | 'nearMiss' | 'nearMiss4' | 'valuation' | 'watchlist' | 'all',
+  ): void {
     this.autoRelaxedNotice.set(false);
     this.searchQuery.set('');
     this.sectorFilter.set('all');
@@ -242,6 +253,9 @@ export class ScreenerComponent implements OnInit {
       this.valuationFilter.set('pass');
     } else if (preset === 'nearMiss') {
       this.minStarsFilter.set(5);
+      this.valuationFilter.set('fail');
+    } else if (preset === 'nearMiss4') {
+      this.minStarsFilter.set(4);
       this.valuationFilter.set('fail');
     } else if (preset === 'quality') {
       this.minStarsFilter.set(3);
@@ -273,6 +287,7 @@ export class ScreenerComponent implements OnInit {
       min_dividend_yield: this.minYieldPct() / 100,
       max_debt_to_equity: this.maxDe(),
       min_profitable_years: this.minProfYears(),
+      max_price_to_nta: this.maxPNta(),
     };
     const evaluated = this.screener.evaluateList(
       this.stocks(),
@@ -289,6 +304,7 @@ export class ScreenerComponent implements OnInit {
     this.minYieldPct.set(4);
     this.maxDe.set(1.0);
     this.minProfYears.set(4);
+    this.maxPNta.set(2.5);
     this.applyThresholds();
   }
 
@@ -308,6 +324,7 @@ export class ScreenerComponent implements OnInit {
         min_dividend_yield: this.minYieldPct() / 100,
         max_debt_to_equity: this.maxDe(),
         min_profitable_years: this.minProfYears(),
+        max_price_to_nta: this.maxPNta(),
       })
       .subscribe({
         next: (res) => {
@@ -390,14 +407,19 @@ export class ScreenerComponent implements OnInit {
       'payout_ratio',
       'price_to_nta',
       'roe',
+      'revenue_cagr',
+      'eps_cagr',
+      'profitable_years',
       'debt_to_equity',
       'free_cash_flow',
       'market_cap',
       'valuation_status',
+      'data_period',
+      'data_warnings',
     ];
     const escape = (val: unknown): string => {
       if (val === null || val === undefined) return '';
-      const s = String(val);
+      const s = Array.isArray(val) ? val.join('; ') : String(val);
       return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const csv = [
@@ -416,11 +438,65 @@ export class ScreenerComponent implements OnInit {
 
   isMarginalRoe(s: StockMetrics): boolean {
     const minRoe = this.minRoePct() / 100;
-    return s.roe !== null && s.roe >= minRoe && s.roe <= minRoe + 0.005;
+    const r = s.roe !== null ? Math.round(s.roe * 10000) : null;
+    const t = Math.round(minRoe * 10000);
+    return r !== null && r >= t && r <= t + 50;
   }
 
   isMarginalPayout(s: StockMetrics): boolean {
-    return s.payout_ratio !== null && s.payout_ratio >= 0.76 && s.payout_ratio <= 0.80;
+    const p = s.payout_ratio !== null ? Math.round(s.payout_ratio * 10000) : null;
+    return p !== null && p >= 7600 && p <= 8000;
+  }
+
+  valuationFailReasons(s: StockMetrics): string[] {
+    const reasons: string[] = [];
+    const maxPer = this.maxPer();
+    const minY = this.minYieldPct() / 100;
+    const maxPNta = this.maxPNta();
+    if (s.per !== null && (s.per <= 0 || Math.round(s.per * 100) > Math.round(maxPer * 100))) {
+      reasons.push(`PER ${s.per.toFixed(1)}x`);
+    }
+    if (s.dividend_yield !== null) {
+      if (Math.round(s.dividend_yield * 10000) < Math.round(minY * 10000)) {
+        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(1)}%`);
+      } else if (Math.round(s.dividend_yield * 10000) > 1500) {
+        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(1)}% (>15%)`);
+      }
+    }
+    if (s.payout_ratio !== null) {
+      const p = Math.round(s.payout_ratio * 10000);
+      if (p < 4000 || p > 8000) {
+        reasons.push(`Payout ${(s.payout_ratio * 100).toFixed(0)}%`);
+      }
+    }
+    if (
+      s.price_to_nta !== null &&
+      s.price_to_nta !== undefined &&
+      Math.round(s.price_to_nta * 100) > Math.round(maxPNta * 100)
+    ) {
+      reasons.push(`P/NTA ${s.price_to_nta.toFixed(1)}x`);
+    }
+    return reasons;
+  }
+
+  formatSnapshotTime(iso: string | null): string {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
+      const formatted = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(d);
+      return `${formatted.replace(',', '')} MYT`;
+    } catch {
+      return iso.slice(0, 16);
+    }
   }
 
   sortLabel(): string {
@@ -446,8 +522,10 @@ export class ScreenerComponent implements OnInit {
 
   formatMoney(v: number | null | undefined): string {
     if (v === null || v === undefined) return '—';
-    if (v >= 1e9) return `RM ${(v / 1e9).toFixed(2)}B`;
-    if (v >= 1e6) return `RM ${(v / 1e6).toFixed(0)}M`;
-    return `RM ${v.toLocaleString()}`;
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    if (abs >= 1e9) return `${sign}RM ${(abs / 1e9).toFixed(2)}B`;
+    if (abs >= 1e6) return `${sign}RM ${(abs / 1e6).toFixed(0)}M`;
+    return `${sign}RM ${abs.toLocaleString()}`;
   }
 }

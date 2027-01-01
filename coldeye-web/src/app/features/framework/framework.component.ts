@@ -111,7 +111,7 @@ import { ScreenerService } from '../../core/services/screener.service';
             <span class="badge badge--orange">Star 4 · 财务稳健</span>
           </div>
           <h2>Financial Strength</h2>
-          <p>Controlled leverage and strong free cash flow (Financials &amp; REITs exempt from FCF &gt; 0).</p>
+          <p>D/E measures Total Borrowings ÷ Equity (excluding bank customer deposits). Financials &amp; REITs are exempt from FCF &gt; 0.</p>
           <div class="tech-tag">D/E ≤ 1.0 · FCF &gt; 0 (ex-Fin/REIT)</div>
         </article>
 
@@ -142,7 +142,7 @@ import { ScreenerService } from '../../core/services/screener.service';
             <span class="badge badge--cyan">Valuation · 两项准则</span>
           </div>
           <h2>Valuation Discipline</h2>
-          <p>Even a five-star business is risky if bought too expensive. Cold Eye pairs quality with margin of safety.</p>
+          <p>Even a five-star business is risky if bought too expensive. Default Screener Winners qualify 4–5★ stocks passing all four valuation gates.</p>
           <div class="tech-tag">PER ≤ 15 · Yield 4–15% · Payout 40–80% · P/NTA ≤ 2.5x</div>
         </article>
       </section>
@@ -161,6 +161,39 @@ import { ScreenerService } from '../../core/services/screener.service';
               <footer class="quote-en">{{ q.en }}</footer>
             </blockquote>
           }
+        </div>
+      </section>
+
+      <section class="arch-card quotes-section" aria-label="Methodology and Metric Definitions">
+        <div class="quotes-head">
+          <span class="mono-label">Methodology · 数据口径与核对规则</span>
+          <h2>Data Sources, Reconciliation &amp; Caveats</h2>
+        </div>
+
+        <div class="quotes-grid">
+          <div class="quote-card">
+            <span class="tech-tag">Source &amp; Window</span>
+            <p class="quote-zh">Yahoo Finance (yfinance) · 4y Annual Statements + TTM Quotes</p>
+            <footer class="quote-en">Public Yahoo Finance endpoints provide ~4 annual fiscal years, so Star 3 Stability is capped at a 4-year profitable window and Scale (RM 1B) covers large/mid caps.</footer>
+          </div>
+
+          <div class="quote-card">
+            <span class="tech-tag">PER &amp; Payout Sanity</span>
+            <p class="quote-zh">Cross-Checked Against FY Basic EPS &amp; Cash Dividends</p>
+            <footer class="quote-en">When Yahoo trailingPE is anomalous (&lt; 1.5x due to broken trailingEps), PER falls back to Price ÷ FY Basic EPS. Anomalous payoutRatio values disagreeing &gt;20pp with both TTM DPS/EPS and Cash Dividends/Net Income are reconciled automatically.</footer>
+          </div>
+
+          <div class="quote-card">
+            <span class="tech-tag">Banks &amp; REITs</span>
+            <p class="quote-zh">Ex-Deposit D/E &amp; Sector-Specific Context</p>
+            <footer class="quote-en">Banks &amp; REITs are exempt from FCF &gt; 0 because deposit and loan flows dominate operating cash flow; D/E counts debt borrowings only. REITs should additionally be checked on DPU, P/NAV, gearing, and WALE.</footer>
+          </div>
+
+          <div class="quote-card">
+            <span class="tech-tag">Margin of Safety</span>
+            <p class="quote-zh">10x Fair Value · 15x Ceiling · Stressed PER (-20% EPS)</p>
+            <footer class="quote-en">Fair @ 10x = Implied EPS × 10; Ceiling @ 15x = Implied EPS × 15; Stressed PER = PER ÷ 0.8 (verifies &le; 15x under a 20% earnings dip); Graham Number = √(22.5 × EPS × NTA).</footer>
+          </div>
         </div>
       </section>
     </main>
