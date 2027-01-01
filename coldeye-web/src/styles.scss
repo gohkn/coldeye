@@ -348,3 +348,26 @@ body {
     color: #d97706;
   }
 }
+
+.stars-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pillar-dots {
+  display: inline-flex;
+  gap: 4px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--card-border);
+    display: inline-block;
+
+    &.on {
+      background: var(--accent-deep);
+    }
+  }
+}

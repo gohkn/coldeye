@@ -340,16 +340,16 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
     # ⭐3 Earnings stability
     sb["star3_stability"] = m.profitable_years >= cfg.min_profitable_years
 
-    # ⭐4 Financial strength (sector-aware for banks/insurers when FCF/DE are omitted)
-    if (
-        m.sector == "Financial Services"
-        and (m.debt_to_equity is None or m.free_cash_flow is None)
-    ):
-        bank_roe_ok = m.roe is not None and m.roe >= cfg.min_roe
-        bank_prof_ok = m.profitable_years >= min(4, cfg.min_profitable_years)
-        sb["star4_financial_strength"] = bank_roe_ok and bank_prof_ok
-        if "bank-adjusted" not in m.notes:
-            m.notes = (m.notes + "; " if m.notes else "") + "Financial Services: bank-adjusted Star 4"
+    # ⭐4 Financial strength (banks & REITs exempt from FCF > 0)
+    if m.sector in ("Financial Services", "Real Estate"):
+        de_ok = (
+            m.debt_to_equity <= cfg.max_debt_to_equity
+            if m.debt_to_equity is not None
+            else (m.roe is not None and m.roe >= cfg.min_roe)
+        )
+        sb["star4_financial_strength"] = de_ok
+        if "FCF N/A" not in m.notes:
+            m.notes = (m.notes + "; " if m.notes else "") + f"{m.sector}: FCF N/A (exempt)"
     else:
         de_ok = m.debt_to_equity is not None and m.debt_to_equity <= cfg.max_debt_to_equity
         fcf_ok = m.free_cash_flow is not None and m.free_cash_flow > cfg.min_free_cash_flow

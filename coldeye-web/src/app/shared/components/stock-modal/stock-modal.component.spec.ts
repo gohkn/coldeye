@@ -18,6 +18,8 @@ describe('StockModalComponent', () => {
     expect(fv).toBeTruthy();
     expect(fv!.per15).toBeGreaterThan(fv!.per10);
     expect(fv!.ntaCeiling).toBeCloseTo(7.0, 2);
+    expect(fv!.grahamNumber).toBeGreaterThan(0);
+    expect(typeof fv!.premium10).toBe('number');
     expect(comp.valuationLabel(stock)).toBe('PASS');
     expect(comp.radarPoints(stock).split(' ').length).toBe(5);
   });
@@ -44,6 +46,7 @@ describe('StockModalComponent', () => {
     expect(stats!.high).toBe(5.0);
     expect(stats!.low).toBe(4.0);
     expect(stats!.drawdownPct).toBeCloseTo(-10.0, 1);
+    expect(stats!.rangePosPct).toBeCloseTo(50.0, 1);
     expect(stats!.dots.length).toBe(3);
   });
 });

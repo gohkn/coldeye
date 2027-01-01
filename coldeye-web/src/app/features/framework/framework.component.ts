@@ -95,8 +95,8 @@ import { ScreenerService } from '../../core/services/screener.service';
             <span class="badge badge--purple">Star 3 · 盈利稳定</span>
           </div>
           <h2>Earnings Stability</h2>
-          <p>Businesses that swing between profit and loss rarely compound into market leaders.</p>
-          <div class="tech-tag">Profitable Years ≥ 4</div>
+          <p>Businesses that swing between profit and loss rarely compound into market leaders (tested across available 4y window).</p>
+          <div class="tech-tag">Profitable in ≥ 4 yrs (available data)</div>
         </article>
 
         <article class="arch-card star-card">
@@ -111,8 +111,8 @@ import { ScreenerService } from '../../core/services/screener.service';
             <span class="badge badge--orange">Star 4 · 财务稳健</span>
           </div>
           <h2>Financial Strength</h2>
-          <p>Controlled leverage and strong free cash flow allow a company to survive storms and seize opportunities.</p>
-          <div class="tech-tag">D/E ≤ 1.0 · FCF &gt; 0</div>
+          <p>Controlled leverage and strong free cash flow (Financials &amp; REITs exempt from FCF &gt; 0).</p>
+          <div class="tech-tag">D/E ≤ 1.0 · FCF &gt; 0 (ex-Fin/REIT)</div>
         </article>
 
         <article class="arch-card star-card">

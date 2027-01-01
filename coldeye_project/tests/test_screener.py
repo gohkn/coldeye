@@ -211,20 +211,21 @@ class TestConfig:
 class TestSourceEnhancements:
     def test_bank_star4_adjustment(self):
         cfg = ColdEyeConfig()
-        bank = ColdEyeMetrics(
+        maybank = ColdEyeMetrics(
             ticker="1155.KL",
             sector="Financial Services",
-            roe=0.12,
-            revenue_cagr=0.05,
-            eps_cagr=0.06,
+            roe=0.1178,
+            revenue_cagr=0.1033,
+            eps_cagr=0.0972,
             profitable_years=4,
-            debt_to_equity=None,
-            free_cash_flow=None,
-            market_cap=120e9,
+            debt_to_equity=0.56,
+            free_cash_flow=-16_020_000_000,
+            market_cap=126_520_000_000,
         )
-        res = evaluate(bank, cfg)
+        res = evaluate(maybank, cfg)
+        assert res.stars == 5
         assert res.star_breakdown["star4_financial_strength"] is True
-        assert "bank-adjusted" in res.notes
+        assert "FCF N/A (exempt)" in res.notes
 
     def test_balance_sheet_and_cashflow_extractors(self):
         import pandas as pd

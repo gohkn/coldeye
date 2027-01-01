@@ -15,6 +15,7 @@ type SortKey =
   | 'price'
   | 'per'
   | 'dividend_yield'
+  | 'payout_ratio'
   | 'price_to_nta'
   | 'roe'
   | 'debt_to_equity'
@@ -164,6 +165,28 @@ export class ScreenerComponent implements OnInit {
     if (winners.length === 0) return null;
     const sum = winners.reduce((acc, s) => acc + (s.per ?? 0), 0);
     return sum / winners.length;
+  });
+
+  readonly sectorConcentration = computed<{ sector: string; count: number; total: number } | null>(() => {
+    const list = this.filteredStocks();
+    if (list.length < 4) return null;
+    const counts = new Map<string, number>();
+    for (const s of list) {
+      const sec = s.sector || 'Other';
+      counts.set(sec, (counts.get(sec) ?? 0) + 1);
+    }
+    let topSector = '';
+    let topCount = 0;
+    for (const [sec, cnt] of counts.entries()) {
+      if (cnt > topCount) {
+        topSector = sec;
+        topCount = cnt;
+      }
+    }
+    if (topCount / list.length >= 0.5) {
+      return { sector: topSector, count: topCount, total: list.length };
+    }
+    return null;
   });
 
   ngOnInit(): void {

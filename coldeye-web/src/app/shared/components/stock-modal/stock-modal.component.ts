@@ -82,6 +82,7 @@ import { ScreenerService } from '../../../core/services/screener.service';
                 <h3 class="section-heading mono-label">1-Year Price Trend (52W Range)</h3>
                 <span class="mono-label tabular">
                   52W: RM {{ ps.low.toFixed(2) }} – RM {{ ps.high.toFixed(2) }} ·
+                  Pos {{ ps.rangePosPct.toFixed(0) }}% ·
                   {{ ps.drawdownPct <= 0 ? ps.drawdownPct.toFixed(1) + '% vs High' : 'At 52W High' }}
                 </span>
               </div>
@@ -148,7 +149,7 @@ import { ScreenerService } from '../../../core/services/screener.service';
                 <span class="criteria-icon">{{ stock.star3_stability ? '✓' : '✗' }}</span>
                 <div>
                   <strong>⭐ 3. Earnings Stability (盈利稳定)</strong>
-                  <p>Profitable years ≥ 4 · Actual: <span class="tabular">{{ stock.profitable_years }} yrs</span></p>
+                  <p>Profitable in ≥ 4 yrs (available window) · Actual: <span class="tabular">{{ stock.profitable_years }} yrs</span></p>
                 </div>
               </li>
               <li class="criteria-item" [class.is-pass]="stock.star4_financial_strength">
@@ -156,8 +157,12 @@ import { ScreenerService } from '../../../core/services/screener.service';
                 <div>
                   <strong>⭐ 4. Financial Strength (财务稳健)</strong>
                   <p>
-                    D/E ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) &amp;
-                    FCF &gt; 0 (<span class="tabular">{{ formatMoney(stock.free_cash_flow) }}</span>)
+                    D/E ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) ·
+                    @if (stock.sector === 'Financial Services' || stock.sector === 'Real Estate') {
+                      <span>FCF: N/A ({{ stock.sector }})</span>
+                    } @else {
+                      <span>FCF &gt; 0 (<span class="tabular">{{ formatMoney(stock.free_cash_flow) }}</span>)</span>
+                    }
                   </p>
                 </div>
               </li>
@@ -208,15 +213,27 @@ import { ScreenerService } from '../../../core/services/screener.service';
                   <strong class="tabular">RM {{ fv.per10.toFixed(2) }}</strong>
                 </div>
                 <div class="val-box">
+                  <span class="val-label">vs 10x Fair Value</span>
+                  <strong class="tabular">
+                    {{ fv.premium10 >= 0 ? '+' : '' }}{{ fv.premium10.toFixed(1) }}%
+                  </strong>
+                </div>
+                <div class="val-box">
                   <span class="val-label">Ceiling @ 15x PER</span>
                   <strong class="tabular">RM {{ fv.per15.toFixed(2) }}</strong>
                 </div>
                 <div class="val-box">
-                  <span class="val-label">Margin vs 15x PER</span>
+                  <span class="val-label">Discount to 15x Ceiling</span>
                   <strong class="tabular">
                     {{ fv.discount15 >= 0 ? '+' : '' }}{{ fv.discount15.toFixed(1) }}%
                   </strong>
                 </div>
+                @if (fv.grahamNumber !== null) {
+                  <div class="val-box">
+                    <span class="val-label">Graham Number</span>
+                    <strong class="tabular">RM {{ fv.grahamNumber.toFixed(2) }}</strong>
+                  </div>
+                }
                 @if (fv.ntaCeiling !== null) {
                   <div class="val-box">
                     <span class="val-label">2.5x NTA Ceiling</span>
@@ -506,6 +523,7 @@ export class StockModalComponent implements OnChanges {
     high: number;
     low: number;
     drawdownPct: number;
+    rangePosPct: number;
     linePoints: string;
     areaPoints: string;
     dots: { date: string; close: number; x: number; y: number }[];
@@ -518,6 +536,7 @@ export class StockModalComponent implements OnChanges {
     const span = high - low || 1;
     const current = this.stock?.price ?? closes[closes.length - 1];
     const drawdownPct = high > 0 ? ((current - high) / high) * 100 : 0;
+    const rangePosPct = Math.max(0, Math.min(100, ((current - low) / span) * 100));
 
     const w = 520;
     const h = 105;
@@ -532,7 +551,7 @@ export class StockModalComponent implements OnChanges {
 
     const linePoints = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(' ');
     const areaPoints = `${padX},${padY + h} ${linePoints} ${padX + w},${padY + h}`;
-    return { high, low, drawdownPct, linePoints, areaPoints, dots };
+    return { high, low, drawdownPct, rangePosPct, linePoints, areaPoints, dots };
   }
 
   close(): void {
@@ -576,18 +595,31 @@ export class StockModalComponent implements OnChanges {
 
   fairValue(
     s: StockMetrics,
-  ): { eps: number; per10: number; per15: number; discount15: number; ntaCeiling: number | null } | null {
+  ): {
+    eps: number;
+    per10: number;
+    per15: number;
+    premium10: number;
+    discount15: number;
+    grahamNumber: number | null;
+    ntaCeiling: number | null;
+  } | null {
     if (s.price === null || s.per === null || s.per <= 0) return null;
     const eps = s.price / s.per;
+    const per10 = eps * 10;
     const per15 = eps * 15;
+    const premium10 = ((s.price - per10) / per10) * 100;
     const discount15 = ((per15 - s.price) / per15) * 100;
-    const ntaCeiling =
-      s.nta_per_share !== null && s.nta_per_share !== undefined ? s.nta_per_share * 2.5 : null;
+    const nta = s.nta_per_share ?? null;
+    const grahamNumber = nta !== null && nta > 0 && eps > 0 ? Math.sqrt(22.5 * eps * nta) : null;
+    const ntaCeiling = nta !== null ? nta * 2.5 : null;
     return {
       eps,
-      per10: eps * 10,
+      per10,
       per15,
+      premium10,
       discount15,
+      grahamNumber,
       ntaCeiling,
     };
   }

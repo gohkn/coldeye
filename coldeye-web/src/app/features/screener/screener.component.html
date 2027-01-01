@@ -167,7 +167,7 @@
           (ngModelChange)="valuationFilter.set($event)"
         >
           <option value="all">All Statuses</option>
-          <option value="pass">PASS (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%)</option>
+          <option value="pass">PASS (PER ≤ {{ maxPer() }}, Yield ≥ {{ minYieldPct() }}%, Payout 40–80%)</option>
           <option value="insufficient">INSUFFICIENT DATA</option>
           <option value="fail">FAIL</option>
         </select>
@@ -293,19 +293,27 @@
     }
   </section>
 
+  @if (sectorConcentration(); as sc) {
+    <div class="alert" role="status">
+      <strong>Sector concentration:</strong> {{ sc.count }} of {{ sc.total }} shown stocks are in
+      <strong>{{ sc.sector }}</strong> — diversify across sectors before building a portfolio.
+    </div>
+  }
+
   <!-- Responsive & Sortable Data Table -->
   <section class="arch-card table-card">
     <div role="status" class="sr-only">{{ sortStatusText() }}</div>
 
     <div class="table-toolbar">
       <span id="screener-table-caption" class="table-toolbar__title">
-        Cold Eye Screener Results ({{ filteredStocks().length }} shown)
+        Cold Eye Screener Results ({{ filteredStocks().length }} of {{ stocks().length }} large/mid caps)
       </span>
       <span class="mono-label">
+        4★ = any 4 of 5 pillars ·
         @if (screener.snapshotUpdated(); as updated) {
           Snapshot {{ updated.slice(0, 10) }} ·
         }
-        Click any row for full 5-star scorecard
+        Click row for scorecard
       </span>
     </div>
 
@@ -334,7 +342,7 @@
             </th>
             <th scope="col" [attr.aria-sort]="ariaSortFor('stars')">
               <button type="button" aria-description="Sortable" (click)="toggleSort('stars', 'Stars')">
-                Stars
+                Stars (1–5)
               </button>
             </th>
             <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('price')">
@@ -350,6 +358,11 @@
             <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('dividend_yield')">
               <button type="button" aria-description="Sortable" (click)="toggleSort('dividend_yield', 'Yield')">
                 Yield
+              </button>
+            </th>
+            <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('payout_ratio')">
+              <button type="button" aria-description="Sortable" (click)="toggleSort('payout_ratio', 'Payout')">
+                Payout
               </button>
             </th>
             <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('price_to_nta')">
@@ -403,13 +416,31 @@
                 <span class="sector-sub">{{ row.sector || '—' }}</span>
               </td>
               <td data-label="Stars">
-                <span class="stars-pill tabular" [class.stars-pill--top]="row.stars >= 4">
-                  {{ renderStars(row.stars) }}
-                </span>
+                <div class="stars-cell">
+                  <span class="stars-pill tabular" [class.stars-pill--top]="row.stars >= 4">
+                    {{ renderStars(row.stars) }}
+                  </span>
+                  <span
+                    class="pillar-dots"
+                    [title]="'1:Mgmt ' + (row.star1_management ? '✓' : '✗') + ' | 2:Growth ' + (row.star2_growth ? '✓' : '✗') + ' | 3:Stab ' + (row.star3_stability ? '✓' : '✗') + ' | 4:Fin ' + (row.star4_financial_strength ? '✓' : '✗') + ' | 5:Scale ' + (row.star5_scale ? '✓' : '✗')"
+                  >
+                    <i [class.on]="row.star1_management"></i>
+                    <i [class.on]="row.star2_growth"></i>
+                    <i [class.on]="row.star3_stability"></i>
+                    <i [class.on]="row.star4_financial_strength"></i>
+                    <i [class.on]="row.star5_scale"></i>
+                  </span>
+                </div>
               </td>
               <td class="num tabular" data-label="Price">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="PER">{{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}</td>
-              <td class="num tabular yield-cell" data-label="Yield">{{ formatPct(row.dividend_yield) }}</td>
+              <td class="num tabular yield-cell" data-label="Yield">
+                {{ formatPct(row.dividend_yield) }}
+                @if (row.dividend_yield !== null && row.dividend_yield > 0.07) {
+                  <span title="High yield (>7%) — check dividend sustainability">⚠</span>
+                }
+              </td>
+              <td class="num tabular" data-label="Payout">{{ formatPct(row.payout_ratio) }}</td>
               <td class="num tabular" data-label="P/NTA">
                 {{ row.price_to_nta !== null && row.price_to_nta !== undefined ? row.price_to_nta.toFixed(2) + 'x' : '—' }}
               </td>
@@ -437,7 +468,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="12" class="empty-cell">
+              <td colspan="13" class="empty-cell">
                 No stocks match the current filters.
                 <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
               </td>

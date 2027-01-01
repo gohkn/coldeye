@@ -76,21 +76,22 @@ describe('ScreenerService', () => {
     expect(res.full[0].data_sufficient).toBe(false);
   });
 
-  it('applies bank-adjusted Star 4 for Financial Services when FCF/DE are null', () => {
+  it('exempts Financial Services from FCF > 0 even when FCF is negative', () => {
     const res = service.evaluateList(
       [
         {
           ...SNAPSHOT_STOCKS[0],
           sector: 'Financial Services',
           profitable_years: 4,
-          debt_to_equity: null,
-          free_cash_flow: null,
+          debt_to_equity: 0.56,
+          free_cash_flow: -16_020_000_000,
         },
       ],
       4,
     );
+    expect(res.full[0].stars).toBe(5);
     expect(res.full[0].star4_financial_strength).toBe(true);
-    expect(res.full[0].notes).toContain('bank-adjusted');
+    expect(res.full[0].notes).toContain('FCF N/A (exempt)');
   });
 
   it('parses generated_at metadata from static snapshot object', () => {
