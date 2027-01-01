@@ -7,53 +7,140 @@ import { ScreenerService } from '../../core/services/screener.service';
   standalone: true,
   template: `
     <main class="container page">
-      <header class="page-head">
-        <span class="mono-label">《三十年股票投资心得》 · Cold Eye Knowledge Base</span>
-        <h1 class="page-title">Five-Star Stocks Framework</h1>
-        <p class="page-lead">
-          “价值是本，价格是末” — Value is the root, price is the branch. Quantitative rules translated
-          from Cold Eye's long-term Bursa Malaysia investing philosophy.
-        </p>
+      <header class="arch-card framework-hero">
+        <div class="framework-hero__copy">
+          <span class="mono-label">《三十年股票投资心得》 · Cold Eye Knowledge Base</span>
+          <h1 class="page-title">Five-Star Stocks Framework</h1>
+          <p class="page-lead">
+            “价值是本，价格是末” — Value is the root, price is the branch. Quantitative rules translated
+            from Cold Eye's long-term Bursa Malaysia investing philosophy.
+          </p>
+
+          <div class="equation-strip" aria-label="The Cold Eye Equation">
+            <div class="eq-pill eq-pill--cyan">
+              <span class="mono-label">反向</span>
+              <strong>Contrarian</strong>
+            </div>
+            <span class="eq-op">+</span>
+            <div class="eq-pill eq-pill--green">
+              <span class="mono-label">成长</span>
+              <strong>Growth</strong>
+            </div>
+            <span class="eq-op">+</span>
+            <div class="eq-pill eq-pill--purple">
+              <span class="mono-label">时间</span>
+              <strong>Time</strong>
+            </div>
+            <span class="eq-op">=</span>
+            <div class="eq-pill eq-pill--gold">
+              <span class="mono-label">财富</span>
+              <strong>Wealth</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="framework-hero__art">
+          <img
+            src="coldeye-crest.jpg"
+            alt="Cold Eye Five-Star Game Crest Emblem"
+            class="crest-art"
+            width="160"
+            height="160"
+          />
+          <span class="mono-label">“五星级股票如根深巨树”</span>
+        </div>
       </header>
 
       <section class="stars-grid" aria-label="Five-Star Criteria">
         <article class="arch-card star-card">
-          <span class="badge badge--cyan">Star 1 · 卓越管理</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--cyan" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <path d="M4 22L7 10L13 15L16 7L19 15L25 10L28 22H4Z" fill="#0891B2" stroke="#0F172A" stroke-width="2" stroke-linejoin="round" />
+                <rect x="5" y="23" width="22" height="4" rx="1.5" fill="#FBBF24" stroke="#0F172A" stroke-width="1.8" />
+              </svg>
+            </div>
+            <span class="badge badge--cyan">Star 1 · 卓越管理</span>
+          </div>
           <h2>Excellent Management</h2>
           <p>Same industry, different outcomes — leadership honesty and execution determine long-term compounding.</p>
           <div class="tech-tag">Proxy: ROE ≥ 10%</div>
         </article>
 
         <article class="arch-card star-card">
-          <span class="badge badge--green">Star 2 · 成长业务</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--green" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <rect x="5" y="18" width="5" height="9" rx="1" fill="#15803D" stroke="#0F172A" stroke-width="1.8" />
+                <rect x="13" y="13" width="5" height="14" rx="1" fill="#22C55E" stroke="#0F172A" stroke-width="1.8" />
+                <rect x="21" y="7" width="5" height="20" rx="1" fill="#FBBF24" stroke="#0F172A" stroke-width="1.8" />
+                <path d="M5 14L13 9L19 11L27 4" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <span class="badge badge--green">Star 2 · 成长业务</span>
+          </div>
           <h2>Growing Business</h2>
           <p>Avoid stagnant companies. Seek businesses with consistent multi-year top-line and bottom-line expansion.</p>
           <div class="tech-tag">Rev CAGR ≥ 3% · EPS CAGR ≥ 5%</div>
         </article>
 
         <article class="arch-card star-card">
-          <span class="badge badge--purple">Star 3 · 盈利稳定</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--purple" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <path d="M16 4L26 8V16C26 22.5 21.5 27 16 29C10.5 27 6 22.5 6 16V8L16 4Z" fill="#7C3AED" stroke="#0F172A" stroke-width="2" stroke-linejoin="round" />
+                <path d="M11 16L14.5 19.5L21.5 12.5" fill="none" stroke="#F8FAFC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <span class="badge badge--purple">Star 3 · 盈利稳定</span>
+          </div>
           <h2>Earnings Stability</h2>
           <p>Businesses that swing between profit and loss rarely compound into market leaders.</p>
           <div class="tech-tag">Profitable Years ≥ 4</div>
         </article>
 
         <article class="arch-card star-card">
-          <span class="badge badge--orange">Star 4 · 财务稳健</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--orange" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <rect x="5" y="7" width="22" height="18" rx="3" fill="#EA580C" stroke="#0F172A" stroke-width="2" />
+                <circle cx="16" cy="16" r="5" fill="#FBBF24" stroke="#0F172A" stroke-width="1.8" />
+                <circle cx="16" cy="16" r="1.8" fill="#0F172A" />
+              </svg>
+            </div>
+            <span class="badge badge--orange">Star 4 · 财务稳健</span>
+          </div>
           <h2>Financial Strength</h2>
           <p>Controlled leverage and strong free cash flow allow a company to survive storms and seize opportunities.</p>
           <div class="tech-tag">D/E ≤ 1.0 · FCF &gt; 0</div>
         </article>
 
         <article class="arch-card star-card">
-          <span class="badge badge--pink">Star 5 · 规模与需求</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--pink" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="11" fill="#E11D48" stroke="#0F172A" stroke-width="2" />
+                <ellipse cx="16" cy="16" rx="5" ry="11" fill="none" stroke="#FFF1F2" stroke-width="1.6" />
+                <line x1="5" y1="16" x2="27" y2="16" stroke="#FFF1F2" stroke-width="1.6" />
+              </svg>
+            </div>
+            <span class="badge badge--pink">Star 5 · 规模与需求</span>
+          </div>
           <h2>Enduring Demand &amp; Scale</h2>
           <p>Evergreen products serving broad markets with durable competitive moats and scale.</p>
           <div class="tech-tag">Market Cap ≥ RM 1B</div>
         </article>
 
         <article class="arch-card star-card">
-          <span class="badge badge--cyan">Valuation · 两项准则</span>
+          <div class="star-card__head">
+            <div class="emblem emblem--cyan" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32">
+                <polygon points="16,4 27,12 22,27 10,27 5,12" fill="#38BDF8" stroke="#0F172A" stroke-width="2" stroke-linejoin="round" />
+                <polygon points="16,8 22,13 19,23 13,23 10,13" fill="#E0F2FE" />
+              </svg>
+            </div>
+            <span class="badge badge--cyan">Valuation · 两项准则</span>
+          </div>
           <h2>Valuation Discipline</h2>
           <p>Even a five-star business is risky if bought too expensive. Cold Eye pairs quality with margin of safety.</p>
           <div class="tech-tag">PER ≤ 15 · Yield 4–15% · Payout 40–80%</div>
@@ -85,8 +172,38 @@ import { ScreenerService } from '../../core/services/screener.service';
       gap: 28px;
     }
 
+    .framework-hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .framework-hero__copy {
+      flex: 1 1 460px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .framework-hero__art {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .crest-art {
+      width: 148px;
+      height: 148px;
+      border-radius: 22px;
+      border: 2px solid var(--card-border);
+      box-shadow: var(--card-shadow-hover);
+      object-fit: cover;
+    }
+
     .page-title {
-      margin: 6px 0 8px;
+      margin: 0;
       font-size: clamp(28px, 4vw, 42px);
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -94,8 +211,48 @@ import { ScreenerService } from '../../core/services/screener.service';
 
     .page-lead {
       margin: 0;
-      max-width: 72ch;
+      max-width: 68ch;
       color: var(--ink-soft);
+    }
+
+    .equation-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .eq-pill {
+      display: flex;
+      flex-direction: column;
+      padding: 6px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--card-border);
+      background: var(--bg-subtle);
+      font-size: 13px;
+
+      &--cyan {
+        border-color: var(--pastel-cyan-border);
+        background: var(--pastel-cyan);
+      }
+      &--green {
+        border-color: var(--pastel-green-border);
+        background: var(--pastel-green);
+      }
+      &--purple {
+        border-color: var(--pastel-purple-border);
+        background: var(--pastel-purple);
+      }
+      &--gold {
+        border-color: var(--pastel-orange-border);
+        background: var(--pastel-orange);
+      }
+    }
+
+    .eq-op {
+      font-weight: 700;
+      color: var(--ink-mute);
     }
 
     .stars-grid {
@@ -129,6 +286,42 @@ import { ScreenerService } from '../../core/services/screener.service';
         font-size: 14px;
         color: var(--ink-soft);
         flex: 1;
+      }
+    }
+
+    .star-card__head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .emblem {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--card-border);
+
+      &--cyan {
+        background: var(--pastel-cyan);
+        border-color: var(--pastel-cyan-border);
+      }
+      &--green {
+        background: var(--pastel-green);
+        border-color: var(--pastel-green-border);
+      }
+      &--purple {
+        background: var(--pastel-purple);
+        border-color: var(--pastel-purple-border);
+      }
+      &--orange {
+        background: var(--pastel-orange);
+        border-color: var(--pastel-orange-border);
+      }
+      &--pink {
+        background: var(--pastel-pink);
+        border-color: var(--pastel-pink-border);
       }
     }
 
