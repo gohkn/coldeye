@@ -299,6 +299,27 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
     return m
 
 
+def fetch_price_history(
+    ticker: str, period: str = "1y", interval: str = "1wk"
+) -> list[dict[str, float | str]]:
+    """Fetch compact OHLC close history via free yfinance endpoint."""
+    try:
+        tk = yf.Ticker(ticker)
+        hist = tk.history(period=period, interval=interval)
+        if hist is None or hist.empty or "Close" not in hist.columns:
+            return []
+        points: list[dict[str, float | str]] = []
+        for idx, close_val in hist["Close"].dropna().items():
+            val = _safe_float(close_val)
+            if val is not None:
+                date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
+                points.append({"date": date_str, "close": round(val, 4)})
+        return points
+    except Exception as e:
+        log.debug("history fetch failed for %s: %s", ticker, e)
+        return []
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Cold Eye scoring
 # ─────────────────────────────────────────────────────────────────────────────

@@ -1,3 +1,8 @@
+export interface PricePoint {
+  date: string;
+  close: number;
+}
+
 export interface StockMetrics {
   ticker: string;
   name: string | null;
@@ -24,6 +29,7 @@ export interface StockMetrics {
   valuation_pass: boolean;
   valuation_status?: 'pass' | 'fail' | 'insufficient';
   data_sufficient?: boolean;
+  price_history?: PricePoint[];
   notes?: string;
 }
 

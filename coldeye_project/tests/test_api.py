@@ -67,3 +67,19 @@ def test_results_from_csv(tmp_path):
     assert body["total"] == 1
     assert body["winners_count"] == 1
     assert body["winners"][0]["ticker"] == "1295.KL"
+
+
+def test_stock_history_endpoint(tmp_path, monkeypatch):
+    cfg = ColdEyeConfig(output_dir=tmp_path)
+    monkeypatch.setattr(
+        "coldeye.api.fetch_price_history",
+        lambda ticker, period="1y", interval="1wk": [
+            {"date": "2026-01-01", "close": 4.4},
+            {"date": "2026-06-01", "close": 4.6},
+        ],
+    )
+    endpoints = _route_endpoints(create_app(cfg))
+    res = endpoints["/api/stocks/{ticker}/history"]("1295")
+    assert res["ticker"] == "1295.KL"
+    assert len(res["points"]) == 2
+

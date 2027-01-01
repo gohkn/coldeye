@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 
 from coldeye.config import DEFAULT_TICKERS, ColdEyeConfig
-from coldeye.screener import screen
+from coldeye.screener import fetch_price_history, screen
 
 
 def _clean(val):
@@ -21,6 +21,8 @@ def main() -> None:
     cfg = ColdEyeConfig.from_env()
     df = screen(DEFAULT_TICKERS, cfg)
     records = [{k: _clean(v) for k, v in row.items()} for row in df.to_dict(orient="records")]
+    for rec in records:
+        rec["price_history"] = fetch_price_history(rec["ticker"], period="1y", interval="1wk")
 
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),

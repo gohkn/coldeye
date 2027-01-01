@@ -1,5 +1,6 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild } from '@angular/core';
-import { StockMetrics } from '../../../core/models/screener.models';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild, inject, signal } from '@angular/core';
+import { PricePoint, StockMetrics } from '../../../core/models/screener.models';
+import { ScreenerService } from '../../../core/services/screener.service';
 
 @Component({
   selector: 'app-stock-modal',
@@ -74,6 +75,40 @@ import { StockMetrics } from '../../../core/models/screener.models';
               {{ inCompare ? '✓ Selected for Compare' : '+ Add to Compare' }}
             </button>
           </div>
+
+          @if (priceStats(); as ps) {
+            <section class="score-section">
+              <div class="price-head">
+                <h3 class="section-heading mono-label">1-Year Price Trend (52W Range)</h3>
+                <span class="mono-label tabular">
+                  52W: RM {{ ps.low.toFixed(2) }} – RM {{ ps.high.toFixed(2) }} ·
+                  {{ ps.drawdownPct <= 0 ? ps.drawdownPct.toFixed(1) + '% vs High' : 'At 52W High' }}
+                </span>
+              </div>
+              <div class="price-chart-wrap">
+                <svg viewBox="0 0 540 130" class="price-svg" role="img" aria-label="1-year weekly stock price chart">
+                  <polygon [attr.points]="ps.areaPoints" class="price-area" />
+                  <polyline [attr.points]="ps.linePoints" class="price-line" />
+                  @for (pt of ps.dots; track pt.date) {
+                    <circle
+                      [attr.cx]="pt.x"
+                      [attr.cy]="pt.y"
+                      r="3"
+                      class="price-dot"
+                      (mouseenter)="hoveredPoint.set(pt)"
+                      (mouseleave)="hoveredPoint.set(null)"
+                    />
+                  }
+                </svg>
+                @if (hoveredPoint(); as hp) {
+                  <div class="price-tooltip tabular">
+                    <span>{{ hp.date }}</span>
+                    <strong>RM {{ hp.close.toFixed(2) }}</strong>
+                  </div>
+                }
+              </div>
+            </section>
+          }
 
           <section class="score-section radar-section">
             <h3 class="section-heading mono-label">Five-Star Visual Profile</h3>
@@ -380,9 +415,64 @@ import { StockMetrics } from '../../../core/models/screener.models';
       gap: 8px;
       margin-top: 14px;
     }
+
+    .price-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .price-chart-wrap {
+      position: relative;
+      padding: 10px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--card-border);
+      background: var(--bg-subtle);
+    }
+
+    .price-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .price-area {
+      fill: var(--pastel-cyan-ink);
+      fill-opacity: 0.16;
+    }
+
+    .price-line {
+      fill: none;
+      stroke: var(--accent-deep);
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .price-dot {
+      fill: var(--accent-deep);
+      opacity: 0;
+      cursor: pointer;
+
+      &:hover {
+        opacity: 1;
+      }
+    }
+
+    .price-tooltip {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
   `,
 })
 export class StockModalComponent implements OnChanges {
+  private readonly screener = inject(ScreenerService, { optional: true });
+
   @Input() stock: StockMetrics | null = null;
   @Input() inWatchlist = false;
   @Input() inCompare = false;
@@ -391,14 +481,58 @@ export class StockModalComponent implements OnChanges {
   @Output() toggleCompare = new EventEmitter<string>();
   @ViewChild('dialogEl') dialogRef?: ElementRef<HTMLDialogElement>;
 
+  readonly historyPoints = signal<PricePoint[]>([]);
+  readonly hoveredPoint = signal<{ date: string; close: number; x: number; y: number } | null>(null);
+
   ngOnChanges(): void {
     const dlg = this.dialogRef?.nativeElement;
-    if (!dlg) return;
-    if (this.stock && !dlg.open) {
-      dlg.showModal();
-    } else if (!this.stock && dlg.open) {
-      dlg.close();
+    if (this.stock) {
+      const fallback = this.stock.price_history ?? [];
+      this.historyPoints.set(fallback);
+      this.hoveredPoint.set(null);
+      if (this.screener) {
+        this.screener.getStockHistory(this.stock.ticker, fallback).subscribe((pts) => {
+          this.historyPoints.set(pts);
+        });
+      }
+      if (dlg && !dlg.open) dlg.showModal();
+    } else {
+      this.historyPoints.set([]);
+      if (dlg && dlg.open) dlg.close();
     }
+  }
+
+  priceStats(): {
+    high: number;
+    low: number;
+    drawdownPct: number;
+    linePoints: string;
+    areaPoints: string;
+    dots: { date: string; close: number; x: number; y: number }[];
+  } | null {
+    const pts = this.historyPoints();
+    if (pts.length < 2) return null;
+    const closes = pts.map((p) => p.close);
+    const high = Math.max(...closes);
+    const low = Math.min(...closes);
+    const span = high - low || 1;
+    const current = this.stock?.price ?? closes[closes.length - 1];
+    const drawdownPct = high > 0 ? ((current - high) / high) * 100 : 0;
+
+    const w = 520;
+    const h = 105;
+    const padX = 10;
+    const padY = 12;
+
+    const dots = pts.map((p, idx) => {
+      const x = padX + (idx / (pts.length - 1)) * w;
+      const y = padY + (1 - (p.close - low) / span) * h;
+      return { date: p.date, close: p.close, x, y };
+    });
+
+    const linePoints = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(' ');
+    const areaPoints = `${padX},${padY + h} ${linePoints} ${padX + w},${padY + h}`;
+    return { high, low, drawdownPct, linePoints, areaPoints, dots };
   }
 
   close(): void {

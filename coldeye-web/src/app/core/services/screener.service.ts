@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import {
   ColdEyeQuote,
+  PricePoint,
   ScreenRequest,
   ScreenResponse,
   ScreenerConfig,
@@ -450,6 +451,18 @@ export class ScreenerService {
         return of(found);
       }),
     );
+  }
+
+  getStockHistory(ticker: string, fallback: PricePoint[] = []): Observable<PricePoint[]> {
+    const normalized = ticker.trim().toUpperCase().endsWith('.KL')
+      ? ticker.trim().toUpperCase()
+      : `${ticker.trim().toUpperCase()}.KL`;
+    return this.http
+      .get<{ points?: PricePoint[] }>(`/api/stocks/${encodeURIComponent(normalized)}/history?period=1y&interval=1wk`)
+      .pipe(
+        map((res) => (res?.points && res.points.length > 0 ? res.points : fallback)),
+        catchError(() => of(fallback)),
+      );
   }
 
   getQuotes(): Observable<ColdEyeQuote[]> {

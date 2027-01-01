@@ -19,7 +19,14 @@ from pydantic import BaseModel, Field
 
 from coldeye import __version__
 from coldeye.config import DEFAULT_TICKERS, ColdEyeConfig
-from coldeye.screener import ColdEyeMetrics, evaluate, fetch_metrics, screen, summarize
+from coldeye.screener import (
+    ColdEyeMetrics,
+    evaluate,
+    fetch_metrics,
+    fetch_price_history,
+    screen,
+    summarize,
+)
 
 COLD_EYE_QUOTES: list[dict[str, str]] = [
     {
@@ -218,6 +225,14 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
         if not m.name and m.price is None:
             raise HTTPException(status_code=404, detail=f"Could not fetch data for {normalized}")
         return _metrics_to_dict(m)
+
+    @app.get("/api/stocks/{ticker}/history")
+    def get_stock_history(ticker: str, period: str = "1y", interval: str = "1wk") -> dict[str, Any]:
+        normalized = ticker.strip().upper()
+        if not normalized.endswith(".KL"):
+            normalized = f"{normalized}.KL"
+        points = fetch_price_history(normalized, period=period, interval=interval)
+        return {"ticker": normalized, "period": period, "points": points}
 
     return app
 

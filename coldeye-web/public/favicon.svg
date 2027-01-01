@@ -1,15 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cold Eye">
-  <rect width="64" height="64" rx="14" fill="#0E7490" />
-  <text
-    x="32"
-    y="42"
-    text-anchor="middle"
-    font-family="Inter, system-ui, sans-serif"
-    font-weight="700"
-    font-size="26"
-    fill="#FFFFFF"
-    letter-spacing="-1"
-  >
-    CE
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cold Eye Screener 2D Logo">
+  <rect width="64" height="64" rx="14" fill="#0B0F17" />
+  <!-- Outer geometric eye -->
+  <path
+    d="M8 32C15 19 24 14 32 14C40 14 49 19 56 32C49 45 40 50 32 50C24 50 15 45 8 32Z"
+    fill="none"
+    stroke="#0E7490"
+    stroke-width="3.5"
+    stroke-linejoin="round"
+  />
+  <!-- Sclera accents -->
+  <path d="M13 32L18 26.5V37.5L13 32Z" fill="#E0F2FE" />
+  <path d="M51 32L46 26.5V37.5L51 32Z" fill="#E0F2FE" />
+  <!-- Iris C-arc -->
+  <path
+    d="M39.5 22.5A12 12 0 1 0 43.5 34.5"
+    fill="none"
+    stroke="#38BDF8"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+  <!-- Candlesticks -->
+  <rect x="24" y="29" width="3" height="7" rx="0.8" fill="#38BDF8" />
+  <rect x="29.5" y="26" width="3" height="8.5" rx="0.8" fill="#0E7490" />
+  <rect x="35" y="23" width="3" height="10" rx="0.8" fill="#38BDF8" />
+  <!-- Upward trend arrow -->
+  <path
+    d="M21 39L28 34L32.5 36.5L41 27.5"
+    fill="none"
+    stroke="#38BDF8"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path d="M37 26.8L42.2 26.2L41.5 31.4Z" fill="#38BDF8" />
+  <!-- Five-star accent -->
+  <polygon
+    points="39,19 39.8,20.8 41.8,21 40.3,22.3 40.7,24.2 39,23.2 37.3,24.2 37.7,22.3 36.2,21 38.2,20.8"
+    fill="#F8FAFC"
+  />
 </svg>

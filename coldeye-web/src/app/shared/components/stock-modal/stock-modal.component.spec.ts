@@ -29,4 +29,21 @@ describe('StockModalComponent', () => {
     expect(comp.valuationLabel(incomplete)).toBe('INSUFFICIENT DATA');
     expect(comp.fairValue(incomplete)).toBeNull();
   });
+
+  it('computes 52W high, low, drawdown, and SVG points from price_history', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    comp.stock = { ...SNAPSHOT_STOCKS[0], price: 4.5 };
+    comp.historyPoints.set([
+      { date: '2026-01-01', close: 4.0 },
+      { date: '2026-06-01', close: 5.0 },
+      { date: '2026-12-01', close: 4.5 },
+    ]);
+    const stats = comp.priceStats();
+    expect(stats).toBeTruthy();
+    expect(stats!.high).toBe(5.0);
+    expect(stats!.low).toBe(4.0);
+    expect(stats!.drawdownPct).toBeCloseTo(-10.0, 1);
+    expect(stats!.dots.length).toBe(3);
+  });
 });

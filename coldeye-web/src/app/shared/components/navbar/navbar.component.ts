@@ -11,7 +11,43 @@ import { ThemeService } from '../../../core/services/theme.service';
     <header class="topbar">
       <div class="container topbar__inner">
         <a routerLink="/screener" class="brand" aria-label="Cold Eye Screener Home">
-          <span class="brand__mark" aria-hidden="true">CE</span>
+          <span class="brand__mark" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#0B0F17" />
+              <path
+                d="M8 32C15 19 24 14 32 14C40 14 49 19 56 32C49 45 40 50 32 50C24 50 15 45 8 32Z"
+                fill="none"
+                stroke="#0E7490"
+                stroke-width="3.5"
+                stroke-linejoin="round"
+              />
+              <path d="M13 32L18 26.5V37.5L13 32Z" fill="#E0F2FE" />
+              <path d="M51 32L46 26.5V37.5L51 32Z" fill="#E0F2FE" />
+              <path
+                d="M39.5 22.5A12 12 0 1 0 43.5 34.5"
+                fill="none"
+                stroke="#38BDF8"
+                stroke-width="3.2"
+                stroke-linecap="round"
+              />
+              <rect x="24" y="29" width="3" height="7" rx="0.8" fill="#38BDF8" />
+              <rect x="29.5" y="26" width="3" height="8.5" rx="0.8" fill="#0E7490" />
+              <rect x="35" y="23" width="3" height="10" rx="0.8" fill="#38BDF8" />
+              <path
+                d="M21 39L28 34L32.5 36.5L41 27.5"
+                fill="none"
+                stroke="#38BDF8"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path d="M37 26.8L42.2 26.2L41.5 31.4Z" fill="#38BDF8" />
+              <polygon
+                points="39,19 39.8,20.8 41.8,21 40.3,22.3 40.7,24.2 39,23.2 37.3,24.2 37.7,22.3 36.2,21 38.2,20.8"
+                fill="#F8FAFC"
+              />
+            </svg>
+          </span>
           <span class="brand__text">
             <span class="brand__title">Cold Eye <span class="brand__zh">冷眼</span></span>
             <span class="brand__sub mono-label">KLSE Five-Star Screener</span>
