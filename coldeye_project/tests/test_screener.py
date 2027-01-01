@@ -272,4 +272,14 @@ class TestSourceEnhancements:
         assert res.valuation_status == "insufficient"
         assert res.data_sufficient is False
 
+    def test_default_tickers_valid_and_unique(self):
+        from coldeye.config import DEFAULT_TICKERS
+
+        assert len(DEFAULT_TICKERS) == 52
+        assert len(set(DEFAULT_TICKERS)) == len(DEFAULT_TICKERS)
+        assert all(t.endswith(".KL") for t in DEFAULT_TICKERS)
+        assert "1818.KL" in DEFAULT_TICKERS  # Bursa Malaysia
+        assert "5258.KL" in DEFAULT_TICKERS  # Bank Islam Malaysia
+
+
 

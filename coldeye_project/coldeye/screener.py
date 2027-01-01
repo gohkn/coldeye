@@ -250,14 +250,17 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
         try:
             income = tk.income_stmt
             if income is not None and not income.empty:
-                if "Total Revenue" in income.index:
-                    rev = income.loc["Total Revenue"].dropna().sort_index()
-                    if len(rev) >= 2:
-                        m.revenue_cagr = _cagr(
-                            _safe_float(rev.iloc[0]),
-                            _safe_float(rev.iloc[-1]),
-                            max(1, len(rev) - 1),
-                        )
+                for rev_key in ("Total Revenue", "Operating Revenue", "Net Interest Income"):
+                    if rev_key in income.index:
+                        rev = income.loc[rev_key].dropna().sort_index()
+                        if len(rev) >= 2:
+                            m.revenue_cagr = _cagr(
+                                _safe_float(rev.iloc[0]),
+                                _safe_float(rev.iloc[-1]),
+                                max(1, len(rev) - 1),
+                            )
+                            if m.revenue_cagr is not None:
+                                break
 
                 if shares and "Net Income" in income.index:
                     ni = income.loc["Net Income"].dropna().sort_index()

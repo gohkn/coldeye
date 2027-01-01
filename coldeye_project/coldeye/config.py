@@ -27,7 +27,9 @@ DEFAULT_TICKERS: list[str] = [
     "1082.KL",  # Hong Leong Financial Group
     "5185.KL",  # Affin Bank
     "2488.KL",  # Alliance Bank
-    "5258.KL",  # Bursa Malaysia
+    "5258.KL",  # Bank Islam Malaysia
+    "1015.KL",  # AMMB Holdings (AmBank)
+    "1818.KL",  # Bursa Malaysia
     "1171.KL",  # MBSB
     # Utilities & Telco
     "5347.KL",  # Tenaga Nasional
@@ -41,11 +43,14 @@ DEFAULT_TICKERS: list[str] = [
     "6947.KL",  # CelcomDigi
     # Consumer & Healthcare
     "4197.KL",  # Sime Darby
+    "4065.KL",  # PPB Group
     "4707.KL",  # Nestle Malaysia
     "3026.KL",  # Dutch Lady
+    "3689.KL",  # Fraser & Neave (F&N)
     "3719.KL",  # Carlsberg
     "3255.KL",  # Heineken
     "7084.KL",  # QL Resources
+    "5296.KL",  # Mr D.I.Y. Group
     "5168.KL",  # Hartalega
     "5878.KL",  # KPJ Healthcare
     "5225.KL",  # IHH Healthcare
@@ -54,14 +59,19 @@ DEFAULT_TICKERS: list[str] = [
     "5285.KL",  # SD Guthrie
     "1961.KL",  # IOI Corp
     "2445.KL",  # Kuala Lumpur Kepong
-    # Oil & Gas / Industrials
+    # Oil & Gas, Technology & Industrials
     "5681.KL",  # Petronas Dagangan
     "5183.KL",  # Petronas Chemicals
+    "7277.KL",  # Dialog Group
+    "3816.KL",  # MISC Berhad
     "5246.KL",  # Westports
+    "8869.KL",  # Press Metal Aluminium
     "3034.KL",  # Hap Seng Consolidated
     "5398.KL",  # Gamuda
     "6888.KL",  # Axiata
-    # REITs
+    "0166.KL",  # Inari Amertron
+    # REITs & Property
+    "5235SS.KL",  # KLCC Property Holdings
     "5106.KL",  # IGB REIT
     "5212.KL",  # Pavilion REIT
     "5176.KL",  # Sunway REIT
