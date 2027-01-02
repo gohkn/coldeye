@@ -72,6 +72,8 @@ class ColdEyeMetrics:
     valuation_status: str = "fail"  # "pass" | "fail" | "insufficient"
     data_sufficient: bool = True
     data_warnings: list[str] = field(default_factory=list)
+    basis_notes: list[str] = field(default_factory=list)
+    raw_audit_notes: list[str] = field(default_factory=list)
     dividend_streak_years: int | None = None
     dps_cagr_5y: float | None = None
     data_period: str | None = None
@@ -408,7 +410,10 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
             if (per_is_anomalous and 1.5 <= fy_per <= 100.0) and (raw_per is None or eps_mismatch or raw_per < 1.5):
                 m.per = round(fy_per, 4)
                 old_txt = f"{raw_per:.2f}x" if raw_per is not None else "missing"
-                m.per_source = f"FY Basic EPS (PER {fy_per:.2f}x; Yahoo trailingPE {old_txt})"
+                m.per_source = "FY Basic EPS (sanity fallback)"
+                m.raw_audit_notes.append(
+                    f"PER switched from Yahoo trailingPE ({old_txt}) to FY Basic EPS ({fy_per:.2f}x)"
+                )
 
         # Balance sheet fallback (D/E & NTA)
         try:
@@ -448,8 +453,9 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
             and abs(ttm_pr - cash_pr) <= 0.15
         ):
             m.payout_ratio = round(ttm_pr, 4)
-            m.payout_source = (
-                f"Reconciled TTM DPS/EPS ({ttm_pr:.1%}; Yahoo {raw_payout:.1%} vs Cash {cash_pr:.1%})"
+            m.payout_source = "Reconciled TTM DPS/EPS"
+            m.raw_audit_notes.append(
+                f"Payout reconciled to {ttm_pr:.1%} (Yahoo payoutRatio {raw_payout:.1%} vs Cash Div/NI {cash_pr:.1%})"
             )
 
     except Exception as e:
@@ -561,6 +567,7 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
     m.data_sufficient = bool(has_val_data and has_core and has_strength)
 
     warnings: list[str] = []
+    basis_notes: list[str] = []
     if m.per is not None and (m.per < 2.0 or m.per > 100.0):
         warnings.append(f"Extreme PER ({m.per:.2f}x) — verify earnings base")
     if (
@@ -570,13 +577,19 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
         and m.per > 0
     ):
         implied_payout = m.dividend_yield * m.per
-        if abs(m.payout_ratio - implied_payout) > 0.10:
+        gap = abs(m.payout_ratio - implied_payout)
+        if gap > 0.10:
             warnings.append(
                 f"Payout {m.payout_ratio:.1%} vs Yield×PER {implied_payout:.1%} (>10pp gap)"
+            )
+        elif gap > 0.05:
+            basis_notes.append(
+                f"Basis differs ({gap:.1%} gap): Stated TTM Payout {m.payout_ratio:.1%} vs Trailing Yield×PER {implied_payout:.1%}"
             )
     if m.dividend_yield is not None and m.dividend_yield > 0.07:
         warnings.append(f"High trailing yield ({m.dividend_yield:.1%}) — verify sustainability")
     m.data_warnings = warnings
+    m.basis_notes = basis_notes
 
     return m
 

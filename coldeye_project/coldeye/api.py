@@ -72,7 +72,7 @@ COLD_EYE_QUOTES: list[dict[str, str]] = [
     },
 ]
 
-_LIST_FIELDS = {"data_warnings", "price_history"}
+_LIST_FIELDS = {"data_warnings", "basis_notes", "raw_audit_notes", "price_history"}
 _BOOL_FIELDS = {
     "valuation_pass",
     "data_sufficient",

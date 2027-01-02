@@ -62,5 +62,13 @@ describe('BuyCostCalculatorComponent', () => {
     expect(comp.calcYieldPct()).toBe(5.93);
     expect(comp.accountType()).toBe('collateralised');
     expect(comp.breakdown().brokerage).toBe(10);
+
+    const yieldInput = (fixture.nativeElement as HTMLElement).querySelector(
+      '#calc-yield-input',
+    ) as HTMLInputElement | null;
+    expect(yieldInput).toBeTruthy();
+    expect(yieldInput!.step).toBe('0.01');
+    yieldInput!.value = '5.18';
+    expect(yieldInput!.validity.valid).toBe(true);
   });
 });

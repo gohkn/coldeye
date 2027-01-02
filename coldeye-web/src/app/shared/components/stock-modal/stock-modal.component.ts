@@ -76,9 +76,22 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
             <div class="sector-caveat">
               <strong>REIT Lens:</strong> ROE is distorted by property revaluations &amp; trust structure. Cross-check DPU stability, P/NAV discount, gearing limit, and WALE / occupancy.
             </div>
+          } @else if (stock.sector === 'Financial Services') {
+            <div class="sector-caveat">
+              <strong>Bank Lens:</strong> FCF &gt; 0 is exempt (deposit/loan timing); D/E excludes customer deposits. Cross-check CET1 ratio, NPL/gross impaired loans, &amp; loan-to-deposit ratio.
+              @if (justifiedPB(stock); as jpb) {
+                <span> · Justified P/B (at 8.5% CoE, 3% g): <strong class="tabular">{{ jpb.toFixed(2) }}x</strong> vs P/NTA {{ stock.price_to_nta !== null && stock.price_to_nta !== undefined ? stock.price_to_nta.toFixed(2) + 'x' : '—' }}</span>
+              }
+            </div>
           } @else if (stock.sector === 'Energy' || stock.sector === 'Basic Materials' || stock.sector === 'Industrials') {
             <div class="sector-caveat">
               <strong>Cyclical Lens:</strong> Compare trailing PER against multi-year cycle-average EPS before treating low PER as cheap.
+            </div>
+          }
+
+          @if (stock.basis_notes?.length) {
+            <div class="sector-caveat" role="status">
+              <strong>Basis Note (5–10pp):</strong> {{ stock.basis_notes!.join(' · ') }}
             </div>
           }
 
@@ -122,6 +135,9 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                   52W: RM {{ ps.low.toFixed(2) }} – RM {{ ps.high.toFixed(2) }} ·
                   Pos {{ ps.rangePosPct.toFixed(0) }}% ·
                   {{ ps.drawdownPct <= 0 ? ps.drawdownPct.toFixed(1) + '% vs High' : 'At 52W High' }}
+                  @if (ps.return1yPct !== null) {
+                    · 1Y {{ ps.return1yPct >= 0 ? '+' : '' }}{{ ps.return1yPct.toFixed(1) }}%
+                  }
                 </span>
               </div>
               <div class="price-chart-wrap">
@@ -220,19 +236,22 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
               <div class="val-box">
                 <span class="val-label">PER (本益比 ≤ 15)</span>
                 <strong class="tabular">{{ stock.per !== null ? stock.per.toFixed(2) + 'x' : '—' }}</strong>
-                @if (stock.per_source) {
-                  <span class="val-source">{{ stock.per_source }}</span>
+                @if (cleanPerSource(stock); as psrc) {
+                  <span class="val-source">{{ psrc }}</span>
                 }
               </div>
               <div class="val-box">
                 <span class="val-label">Dividend Yield (周息率 4–15%)</span>
                 <strong class="tabular">{{ formatPct(stock.dividend_yield) }}</strong>
+                <span class="val-source">Trailing TTM dividend yield</span>
               </div>
               <div class="val-box">
                 <span class="val-label">Payout Ratio (40–80%)</span>
                 <strong class="tabular">{{ formatPct(stock.payout_ratio) }}</strong>
-                @if (stock.payout_source) {
-                  <span class="val-source">{{ stock.payout_source }}</span>
+                @if (impliedPayoutPct(stock); as imp) {
+                  <span class="val-source tabular">Yield×PER implied: {{ imp.toFixed(1) }}%</span>
+                } @else if (cleanPayoutSource(stock); as prsrc) {
+                  <span class="val-source">{{ prsrc }}</span>
                 }
               </div>
               <div class="val-box">
@@ -240,18 +259,41 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                 <strong class="tabular">
                   {{ stock.price_to_nta !== null && stock.price_to_nta !== undefined ? stock.price_to_nta.toFixed(2) + 'x' : '—' }}
                 </strong>
+                @if (stock.nta_per_share) {
+                  <span class="val-source tabular">NTA/sh: RM {{ stock.nta_per_share.toFixed(2) }}</span>
+                }
               </div>
               <div class="val-box">
                 <span class="val-label">Dividend Streak (Uninterrupted)</span>
                 <strong class="tabular">
                   {{ stock.dividend_streak_years !== null && stock.dividend_streak_years !== undefined ? stock.dividend_streak_years + ' yrs' : '—' }}
                 </strong>
+                @if (stock.dividend_streak_years !== null && stock.dividend_streak_years !== undefined && stock.dividend_streak_years >= 5) {
+                  <span class="val-source">Passes ≥5y continuity check</span>
+                }
               </div>
               <div class="val-box">
                 <span class="val-label">5Y DPS CAGR</span>
                 <strong class="tabular">{{ formatPct(stock.dps_cagr_5y) }}</strong>
               </div>
             </div>
+
+            <details class="source-details">
+              <summary>Source &amp; Reconciliation Audit 数据来源与校验明细</summary>
+              <ul>
+                <li>PER Basis: {{ stock.per_source || 'Yahoo trailingPE (TTM)' }}</li>
+                <li>Payout Basis: {{ stock.payout_source || 'Yahoo payoutRatio (TTM)' }}</li>
+                @if (impliedPayoutPct(stock); as imp) {
+                  <li>Cross-Check: Trailing Yield × PER = {{ imp.toFixed(1) }}% vs Stated TTM Payout {{ formatPct(stock.payout_ratio) }} (minor diffs come from fiscal-year vs trailing-12m EPS timing).</li>
+                }
+                @if (stock.data_period) {
+                  <li>Statement Window: {{ stock.data_period }}</li>
+                }
+                @for (raw of stock.raw_audit_notes ?? []; track raw) {
+                  <li>Rejected / Raw Fallback Log: {{ raw }}</li>
+                }
+              </ul>
+            </details>
           </section>
 
           @if (fairValue(stock); as fv) {
@@ -645,11 +687,43 @@ export class StockModalComponent implements OnChanges {
     }
   }
 
+  cleanPerSource(s: StockMetrics): string | null {
+    const src = s.per_source;
+    if (!src) return null;
+    if (src.includes('Yahoo trailingPE') && src.includes(';')) {
+      return 'FY Basic EPS (sanity fallback)';
+    }
+    return src;
+  }
+
+  cleanPayoutSource(s: StockMetrics): string | null {
+    const src = s.payout_source;
+    if (!src) return null;
+    if (src.includes('vs Cash') && src.includes(';')) {
+      return 'Reconciled TTM DPS/EPS';
+    }
+    return src;
+  }
+
+  impliedPayoutPct(s: StockMetrics): number | null {
+    if (s.dividend_yield === null || s.per === null || s.per <= 0) return null;
+    return s.dividend_yield * s.per * 100;
+  }
+
+  justifiedPB(s: StockMetrics): number | null {
+    if (s.roe === null || s.roe <= 0) return null;
+    // Standard Gordon growth justified P/B assuming CoE = 8.5%, conservative long-run growth g = 3.0%
+    const g = 0.03;
+    const r = 0.085;
+    return Math.max(0, (s.roe - g) / (r - g));
+  }
+
   priceStats(): {
     high: number;
     low: number;
     drawdownPct: number;
     rangePosPct: number;
+    return1yPct: number | null;
     linePoints: string;
     areaPoints: string;
     dots: { date: string; close: number; x: number; y: number }[];
@@ -663,6 +737,8 @@ export class StockModalComponent implements OnChanges {
     const current = this.stock?.price ?? closes[closes.length - 1];
     const drawdownPct = high > 0 ? ((current - high) / high) * 100 : 0;
     const rangePosPct = Math.max(0, Math.min(100, ((current - low) / span) * 100));
+    const firstClose = closes[0];
+    const return1yPct = firstClose > 0 ? ((current - firstClose) / firstClose) * 100 : null;
 
     const w = 520;
     const h = 105;
@@ -677,7 +753,7 @@ export class StockModalComponent implements OnChanges {
 
     const linePoints = dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(' ');
     const areaPoints = `${padX},${padY + h} ${linePoints} ${padX + w},${padY + h}`;
-    return { high, low, drawdownPct, rangePosPct, linePoints, areaPoints, dots };
+    return { high, low, drawdownPct, rangePosPct, return1yPct, linePoints, areaPoints, dots };
   }
 
   close(): void {

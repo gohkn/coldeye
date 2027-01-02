@@ -173,26 +173,26 @@ import { ScreenerService } from '../../core/services/screener.service';
         <div class="quotes-grid">
           <div class="quote-card">
             <span class="tech-tag">Source &amp; Window</span>
-            <p class="quote-zh">Yahoo Finance (yfinance) · 52 Validated Large/Mid Caps</p>
-            <footer class="quote-en">Public Yahoo Finance income statements cover ~4 fiscal years (Star 3 Stability), while cash dividend history spans up to 25+ years (tracked via Dividend Streak &amp; 5Y DPS CAGR).</footer>
+            <p class="quote-zh">Yahoo Finance (yfinance) · Deliberate 52-Stock Validated Core</p>
+            <footer class="quote-en">We keep a curated 52-stock Bursa large/mid-cap core instead of an unfiltered ~986-stock scan whose raw Yahoo rows carry unit/split noise, prioritizing higher per-stock precision and human-reviewable audits. Income statements cover ~4 fiscal years (Star 3 Stability), while cash dividend history spans up to 25+ years (Dividend Streak &amp; 5Y DPS CAGR).</footer>
           </div>
 
           <div class="quote-card">
             <span class="tech-tag">PER &amp; Payout Sanity</span>
             <p class="quote-zh">Cross-Checked Against FY Basic EPS &amp; Cash Dividends</p>
-            <footer class="quote-en">Anomalous trailingPE (&lt; 1.5x or &gt; 100x) falls back to Price ÷ FY Basic EPS. Payout diverging &gt;20pp from both TTM DPS/EPS and Cash Dividends/Net Income is reconciled; remaining &gt;10pp Yield×PER gaps trigger a ⚠ flag.</footer>
+            <footer class="quote-en">Anomalous trailingPE (&lt; 1.5x or &gt; 100x) falls back to Price ÷ FY Basic EPS, with rejected raw figures tucked inside collapsible audit details. Payout differing 5–10pp between TTM Payout Ratio and Trailing Yield × PER surfaces a soft ≈ basis note; &gt;10pp divergence triggers a ⚠ integrity flag.</footer>
           </div>
 
           <div class="quote-card">
             <span class="tech-tag">Banks &amp; REITs</span>
-            <p class="quote-zh">Ex-Deposit D/E &amp; Sector-Specific Context</p>
-            <footer class="quote-en">Banks &amp; REITs are exempt from FCF &gt; 0 because deposit and loan flows dominate operating cash flow; D/E counts debt borrowings only. REITs should additionally be checked on DPU, P/NAV, gearing, and WALE.</footer>
+            <p class="quote-zh">Ex-Deposit D/E, Bank Justified P/B &amp; REIT Context</p>
+            <footer class="quote-en">Banks &amp; REITs are exempt from FCF &gt; 0 because deposit and loan flows dominate operating cash flow; D/E counts debt borrowings only. Banks include a Justified P/B anchor via (ROE − 3%) ÷ (8.5% − 3%), while REITs should additionally be checked on DPU, P/NAV, gearing, and WALE.</footer>
           </div>
 
           <div class="quote-card">
-            <span class="tech-tag">Margin of Safety</span>
-            <p class="quote-zh">10x Fair Value · 15x Ceiling · Stressed PER (-20% EPS)</p>
-            <footer class="quote-en">Fair @ 10x = Implied EPS × 10; Ceiling @ 15x = Implied EPS × 15; Stressed PER = PER ÷ 0.8 (verifies &le; 15x under a 20% earnings dip); Graham Number = √(22.5 × EPS × NTA).</footer>
+            <span class="tech-tag">Margin of Safety &amp; Boundaries</span>
+            <p class="quote-zh">10x Fair · 15x Ceiling · Symmetric (~) Thresholds</p>
+            <footer class="quote-en">Fair @ 10x = EPS × 10; Ceiling @ 15x = EPS × 15; Stressed PER = PER ÷ 0.8 (checks &le; 15x under -20% EPS); Graham = &radic;(22.5 × EPS × NTA). Metrics within ±0.50pp ROE/Yield, ±4pp Payout, ±1x PER, ±0.25x P/NTA, or ±0.10 D/E show a symmetric ~ marginal flag on both pass and fail sides.</footer>
           </div>
         </div>
       </section>

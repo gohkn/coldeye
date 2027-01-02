@@ -1,9 +1,14 @@
 {
-  "generated_at": "2027-01-02T04:56:08.602660+00:00",
-  "snapshot_version": "20270102-0456",
+  "generated_at": "2027-01-02T08:20:00+00:00",
+  "snapshot_version": "20270102-0820",
   "source_name": "Yahoo Finance (yfinance)",
   "universe_size": 52,
   "changelog": [
+    {
+      "version": "20270102-0820",
+      "date": "2027-01-02 08:20 UTC",
+      "summary": "Documented deliberate 52-stock validated core (replacing unfiltered 986-stock experiment), separated rejected raw sources into audit details, added 5\u201310pp payout basis notes & winner track record."
+    },
     {
       "version": "20270102-0456",
       "date": "2027-01-02 04:56 UTC",
@@ -43,6 +48,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.0076,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -291,6 +298,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0188,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -539,6 +548,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.2444,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -787,6 +798,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.089,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -1035,11 +1048,15 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [
+        "Payout audit: Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)"
+      ],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1708,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
-      "payout_source": "Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)",
+      "payout_source": "Reconciled TTM DPS/EPS",
       "notes": "Financial Services: FCF N/A (exempt); D/E ex-deposits",
       "star1_management": true,
       "star2_growth": true,
@@ -1283,6 +1300,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1458,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -1531,6 +1550,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 1,
       "dps_cagr_5y": 0.208,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -1779,10 +1800,16 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (9.7% gap): Stated TTM Payout 38.6% vs Trailing Yield\u00d7PER 48.2%"
+      ],
+      "raw_audit_notes": [
+        "PER audit: FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)"
+      ],
       "dividend_streak_years": 6,
       "dps_cagr_5y": 0.0951,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
-      "per_source": "FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)",
+      "per_source": "FY Basic EPS (sanity fallback)",
       "payout_source": "Yahoo payoutRatio (TTM)",
       "notes": "Financial Services: FCF N/A (exempt); D/E ex-deposits",
       "star1_management": true,
@@ -2027,6 +2054,10 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (8.3% gap): Stated TTM Payout 65.9% vs Trailing Yield\u00d7PER 57.7%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 20,
       "dps_cagr_5y": 0.0303,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -2275,6 +2306,10 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (8.0% gap): Stated TTM Payout 54.9% vs Trailing Yield\u00d7PER 46.9%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 5,
       "dps_cagr_5y": null,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
@@ -2523,6 +2558,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (7.2% gap): Stated TTM Payout 89.7% vs Trailing Yield\u00d7PER 97.0%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 22,
       "dps_cagr_5y": -0.1206,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -2773,6 +2812,8 @@
       "data_warnings": [
         "Payout 128.4% vs Yield\u00d7PER 104.0% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 4,
       "dps_cagr_5y": -0.1609,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -3021,6 +3062,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 21,
       "dps_cagr_5y": -0.079,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -3271,6 +3314,8 @@
       "data_warnings": [
         "Payout 84.6% vs Yield\u00d7PER 51.1% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 15,
       "dps_cagr_5y": 0.0789,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -3519,6 +3564,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.0133,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -3767,6 +3814,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 6,
       "dps_cagr_5y": 0.1914,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -4015,6 +4064,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 6,
       "dps_cagr_5y": 0.122,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -4263,6 +4314,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 12,
       "dps_cagr_5y": 0.1101,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -4511,6 +4564,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 18,
       "dps_cagr_5y": 0.0115,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -4761,6 +4816,8 @@
       "data_warnings": [
         "Payout 76.5% vs Yield\u00d7PER 102.8% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.237,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -5009,6 +5066,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 21,
       "dps_cagr_5y": -0.0112,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -5257,6 +5316,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.0137,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -5505,6 +5566,8 @@
       "valuation_status": "insufficient",
       "data_sufficient": false,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.0218,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -5755,6 +5818,8 @@
       "data_warnings": [
         "Payout 79.0% vs Yield\u00d7PER 110.0% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0151,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -6005,6 +6070,8 @@
       "data_warnings": [
         "Payout 26.8% vs Yield\u00d7PER 39.1% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0696,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -6253,6 +6320,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0161,
       "data_period": "FY 2026-09-30 \u00b7 MRQ 2026-09-30",
@@ -6503,6 +6572,8 @@
       "data_warnings": [
         "High trailing yield (8.2%) \u2014 verify sustainability"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.2169,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
@@ -6754,6 +6825,8 @@
         "Payout 158.7% vs Yield\u00d7PER 125.6% (>10pp gap)",
         "High trailing yield (11.0%) \u2014 verify sustainability"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1816,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -7002,6 +7075,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1647,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
@@ -7252,6 +7327,8 @@
       "data_warnings": [
         "Payout 122.7% vs Yield\u00d7PER 88.6% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 7,
       "dps_cagr_5y": 0.404,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -7500,6 +7577,8 @@
       "valuation_status": "fail",
       "data_sufficient": false,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 1,
       "dps_cagr_5y": -0.5344,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
@@ -7748,6 +7827,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 21,
       "dps_cagr_5y": 0.5326,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -7996,6 +8077,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 13,
       "dps_cagr_5y": 0.2242,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -8244,6 +8327,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1475,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -8494,6 +8579,8 @@
       "data_warnings": [
         "Payout 44.5% vs Yield\u00d7PER 56.1% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 9,
       "dps_cagr_5y": 0.0686,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -8742,6 +8829,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (5.7% gap): Stated TTM Payout 46.3% vs Trailing Yield\u00d7PER 51.9%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0355,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -8990,6 +9081,8 @@
       "valuation_status": "insufficient",
       "data_sufficient": false,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0176,
       "data_period": "FY 2026-09-30 \u00b7 MRQ 2026-09-30",
@@ -9238,6 +9331,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (5.6% gap): Stated TTM Payout 80.5% vs Trailing Yield\u00d7PER 86.2%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1332,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -9489,6 +9586,8 @@
         "Extreme PER (123.33x) \u2014 verify earnings base",
         "Payout 454.5% vs Yield\u00d7PER 399.6% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 16,
       "dps_cagr_5y": -0.2421,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -9739,6 +9838,8 @@
       "data_warnings": [
         "Payout 31.9% vs Yield\u00d7PER 42.8% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.0868,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -9987,6 +10088,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (9.6% gap): Stated TTM Payout 59.7% vs Trailing Yield\u00d7PER 50.1%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 13,
       "dps_cagr_5y": 0.0286,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -10235,6 +10340,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [
+        "Basis differs (8.1% gap): Stated TTM Payout 70.8% vs Trailing Yield\u00d7PER 78.9%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 13,
       "dps_cagr_5y": 0.1244,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -10483,6 +10592,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.23,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -10733,6 +10844,8 @@
       "data_warnings": [
         "High trailing yield (9.0%) \u2014 verify sustainability"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 27,
       "dps_cagr_5y": -0.1059,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -10981,6 +11094,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 5,
       "dps_cagr_5y": null,
       "data_period": "FY 2026-07-31 \u00b7 MRQ 2026-10-31",
@@ -11231,6 +11346,8 @@
       "data_warnings": [
         "Payout 100.0% vs Yield\u00d7PER 220.1% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 16,
       "dps_cagr_5y": 0.0313,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -11481,6 +11598,8 @@
       "data_warnings": [
         "Payout 131.7% vs Yield\u00d7PER 150.0% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 16,
       "dps_cagr_5y": -0.1622,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
@@ -11731,6 +11850,8 @@
       "data_warnings": [
         "Payout 115.9% vs Yield\u00d7PER 66.4% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 23,
       "dps_cagr_5y": 0.1125,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -11979,6 +12100,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 19,
       "dps_cagr_5y": -0.0271,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -12227,6 +12350,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 15,
       "dps_cagr_5y": 0.1858,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -12477,6 +12602,8 @@
       "data_warnings": [
         "Payout 102.5% vs Yield\u00d7PER 74.0% (>10pp gap)"
       ],
+      "basis_notes": [],
+      "raw_audit_notes": [],
       "dividend_streak_years": 17,
       "dps_cagr_5y": 0.3584,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -12727,6 +12854,10 @@
       "data_warnings": [
         "High trailing yield (8.1%) \u2014 verify sustainability"
       ],
+      "basis_notes": [
+        "Basis differs (9.4% gap): Stated TTM Payout 85.4% vs Trailing Yield\u00d7PER 76.0%"
+      ],
+      "raw_audit_notes": [],
       "dividend_streak_years": 16,
       "dps_cagr_5y": 0.0986,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
@@ -12952,6 +13083,89 @@
           "close": 0.565
         }
       ]
+    }
+  ],
+  "universe_policy": "Validated 52-stock Bursa Malaysia large & mid-cap core (excludes unverified small/micro caps and unfiltered 986-stock split/unit noise).",
+  "track_record": [
+    {
+      "ticker": "1066.KL",
+      "name": "RHB Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 7.49,
+      "current_price": 7.49,
+      "dividend_yield": 0.0668,
+      "per": 9.727273
+    },
+    {
+      "ticker": "1155.KL",
+      "name": "Malayan Banking Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 10.46,
+      "current_price": 10.46,
+      "dividend_yield": 0.0593,
+      "per": 11.886364
+    },
+    {
+      "ticker": "1023.KL",
+      "name": "CIMB Group Holdings Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 7.8,
+      "current_price": 7.8,
+      "dividend_yield": 0.0513,
+      "per": 10.985916
+    },
+    {
+      "ticker": "5819.KL",
+      "name": "Hong Leong Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 21.46,
+      "current_price": 21.46,
+      "dividend_yield": 0.0513,
+      "per": 9.623318
+    },
+    {
+      "ticker": "1295.KL",
+      "name": "Public Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 4.67,
+      "current_price": 4.67,
+      "dividend_yield": 0.045,
+      "per": 12.621622
+    },
+    {
+      "ticker": "4197.KL",
+      "name": "Sime Darby Berhad",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 2.26,
+      "current_price": 2.26,
+      "dividend_yield": 0.061900000000000004,
+      "per": 8.37037
+    },
+    {
+      "ticker": "5106.KL",
+      "name": "Axis Real Estate Investment Trust",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 1.79,
+      "current_price": 1.79,
+      "dividend_yield": 0.0525,
+      "per": 12.785714
+    },
+    {
+      "ticker": "1015.KL",
+      "name": "AMMB Holdings Berhad",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 6.6,
+      "current_price": 6.6,
+      "dividend_yield": 0.0455,
+      "per": 10.3125
     }
   ]
 }

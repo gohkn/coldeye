@@ -460,15 +460,132 @@ export class ScreenerComponent implements OnInit {
   }
 
   isMarginalRoe(s: StockMetrics): boolean {
-    const minRoe = this.minRoePct() / 100;
-    const r = s.roe !== null ? Math.round(s.roe * 10000) : null;
-    const t = Math.round(minRoe * 10000);
-    return r !== null && r >= t && r <= t + 50;
+    return this.marginalNoteForRoe(s) !== null;
   }
 
   isMarginalPayout(s: StockMetrics): boolean {
-    const p = s.payout_ratio !== null ? Math.round(s.payout_ratio * 10000) : null;
-    return p !== null && p >= 7600 && p <= 8000;
+    return this.marginalNoteForPayout(s) !== null;
+  }
+
+  marginalNoteForRoe(s: StockMetrics): string | null {
+    if (s.roe === null) return null;
+    const pct = Number((s.roe * 100).toFixed(2));
+    const thr = this.minRoePct();
+    const diff = Number((pct - thr).toFixed(2));
+    if (Math.abs(diff) > 0.5) return null;
+    return diff >= 0
+      ? `Marginal pass (+${diff.toFixed(2)}pp vs ${thr}% bar)`
+      : `Marginal near-fail (${diff.toFixed(2)}pp vs ${thr}% bar)`;
+  }
+
+  marginalNoteForYield(s: StockMetrics): string | null {
+    if (s.dividend_yield === null) return null;
+    const pct = Number((s.dividend_yield * 100).toFixed(2));
+    const thr = this.minYieldPct();
+    const diff = Number((pct - thr).toFixed(2));
+    if (Math.abs(diff) > 0.5) return null;
+    return diff >= 0
+      ? `Marginal pass (+${diff.toFixed(2)}pp vs ${thr}% bar)`
+      : `Marginal near-fail (${diff.toFixed(2)}pp vs ${thr}% bar)`;
+  }
+
+  marginalNoteForPayout(s: StockMetrics): string | null {
+    if (s.payout_ratio === null) return null;
+    const pct = Number((s.payout_ratio * 100).toFixed(2));
+    const diffLow = Number((pct - 40).toFixed(2));
+    if (Math.abs(diffLow) <= 4.0) {
+      return diffLow >= 0
+        ? `Marginal pass (+${diffLow.toFixed(2)}pp above 40% floor)`
+        : `Marginal near-fail (${diffLow.toFixed(2)}pp below 40% floor)`;
+    }
+    const diffHigh = Number((80 - pct).toFixed(2));
+    if (Math.abs(diffHigh) <= 4.0) {
+      return diffHigh >= 0
+        ? `Marginal pass (${diffHigh.toFixed(2)}pp below 80% cap)`
+        : `Marginal near-fail (+${Math.abs(diffHigh).toFixed(2)}pp above 80% cap)`;
+    }
+    return null;
+  }
+
+  marginalNoteForPer(s: StockMetrics): string | null {
+    if (s.per === null || s.per <= 0) return null;
+    const val = Number(s.per.toFixed(2));
+    const cap = this.maxPer();
+    const diff = Number((cap - val).toFixed(2));
+    if (Math.abs(diff) > 1.0) return null;
+    return diff >= 0
+      ? `Marginal pass (${diff.toFixed(2)}x below ${cap}x cap)`
+      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)}x above ${cap}x cap)`;
+  }
+
+  marginalNoteForPNta(s: StockMetrics): string | null {
+    if (s.price_to_nta === null || s.price_to_nta === undefined) return null;
+    const val = Number(s.price_to_nta.toFixed(2));
+    const cap = this.maxPNta();
+    const diff = Number((cap - val).toFixed(2));
+    if (Math.abs(diff) > 0.25) return null;
+    return diff >= 0
+      ? `Marginal pass (${diff.toFixed(2)}x below ${cap}x cap)`
+      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)}x above ${cap}x cap)`;
+  }
+
+  marginalNoteForDe(s: StockMetrics): string | null {
+    if (s.debt_to_equity === null) return null;
+    const val = Number(s.debt_to_equity.toFixed(2));
+    const cap = this.maxDe();
+    const diff = Number((cap - val).toFixed(2));
+    if (Math.abs(diff) > 0.1) return null;
+    return diff >= 0
+      ? `Marginal pass (${diff.toFixed(2)} below ${cap} cap)`
+      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)} above ${cap} cap)`;
+  }
+
+  readonly pillarPassSummary = computed(() => {
+    const all = this.stocks();
+    const total = all.length;
+    if (total === 0) return [];
+    const items = [
+      { label: '⭐1 Mgmt', count: all.filter((s) => s.star1_management).length },
+      { label: '⭐2 Growth', count: all.filter((s) => s.star2_growth).length },
+      { label: '⭐3 Stab (4y)', count: all.filter((s) => s.star3_stability).length },
+      { label: '⭐4 Fin', count: all.filter((s) => s.star4_financial_strength).length },
+      { label: '⭐5 Scale', count: all.filter((s) => s.star5_scale).length },
+    ];
+    return items.map((x) => ({
+      ...x,
+      total,
+      pct: Math.round((x.count / total) * 100),
+    }));
+  });
+
+  tradingDaysAge(iso: string | null, now = new Date()): number | null {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    const startUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const endUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    if (endUtc <= startUtc) return 0;
+    let count = 0;
+    for (let t = startUtc + 86_400_000; t <= endUtc; t += 86_400_000) {
+      const day = new Date(t).getUTCDay();
+      if (day !== 0 && day !== 6) count += 1;
+    }
+    return count;
+  }
+
+  snapshotAgeDays(): number | null {
+    if (this.screener.dataSource() === 'live') return 0;
+    return this.tradingDaysAge(this.screener.snapshotUpdated());
+  }
+
+  isSnapshotStale(): boolean {
+    const age = this.snapshotAgeDays();
+    return age !== null && age > 3;
+  }
+
+  trackRecordReturnPct(baseline: number | null, current: number | null): number | null {
+    if (baseline === null || current === null || baseline <= 0) return null;
+    return ((current - baseline) / baseline) * 100;
   }
 
   valuationFailReasons(s: StockMetrics): string[] {

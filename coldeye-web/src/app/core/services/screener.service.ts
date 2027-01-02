@@ -9,6 +9,7 @@ import {
   ScreenerConfig,
   SnapshotChangelogEntry,
   StockMetrics,
+  TrackRecordEntry,
 } from '../models/screener.models';
 
 export const DEFAULT_CONFIG: ScreenerConfig = {
@@ -364,27 +365,50 @@ export class ScreenerService {
   readonly snapshotVersion = signal<string | null>(null);
   readonly snapshotSourceName = signal<string>('Yahoo Finance (yfinance)');
   readonly snapshotChangelog = signal<SnapshotChangelogEntry[]>([]);
+  readonly universePolicy = signal<string | null>(null);
+  readonly trackRecord = signal<TrackRecordEntry[]>([]);
   readonly knownStocks = signal<StockMetrics[]>(SNAPSHOT_STOCKS);
   private cachedSnapshotStocks: StockMetrics[] = [];
 
-  private normalizeRow(row: StockMetrics): StockMetrics {
-    let warnings: string[] | undefined = row.data_warnings;
-    if (typeof (warnings as unknown) === 'string') {
-      const raw = (warnings as unknown as string).trim();
-      if (!raw || raw === '[]') {
-        warnings = [];
-      } else {
-        try {
-          const parsed = JSON.parse(raw.replace(/'/g, '"'));
-          warnings = Array.isArray(parsed) ? parsed.map(String) : [raw];
-        } catch {
-          warnings = [raw];
-        }
+  private parseStringList(raw: unknown): string[] {
+    if (Array.isArray(raw)) return raw.map(String);
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed === '[]') return [];
+      try {
+        const parsed = JSON.parse(trimmed.replace(/'/g, '"'));
+        return Array.isArray(parsed) ? parsed.map(String) : [trimmed];
+      } catch {
+        return [trimmed];
       }
     }
+    return [];
+  }
+
+  private normalizeRow(row: StockMetrics): StockMetrics {
+    const warnings = this.parseStringList(row.data_warnings);
+    const basisNotes = this.parseStringList(row.basis_notes);
+    const rawAuditNotes = this.parseStringList(row.raw_audit_notes);
+
+    let perSource = row.per_source ?? null;
+    if (perSource && perSource.includes('Yahoo trailingPE') && perSource.includes(';')) {
+      rawAuditNotes.push(perSource);
+      perSource = 'FY Basic EPS (sanity fallback)';
+    }
+
+    let payoutSource = row.payout_source ?? null;
+    if (payoutSource && payoutSource.includes('vs Cash') && payoutSource.includes(';')) {
+      rawAuditNotes.push(payoutSource);
+      payoutSource = 'Reconciled TTM DPS/EPS';
+    }
+
     return {
       ...row,
-      data_warnings: Array.isArray(warnings) ? warnings : [],
+      per_source: perSource,
+      payout_source: payoutSource,
+      data_warnings: warnings,
+      basis_notes: basisNotes,
+      raw_audit_notes: Array.from(new Set(rawAuditNotes)),
     };
   }
 
@@ -416,6 +440,8 @@ export class ScreenerService {
             generated_at?: string;
             snapshot_version?: string;
             source_name?: string;
+            universe_policy?: string;
+            track_record?: TrackRecordEntry[];
             changelog?: SnapshotChangelogEntry[];
             stocks?: StockMetrics[];
           }
@@ -445,6 +471,8 @@ export class ScreenerService {
           generated_at?: string;
           snapshot_version?: string;
           source_name?: string;
+          universe_policy?: string;
+          track_record?: TrackRecordEntry[];
           changelog?: SnapshotChangelogEntry[];
           stocks?: StockMetrics[];
         },
@@ -463,6 +491,12 @@ export class ScreenerService {
     }
     if (payload.source_name) {
       this.snapshotSourceName.set(payload.source_name);
+    }
+    if (payload.universe_policy) {
+      this.universePolicy.set(payload.universe_policy);
+    }
+    if (Array.isArray(payload.track_record)) {
+      this.trackRecord.set(payload.track_record);
     }
     if (Array.isArray(payload.changelog)) {
       this.snapshotChangelog.set(payload.changelog);
@@ -503,6 +537,8 @@ export class ScreenerService {
                 generated_at?: string;
                 snapshot_version?: string;
                 source_name?: string;
+                universe_policy?: string;
+                track_record?: TrackRecordEntry[];
                 changelog?: SnapshotChangelogEntry[];
                 stocks?: StockMetrics[];
               }
@@ -540,6 +576,8 @@ export class ScreenerService {
                 generated_at?: string;
                 snapshot_version?: string;
                 source_name?: string;
+                universe_policy?: string;
+                track_record?: TrackRecordEntry[];
                 changelog?: SnapshotChangelogEntry[];
                 stocks?: StockMetrics[];
               }
@@ -669,6 +707,7 @@ export class ScreenerService {
       const notes = s.notes ? s.notes : exemptNote;
 
       const dataWarnings: string[] = [];
+      const basisNotes: string[] = [];
       if (s.per !== null && (s.per < 2.0 || s.per > 100.0)) {
         dataWarnings.push(`Extreme PER (${s.per.toFixed(2)}x) — verify earnings base`);
       }
@@ -679,9 +718,14 @@ export class ScreenerService {
         s.per > 0
       ) {
         const impliedPayout = s.dividend_yield * s.per;
-        if (Math.abs(s.payout_ratio - impliedPayout) > 0.10) {
+        const gap = Math.abs(s.payout_ratio - impliedPayout);
+        if (gap > 0.10) {
           dataWarnings.push(
             `Payout ${(s.payout_ratio * 100).toFixed(1)}% vs Yield×PER ${(impliedPayout * 100).toFixed(1)}% (>10pp gap)`,
+          );
+        } else if (gap > 0.05) {
+          basisNotes.push(
+            `Basis differs (${(gap * 100).toFixed(1)}pp gap): Stated TTM Payout ${(s.payout_ratio * 100).toFixed(1)}% vs Trailing Yield×PER ${(impliedPayout * 100).toFixed(1)}%`,
           );
         }
       }
@@ -701,6 +745,7 @@ export class ScreenerService {
         valuation_status: valuationStatus,
         data_sufficient: hasValData && hasCore && hasStrength,
         data_warnings: dataWarnings,
+        basis_notes: basisNotes,
         notes,
       };
     });

@@ -88,4 +88,51 @@ describe('ScreenerComponent', () => {
     component.applyPreset('watchlist');
     expect(component.filteredStocks().map((s) => s.ticker)).toEqual(['1295.KL']);
   });
+
+  it('computes symmetric marginal flags, pillar pass summary, trading-day staleness, and track-record return', () => {
+    const fixture = TestBed.createComponent(ScreenerComponent);
+    fixture.detectChanges();
+
+    const apiReq = httpMock.expectOne('/api/results?min_stars=4');
+    apiReq.flush({
+      source: 'csv',
+      full: SNAPSHOT_STOCKS,
+      winners: SNAPSHOT_STOCKS.filter((s) => s.stars >= 4 && s.valuation_pass),
+      total: SNAPSHOT_STOCKS.length,
+      winners_count: 8,
+    });
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    const base = SNAPSHOT_STOCKS[0];
+
+    expect(comp.marginalNoteForRoe({ ...base, roe: 0.1 })).toContain('Marginal pass (+0.00pp');
+    expect(comp.marginalNoteForRoe({ ...base, roe: 0.0989 })).toContain('Marginal near-fail (-0.11pp');
+    expect(comp.marginalNoteForRoe({ ...base, roe: 0.1189 })).toBeNull();
+
+    expect(comp.marginalNoteForYield({ ...base, dividend_yield: 0.0395 })).toContain('Marginal near-fail (-0.05pp');
+    expect(comp.marginalNoteForYield({ ...base, dividend_yield: 0.044 })).toContain('Marginal pass (+0.40pp');
+
+    expect(comp.marginalNoteForPayout({ ...base, payout_ratio: 0.3857 })).toContain('Marginal near-fail (-1.43pp');
+    expect(comp.marginalNoteForPayout({ ...base, payout_ratio: 0.785 })).toContain('Marginal pass (1.50pp below 80% cap)');
+
+    expect(comp.marginalNoteForPer({ ...base, per: 15.5 })).toContain('Marginal near-fail (+0.50x above 15x cap)');
+    expect(comp.marginalNoteForPNta({ ...base, price_to_nta: 2.6 })).toContain('Marginal near-fail (+0.10x above 2.5x cap)');
+    expect(comp.marginalNoteForDe({ ...base, debt_to_equity: 1.05 })).toContain('Marginal near-fail (+0.05 above 1 cap)');
+
+    const pillars = comp.pillarPassSummary();
+    expect(pillars.length).toBe(5);
+    expect(pillars[0].total).toBe(SNAPSHOT_STOCKS.length);
+
+    expect(comp.tradingDaysAge('2027-01-01T08:00:00Z', new Date('2027-01-04T08:00:00Z'))).toBe(1);
+    expect(comp.tradingDaysAge('2027-01-01T08:00:00Z', new Date('2027-01-06T08:00:00Z'))).toBe(3);
+    expect(comp.tradingDaysAge('2027-01-01T08:00:00Z', new Date('2027-01-07T08:00:00Z'))).toBe(4);
+
+    comp.screener.dataSource.set('snapshot');
+    comp.screener.snapshotUpdated.set('2020-01-01T00:00:00Z');
+    expect(comp.isSnapshotStale()).toBe(true);
+
+    expect(comp.trackRecordReturnPct(4.67, 5.137)).toBeCloseTo(10.0, 2);
+    expect(comp.trackRecordReturnPct(null, 5.0)).toBeNull();
+  });
 });

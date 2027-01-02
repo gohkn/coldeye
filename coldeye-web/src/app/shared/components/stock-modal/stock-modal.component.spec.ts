@@ -52,7 +52,26 @@ describe('StockModalComponent', () => {
     expect(stats!.low).toBe(4.0);
     expect(stats!.drawdownPct).toBeCloseTo(-10.0, 1);
     expect(stats!.rangePosPct).toBeCloseTo(50.0, 1);
+    expect(stats!.return1yPct).toBeCloseTo(12.5, 1);
     expect(stats!.dots.length).toBe(3);
+  });
+
+  it('computes bank justified P/B, implied payout %, and sanitizes legacy audit source labels', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    const bank = {
+      ...SNAPSHOT_STOCKS[0],
+      roe: 0.1189,
+      dividend_yield: 0.045,
+      per: 12.62,
+      per_source: 'FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)',
+      payout_source: 'Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)',
+    };
+
+    expect(comp.justifiedPB(bank)).toBeCloseTo((0.1189 - 0.03) / 0.055, 3);
+    expect(comp.impliedPayoutPct(bank)).toBeCloseTo(56.79, 2);
+    expect(comp.cleanPerSource(bank)).toBe('FY Basic EPS (sanity fallback)');
+    expect(comp.cleanPayoutSource(bank)).toBe('Reconciled TTM DPS/EPS');
   });
 
   it('adds stock to Portfolio Buy Plan and creates PendingBuyDraft on recordBuy', () => {

@@ -182,5 +182,56 @@ describe('ScreenerService', () => {
     });
     expect(parsedWarnings).toEqual([]);
   });
+
+  it('populates 5-10pp basis_notes without hard warning, cleans legacy audit strings, and stores universe_policy/track_record', () => {
+    const gap8 = {
+      ...SNAPSHOT_STOCKS[0],
+      dividend_yield: 0.0455,
+      per: 10.3125,
+      payout_ratio: 0.5488,
+    };
+    const res = service.evaluateList([gap8], 4);
+    expect(res.full[0].basis_notes?.length).toBe(1);
+    expect(res.full[0].basis_notes?.[0]).toContain('Basis differs');
+    expect(res.full[0].data_warnings ?? []).toEqual([]);
+
+    let loaded: typeof SNAPSHOT_STOCKS = [];
+    service.getResults(4).subscribe((r) => {
+      loaded = r.full;
+    });
+    httpMock.expectOne('/api/results?min_stars=4').error(new ProgressEvent('error'));
+    httpMock.expectOne('data/coldeye_snapshot.json').flush({
+      generated_at: '2027-01-02T08:20:00+00:00',
+      snapshot_version: '20270102-0820',
+      universe_policy: 'Validated 52-stock Bursa Malaysia core',
+      track_record: [
+        {
+          ticker: '1295.KL',
+          name: 'Public Bank Berhad',
+          stars: 5,
+          baseline_date: '2027-01-01',
+          baseline_price: 4.67,
+          current_price: 4.67,
+          dividend_yield: 0.045,
+          per: 12.62,
+        },
+      ],
+      stocks: [
+        {
+          ...SNAPSHOT_STOCKS[0],
+          per_source: 'FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)',
+          payout_source: 'Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)',
+        },
+      ],
+    });
+
+    expect(service.universePolicy()).toBe('Validated 52-stock Bursa Malaysia core');
+    expect(service.trackRecord().length).toBe(1);
+    const cleaned = loaded[0];
+    expect(cleaned.per_source).toBe('FY Basic EPS (sanity fallback)');
+    expect(cleaned.payout_source).toBe('Reconciled TTM DPS/EPS');
+    expect(cleaned.raw_audit_notes?.some((n) => n.includes('Yahoo trailingPE 0.36x'))).toBe(true);
+    expect(cleaned.raw_audit_notes?.some((n) => n.includes('Yahoo 79.9%'))).toBe(true);
+  });
 });
 

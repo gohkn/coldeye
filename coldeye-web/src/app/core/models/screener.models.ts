@@ -30,6 +30,8 @@ export interface StockMetrics {
   valuation_status?: 'pass' | 'fail' | 'insufficient';
   data_sufficient?: boolean;
   data_warnings?: string[];
+  basis_notes?: string[];
+  raw_audit_notes?: string[];
   dividend_streak_years?: number | null;
   dps_cagr_5y?: number | null;
   data_period?: string | null;
@@ -43,6 +45,17 @@ export interface SnapshotChangelogEntry {
   version: string;
   date: string;
   summary: string;
+}
+
+export interface TrackRecordEntry {
+  ticker: string;
+  name: string | null;
+  stars: number;
+  baseline_date: string;
+  baseline_price: number | null;
+  current_price: number | null;
+  dividend_yield: number | null;
+  per: number | null;
 }
 
 export interface ScreenerConfig {
@@ -73,6 +86,8 @@ export interface ScreenResponse {
   snapshot_version?: string;
   source_name?: string;
   universe_size?: number;
+  universe_policy?: string;
+  track_record?: TrackRecordEntry[];
   changelog?: SnapshotChangelogEntry[];
 }
 

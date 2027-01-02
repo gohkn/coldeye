@@ -339,6 +339,14 @@
     }
   </search>
 
+  @if (isSnapshotStale()) {
+    <div class="alert" role="status">
+      <strong>Snapshot Freshness Guard:</strong> Current snapshot is
+      <strong>{{ snapshotAgeDays() }} trading days old</strong> (&gt;3 trading days) — displayed prices are
+      <strong>reference-only</strong>. Run Live Screen or verify broker quotes before trading.
+    </div>
+  }
+
   @if (sectorConcentration(); as sc) {
     <div class="alert" role="status">
       <strong>Sector concentration:</strong> {{ sc.count }} of {{ sc.total }} shown stocks are in
@@ -362,18 +370,23 @@
             @if (screener.snapshotVersion(); as ver) {
               v{{ ver }}
             }
-            @ {{ formatSnapshotTime(updated) }} ·
+            @ {{ formatSnapshotTime(updated) }}
+            @if (snapshotAgeDays(); as age) {
+              ({{ age === 0 ? '<1 trading day · Ref only' : age + 'd trading age · Ref only' }})
+            }
+            ·
           }
           Click row for scorecard
         </span>
-        @if (screener.snapshotChangelog().length) {
+        @if (screener.snapshotChangelog().length || screener.trackRecord().length) {
           <button
             type="button"
             class="chip"
             [class.is-active]="showChangelog()"
+            [attr.aria-expanded]="showChangelog()"
             (click)="showChangelog.set(!showChangelog())"
           >
-            {{ showChangelog() ? 'Hide Changelog' : 'Changelog' }}
+            {{ showChangelog() ? 'Hide History & Track Record' : 'Changelog & Track Record' }}
           </button>
         }
         <button
@@ -387,13 +400,39 @@
       </div>
     </div>
 
-    @if (showChangelog() && screener.snapshotChangelog().length) {
-      <div class="legend-strip changelog-strip" aria-label="Snapshot version history">
+    @if (pillarPassSummary().length) {
+      <div class="pillar-strip" aria-label="Pillar pass rates across universe">
+        <span class="mono-label">Pillar Pass Rates:</span>
+        @for (p of pillarPassSummary(); track p.label) {
+          <span class="pillar-chip" [title]="p.count + ' of ' + p.total + ' stocks pass'">
+            {{ p.label }}: <strong>{{ p.pct }}%</strong> ({{ p.count }}/{{ p.total }})
+          </span>
+        }
+      </div>
+    }
+
+    @if (showChangelog() && (screener.snapshotChangelog().length || screener.trackRecord().length)) {
+      <div class="legend-strip changelog-strip" aria-label="Snapshot version history and track record">
         <div>
-          <strong>Validated Universe ({{ stocks().length }} stocks):</strong> Core Bursa Malaysia large &amp; mid caps with audited annual financial statements (excludes unverified micro-caps).
+          <strong>Universe Policy ({{ stocks().length }} stocks):</strong>
+          {{ screener.universePolicy() || 'Core Bursa Malaysia large & mid caps with audited annual statements (deliberate replacement for the temporary 986-ticker unfiltered test run whose unverified rows had unit/split noise).' }}
           @for (entry of screener.snapshotChangelog(); track entry.version) {
             <div class="changelog-row tabular">
               <strong>v{{ entry.version }}</strong> ({{ entry.date }}): {{ entry.summary }}
+            </div>
+          }
+          @if (screener.trackRecord().length) {
+            <div class="changelog-row">
+              <strong>Winner Track Record (Baseline 2027-01-01 → Current Ref):</strong>
+              @for (tr of screener.trackRecord(); track tr.ticker) {
+                <span class="pillar-chip tabular">
+                  {{ tr.ticker.replace('.KL', '') }}:
+                  RM {{ tr.baseline_price?.toFixed(2) ?? '—' }} → RM {{ tr.current_price?.toFixed(2) ?? '—' }}
+                  @if (trackRecordReturnPct(tr.baseline_price, tr.current_price); as ret) {
+                    ({{ ret >= 0 ? '+' : '' }}{{ ret.toFixed(1) }}%)
+                  }
+                </span>
+              }
             </div>
           }
         </div>
@@ -402,8 +441,9 @@
 
     <div class="legend-strip" aria-label="Symbol and threshold legend">
       <span><strong>●●●●●</strong> Pillars 1–5 (Mgmt · Growth · Stab · Fin · Scale)</span>
-      <span><strong>~</strong> Marginal pass (ROE ≤+0.5pp or Payout 76–80%)</span>
+      <span><strong>~</strong> Marginal boundary (±0.5pp ROE/Yield, ±4pp Payout, ±1x PER, ±0.25x P/NTA — pass &amp; near-fail)</span>
       <span><strong>⚠</strong> Data check (&gt;10pp Payout gap / &gt;7% yield / extreme PER)</span>
+      <span><strong>≈</strong> Payout basis note (5–10pp TTM Payout vs Trailing Yield×PER timing diff)</span>
       <span><strong>D/E</strong> Excludes bank deposits; Fin/REIT FCF exempt</span>
     </div>
 
@@ -558,12 +598,18 @@
               <td class="num tabular" data-label="Price">{{ row.price !== null ? 'RM ' + row.price.toFixed(2) : '—' }}</td>
               <td class="num tabular" data-label="PER" [title]="row.per_source || 'Yahoo trailingPE'">
                 {{ row.per !== null ? row.per.toFixed(1) + 'x' : '—' }}
+                @if (marginalNoteForPer(row); as mPer) {
+                  <span class="marginal-flag" [title]="mPer">~</span>
+                }
                 @if (row.per !== null && (row.per < 2 || row.per > 100)) {
                   <span title="Extreme PER — verify earnings base">⚠</span>
                 }
               </td>
               <td class="num tabular yield-cell" data-label="Yield">
                 {{ formatPct(row.dividend_yield) }}
+                @if (marginalNoteForYield(row); as mYield) {
+                  <span class="marginal-flag" [title]="mYield">~</span>
+                }
                 @if (row.dividend_yield !== null && row.dividend_yield > 0.07) {
                   <span title="High yield (>7%) — check dividend sustainability">⚠</span>
                 }
@@ -572,21 +618,30 @@
                 {{ formatPct(row.payout_ratio) }}
                 @if (row.data_warnings?.length) {
                   <span [title]="row.data_warnings!.join(' · ')">⚠</span>
-                } @else if (isMarginalPayout(row)) {
-                  <span title="Marginal payout (76–80% near 80% cap)">~</span>
+                } @else if (row.basis_notes?.length) {
+                  <span [title]="row.basis_notes!.join(' · ')">≈</span>
+                }
+                @if (marginalNoteForPayout(row); as mPay) {
+                  <span class="marginal-flag" [title]="mPay">~</span>
                 }
               </td>
               <td class="num tabular" data-label="P/NTA">
                 {{ row.price_to_nta !== null && row.price_to_nta !== undefined ? row.price_to_nta.toFixed(2) + 'x' : '—' }}
+                @if (marginalNoteForPNta(row); as mPnta) {
+                  <span class="marginal-flag" [title]="mPnta">~</span>
+                }
               </td>
               <td class="num tabular" data-label="ROE">
                 {{ formatPct(row.roe) }}
-                @if (isMarginalRoe(row)) {
-                  <span title="Marginal ROE (within 0.5pp of threshold)">~</span>
+                @if (marginalNoteForRoe(row); as mRoe) {
+                  <span class="marginal-flag" [title]="mRoe">~</span>
                 }
               </td>
               <td class="num tabular" data-label="D/E" [title]="row.sector === 'Financial Services' ? 'Borrowings / Equity (excludes customer deposits)' : 'Total Debt / Equity'">
                 {{ row.debt_to_equity !== null ? row.debt_to_equity.toFixed(2) : '—' }}
+                @if (marginalNoteForDe(row); as mDe) {
+                  <span class="marginal-flag" [title]="mDe">~</span>
+                }
               </td>
               <td class="num tabular" data-label="Market Cap">{{ formatMoney(row.market_cap) }}</td>
               @if (showFullMetrics()) {

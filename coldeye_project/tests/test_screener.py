@@ -284,7 +284,7 @@ class TestSourceEnhancements:
 
     def test_data_warnings_flags_payout_vs_yield_per_gap(self):
         cfg = ColdEyeConfig()
-        # 12pp gap should trigger tightened >10pp threshold
+        # 12pp gap should trigger tightened >10pp warning
         m = ColdEyeMetrics(
             ticker="3026.KL",
             sector="Consumer Defensive",
@@ -295,6 +295,18 @@ class TestSourceEnhancements:
         res = evaluate(m, cfg)
         assert res.data_warnings
         assert any("Payout" in w and "10pp" in w for w in res.data_warnings)
+
+        # 8pp gap (5-10pp) triggers soft basis_notes without hard ⚠ warning
+        m_soft = ColdEyeMetrics(
+            ticker="1015.KL",
+            sector="Financial Services",
+            dividend_yield=0.0455,
+            per=10.3125,  # implied = 46.92%
+            payout_ratio=0.5488,  # gap = 7.96pp
+        )
+        res_soft = evaluate(m_soft, cfg)
+        assert not res_soft.data_warnings
+        assert any("Basis differs" in n for n in res_soft.basis_notes)
 
     def test_extract_dividend_quality_helper(self):
         import pandas as pd
