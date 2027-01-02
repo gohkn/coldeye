@@ -7,6 +7,7 @@ import {
   ScreenRequest,
   ScreenResponse,
   ScreenerConfig,
+  SnapshotChangelogEntry,
   StockMetrics,
 } from '../models/screener.models';
 
@@ -362,6 +363,8 @@ export class ScreenerService {
   readonly snapshotUpdated = signal<string | null>(null);
   readonly snapshotVersion = signal<string | null>(null);
   readonly snapshotSourceName = signal<string>('Yahoo Finance (yfinance)');
+  readonly snapshotChangelog = signal<SnapshotChangelogEntry[]>([]);
+  private cachedSnapshotStocks: StockMetrics[] = [];
 
   checkHealth(): Observable<boolean> {
     return this.http.get<{ status: string }>('/api/health').pipe(
@@ -383,9 +386,16 @@ export class ScreenerService {
   private parseStaticSnapshot(
     payload:
       | StockMetrics[]
-      | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] },
+      | {
+          generated_at?: string;
+          snapshot_version?: string;
+          source_name?: string;
+          changelog?: SnapshotChangelogEntry[];
+          stocks?: StockMetrics[];
+        },
   ): StockMetrics[] {
     if (Array.isArray(payload)) {
+      this.cachedSnapshotStocks = payload;
       return payload;
     }
     if (payload.generated_at) {
@@ -397,7 +407,12 @@ export class ScreenerService {
     if (payload.source_name) {
       this.snapshotSourceName.set(payload.source_name);
     }
-    return Array.isArray(payload.stocks) ? payload.stocks : [];
+    if (Array.isArray(payload.changelog)) {
+      this.snapshotChangelog.set(payload.changelog);
+    }
+    const rows = Array.isArray(payload.stocks) ? payload.stocks : [];
+    this.cachedSnapshotStocks = rows;
+    return rows;
   }
 
   getResults(minStars = 4, overrides?: ScreenRequest): Observable<ScreenResponse> {
@@ -418,7 +433,13 @@ export class ScreenerService {
         return this.http
           .get<
             | StockMetrics[]
-            | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] }
+            | {
+                generated_at?: string;
+                snapshot_version?: string;
+                source_name?: string;
+                changelog?: SnapshotChangelogEntry[];
+                stocks?: StockMetrics[];
+              }
           >('data/coldeye_snapshot.json')
           .pipe(
             map((payload) => {
@@ -443,7 +464,13 @@ export class ScreenerService {
         return this.http
           .get<
             | StockMetrics[]
-            | { generated_at?: string; snapshot_version?: string; source_name?: string; stocks?: StockMetrics[] }
+            | {
+                generated_at?: string;
+                snapshot_version?: string;
+                source_name?: string;
+                changelog?: SnapshotChangelogEntry[];
+                stocks?: StockMetrics[];
+              }
           >('data/coldeye_snapshot.json')
           .pipe(
             map((payload) => {
@@ -462,13 +489,13 @@ export class ScreenerService {
   }
 
   getStock(ticker: string): Observable<StockMetrics | null> {
-    const normalized = ticker.trim().toUpperCase().endsWith('.KL')
-      ? ticker.trim().toUpperCase()
-      : `${ticker.trim().toUpperCase()}.KL`;
+    const clean = ticker.trim().toUpperCase();
+    const normalized = clean.endsWith('.KL') ? clean : `${clean}.KL`;
     return this.http.get<StockMetrics>(`/api/stocks/${encodeURIComponent(normalized)}`).pipe(
       tap(() => this.apiConnected.set(true)),
       catchError(() => {
-        const found = SNAPSHOT_STOCKS.find((s) => s.ticker === normalized) ?? null;
+        const pool = this.cachedSnapshotStocks.length > 0 ? this.cachedSnapshotStocks : SNAPSHOT_STOCKS;
+        const found = pool.find((s) => s.ticker.toUpperCase() === normalized) ?? null;
         return of(found);
       }),
     );
@@ -504,6 +531,7 @@ export class ScreenerService {
     const maxDe = overrides?.max_debt_to_equity ?? DEFAULT_CONFIG.max_debt_to_equity;
     const minProfYears = overrides?.min_profitable_years ?? DEFAULT_CONFIG.min_profitable_years;
     const maxPNta = overrides?.max_price_to_nta ?? DEFAULT_CONFIG.max_price_to_nta ?? 2.5;
+    const minMcap = overrides?.min_market_cap_myr ?? DEFAULT_CONFIG.min_market_cap_myr;
 
     const round4 = (n: number) => Math.round(n * 10000);
     const round2 = (n: number) => Math.round(n * 100);
@@ -525,7 +553,7 @@ export class ScreenerService {
           round2(s.debt_to_equity) <= round2(maxDe) &&
           s.free_cash_flow !== null &&
           s.free_cash_flow > 0;
-      const s5 = s.market_cap !== null && s.market_cap >= DEFAULT_CONFIG.min_market_cap_myr;
+      const s5 = s.market_cap !== null && s.market_cap >= minMcap;
       const stars = [s1, s2, s3, s4, s5].filter(Boolean).length;
 
       const hasValData =
@@ -572,9 +600,9 @@ export class ScreenerService {
         s.per > 0
       ) {
         const impliedPayout = s.dividend_yield * s.per;
-        if (Math.abs(s.payout_ratio - impliedPayout) > 0.15) {
+        if (Math.abs(s.payout_ratio - impliedPayout) > 0.10) {
           dataWarnings.push(
-            `Payout ${(s.payout_ratio * 100).toFixed(1)}% vs Yield×PER ${(impliedPayout * 100).toFixed(1)}% (>15pp gap)`,
+            `Payout ${(s.payout_ratio * 100).toFixed(1)}% vs Yield×PER ${(impliedPayout * 100).toFixed(1)}% (>10pp gap)`,
           );
         }
       }

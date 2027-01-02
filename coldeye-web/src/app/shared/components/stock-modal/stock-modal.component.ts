@@ -224,6 +224,16 @@ import { ScreenerService } from '../../../core/services/screener.service';
                   {{ stock.price_to_nta !== null && stock.price_to_nta !== undefined ? stock.price_to_nta.toFixed(2) + 'x' : '—' }}
                 </strong>
               </div>
+              <div class="val-box">
+                <span class="val-label">Dividend Streak (Uninterrupted)</span>
+                <strong class="tabular">
+                  {{ stock.dividend_streak_years !== null && stock.dividend_streak_years !== undefined ? stock.dividend_streak_years + ' yrs' : '—' }}
+                </strong>
+              </div>
+              <div class="val-box">
+                <span class="val-label">5Y DPS CAGR</span>
+                <strong class="tabular">{{ formatPct(stock.dps_cagr_5y) }}</strong>
+              </div>
             </div>
           </section>
 

@@ -30,11 +30,19 @@ export interface StockMetrics {
   valuation_status?: 'pass' | 'fail' | 'insufficient';
   data_sufficient?: boolean;
   data_warnings?: string[];
+  dividend_streak_years?: number | null;
+  dps_cagr_5y?: number | null;
   data_period?: string | null;
   per_source?: string | null;
   payout_source?: string | null;
   price_history?: PricePoint[];
   notes?: string;
+}
+
+export interface SnapshotChangelogEntry {
+  version: string;
+  date: string;
+  summary: string;
 }
 
 export interface ScreenerConfig {
@@ -65,6 +73,7 @@ export interface ScreenResponse {
   snapshot_version?: string;
   source_name?: string;
   universe_size?: number;
+  changelog?: SnapshotChangelogEntry[];
 }
 
 export interface ScreenRequest {
@@ -77,6 +86,7 @@ export interface ScreenRequest {
   max_debt_to_equity?: number;
   min_profitable_years?: number;
   max_price_to_nta?: number;
+  min_market_cap_myr?: number;
 }
 
 export interface ColdEyeQuote {

@@ -94,20 +94,20 @@ describe('ScreenerService', () => {
     expect(res.full[0].notes).toContain('FCF N/A (exempt)');
   });
 
-  it('flags data_warnings when Payout diverges > 15pp from Yield × PER', () => {
+  it('flags data_warnings when Payout diverges > 10pp from Yield × PER', () => {
     const res = service.evaluateList(
       [
         {
           ...SNAPSHOT_STOCKS[0],
-          dividend_yield: 0.0513,
-          per: 9.6,
-          payout_ratio: 0.7989,
+          dividend_yield: 0.0268,
+          per: 14.63,
+          payout_ratio: 0.268,
         },
       ],
       4,
     );
     expect(res.full[0].data_warnings?.length).toBeGreaterThan(0);
-    expect(res.full[0].data_warnings?.[0]).toContain('Payout');
+    expect(res.full[0].data_warnings?.[0]).toContain('10pp');
   });
 
   it('treats 0.09999 ROE (10.00% displayed) as passing Star 1 and enforces P/NTA <= 2.5x', () => {
@@ -126,7 +126,7 @@ describe('ScreenerService', () => {
     expect(res.full[0].valuation_status).toBe('fail');
   });
 
-  it('parses generated_at, snapshot_version, and source_name from static snapshot object', () => {
+  it('parses metadata, changelog, and resolves getStock from cached static snapshot', () => {
     service.getResults(4).subscribe();
 
     const apiReq = httpMock.expectOne('/api/results?min_stars=4');
@@ -137,11 +137,21 @@ describe('ScreenerService', () => {
       generated_at: '2026-12-31T18:00:00+00:00',
       snapshot_version: '20261231-1800',
       source_name: 'Yahoo Finance (yfinance)',
-      stocks: [SNAPSHOT_STOCKS[0]],
+      changelog: [{ version: '20261231-1800', date: '2026-12-31', summary: 'Initial' }],
+      stocks: [{ ...SNAPSHOT_STOCKS[0], ticker: '2488.KL', name: 'Alliance Bank' }],
     });
 
     expect(service.snapshotUpdated()).toBe('2026-12-31T18:00:00+00:00');
     expect(service.snapshotVersion()).toBe('20261231-1800');
     expect(service.snapshotSourceName()).toBe('Yahoo Finance (yfinance)');
+    expect(service.snapshotChangelog().length).toBe(1);
+
+    let lookedUp: string | undefined;
+    service.getStock('2488').subscribe((s) => {
+      lookedUp = s?.ticker;
+    });
+    const stockReq = httpMock.expectOne('/api/stocks/2488.KL');
+    stockReq.error(new ProgressEvent('error'));
+    expect(lookedUp).toBe('2488.KL');
   });
 });

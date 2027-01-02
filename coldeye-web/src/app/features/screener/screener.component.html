@@ -286,6 +286,20 @@
               (ngModelChange)="maxPNta.set(+$event)"
             />
           </div>
+
+          <div class="field">
+            <label for="mcap-input" class="field__label">Min MCap (RM B)</label>
+            <input
+              id="mcap-input"
+              type="number"
+              min="0.1"
+              max="100"
+              step="0.5"
+              class="input"
+              [ngModel]="minMarketCapB()"
+              (ngModelChange)="minMarketCapB.set(+$event)"
+            />
+          </div>
         </div>
 
         <div class="field">
@@ -326,31 +340,58 @@
 
     <div class="table-toolbar">
       <span id="screener-table-caption" class="table-toolbar__title">
-        Cold Eye Screener Results ({{ filteredStocks().length }} of {{ stocks().length }} large/mid caps)
+        Cold Eye Screener Results ({{ filteredStocks().length }} of {{ stocks().length }} validated large/mid caps)
       </span>
       <div class="lookup-form">
         <span class="mono-label">
           Sorted: {{ sortLabel() }} · 4★ = any 4 of 5 pillars ·
           @if (screener.snapshotUpdated(); as updated) {
-            {{ screener.snapshotSourceName() }} @ {{ formatSnapshotTime(updated) }} ·
+            {{ screener.snapshotSourceName() }}
+            @if (screener.snapshotVersion(); as ver) {
+              v{{ ver }}
+            }
+            @ {{ formatSnapshotTime(updated) }} ·
           }
           Click row for scorecard
         </span>
+        @if (screener.snapshotChangelog().length) {
+          <button
+            type="button"
+            class="chip"
+            [class.is-active]="showChangelog()"
+            (click)="showChangelog.set(!showChangelog())"
+          >
+            {{ showChangelog() ? 'Hide Changelog' : 'Changelog' }}
+          </button>
+        }
         <button
           type="button"
           class="chip"
           [class.is-active]="showFullMetrics()"
           (click)="showFullMetrics.set(!showFullMetrics())"
         >
-          {{ showFullMetrics() ? 'Compact View' : 'Full Metrics (+CAGR/FCF)' }}
+          {{ showFullMetrics() ? 'Compact View' : 'Full Metrics (+CAGR/Divs)' }}
         </button>
       </div>
     </div>
 
+    @if (showChangelog() && screener.snapshotChangelog().length) {
+      <div class="legend-strip changelog-strip" aria-label="Snapshot version history">
+        <div>
+          <strong>Validated Universe ({{ stocks().length }} stocks):</strong> Core Bursa Malaysia large &amp; mid caps with audited annual financial statements (excludes unverified micro-caps).
+          @for (entry of screener.snapshotChangelog(); track entry.version) {
+            <div class="changelog-row tabular">
+              <strong>v{{ entry.version }}</strong> ({{ entry.date }}): {{ entry.summary }}
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <div class="legend-strip" aria-label="Symbol and threshold legend">
       <span><strong>●●●●●</strong> Pillars 1–5 (Mgmt · Growth · Stab · Fin · Scale)</span>
       <span><strong>~</strong> Marginal pass (ROE ≤+0.5pp or Payout 76–80%)</span>
-      <span><strong>⚠</strong> Data check (&gt;15pp Payout gap / &gt;7% yield / extreme PER)</span>
+      <span><strong>⚠</strong> Data check (&gt;10pp Payout gap / &gt;7% yield / extreme PER)</span>
       <span><strong>D/E</strong> Excludes bank deposits; Fin/REIT FCF exempt</span>
     </div>
 
@@ -436,6 +477,16 @@
               <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('profitable_years')">
                 <button type="button" aria-description="Sortable" (click)="toggleSort('profitable_years', 'Prof. Yrs')">
                   Prof Yrs
+                </button>
+              </th>
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('dividend_streak_years')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('dividend_streak_years', 'Div Streak')">
+                  Div Streak
+                </button>
+              </th>
+              <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('dps_cagr_5y')">
+                <button type="button" aria-description="Sortable" (click)="toggleSort('dps_cagr_5y', '5Y DPS CAGR')">
+                  5Y DPS CAGR
                 </button>
               </th>
               <th scope="col" class="num" [attr.aria-sort]="ariaSortFor('free_cash_flow')">
@@ -530,6 +581,10 @@
                 <td class="num tabular" data-label="Rev CAGR">{{ formatPct(row.revenue_cagr) }}</td>
                 <td class="num tabular" data-label="EPS CAGR">{{ formatPct(row.eps_cagr) }}</td>
                 <td class="num tabular" data-label="Prof Yrs">{{ row.profitable_years }}y</td>
+                <td class="num tabular" data-label="Div Streak">
+                  {{ row.dividend_streak_years !== null && row.dividend_streak_years !== undefined ? row.dividend_streak_years + 'y' : '—' }}
+                </td>
+                <td class="num tabular" data-label="5Y DPS CAGR">{{ formatPct(row.dps_cagr_5y) }}</td>
                 <td class="num tabular" data-label="FCF">
                   {{ row.sector === 'Financial Services' || row.sector === 'Real Estate' ? 'Exempt' : formatMoney(row.free_cash_flow) }}
                 </td>
@@ -559,7 +614,7 @@
             </tr>
           } @empty {
             <tr>
-              <td [attr.colspan]="showFullMetrics() ? 18 : 13" class="empty-cell">
+              <td [attr.colspan]="showFullMetrics() ? 20 : 13" class="empty-cell">
                 No stocks match the current filters.
                 <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
               </td>

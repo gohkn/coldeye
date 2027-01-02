@@ -23,7 +23,9 @@ type SortKey =
   | 'revenue_cagr'
   | 'eps_cagr'
   | 'profitable_years'
-  | 'free_cash_flow';
+  | 'free_cash_flow'
+  | 'dividend_streak_years'
+  | 'dps_cagr_5y';
 
 type ValuationFilter = 'all' | 'pass' | 'insufficient' | 'fail';
 
@@ -47,6 +49,7 @@ export class ScreenerComponent implements OnInit {
   readonly selectedStock = signal<StockMetrics | null>(null);
   readonly sortStatusText = signal<string>('');
   readonly showFullMetrics = signal<boolean>(false);
+  readonly showChangelog = signal<boolean>(false);
 
   // Filters
   readonly searchQuery = signal<string>('');
@@ -72,6 +75,7 @@ export class ScreenerComponent implements OnInit {
   readonly maxDe = signal<number>(1.0);
   readonly minProfYears = signal<number>(4);
   readonly maxPNta = signal<number>(2.5);
+  readonly minMarketCapB = signal<number>(1.0);
   readonly customTickers = signal<string>('');
   readonly autoRelaxedNotice = signal<boolean>(false);
 
@@ -288,6 +292,7 @@ export class ScreenerComponent implements OnInit {
       max_debt_to_equity: this.maxDe(),
       min_profitable_years: this.minProfYears(),
       max_price_to_nta: this.maxPNta(),
+      min_market_cap_myr: this.minMarketCapB() * 1e9,
     };
     const evaluated = this.screener.evaluateList(
       this.stocks(),
@@ -305,6 +310,7 @@ export class ScreenerComponent implements OnInit {
     this.maxDe.set(1.0);
     this.minProfYears.set(4);
     this.maxPNta.set(2.5);
+    this.minMarketCapB.set(1.0);
     this.applyThresholds();
   }
 
@@ -325,6 +331,7 @@ export class ScreenerComponent implements OnInit {
         max_debt_to_equity: this.maxDe(),
         min_profitable_years: this.minProfYears(),
         max_price_to_nta: this.maxPNta(),
+        min_market_cap_myr: this.minMarketCapB() * 1e9,
       })
       .subscribe({
         next: (res) => {
@@ -341,17 +348,31 @@ export class ScreenerComponent implements OnInit {
   lookupTicker(): void {
     const raw = this.quickTicker().trim();
     if (!raw) return;
+    const clean = raw.toUpperCase();
+    const normalized = clean.endsWith('.KL') ? clean : `${clean}.KL`;
     this.errorMsg.set(null);
+    const localMatch = this.stocks().find((s) => s.ticker.toUpperCase() === normalized);
+    if (localMatch && !this.screener.apiConnected()) {
+      this.selectedStock.set(localMatch);
+      return;
+    }
     this.screener.getStock(raw).subscribe({
       next: (stock) => {
-        if (stock) {
-          this.selectedStock.set(stock);
+        const hit = stock ?? localMatch ?? null;
+        if (hit) {
+          this.selectedStock.set(hit);
         } else {
-          this.errorMsg.set(`No data found for ${raw.toUpperCase()}. Start Python API (\`coldeye serve\`) for live Bursa lookup.`);
+          this.errorMsg.set(
+            `No data found for ${normalized}. Start Python API (\`coldeye serve\`) for live Bursa lookup.`,
+          );
         }
       },
       error: () => {
-        this.errorMsg.set(`Lookup failed for ${raw.toUpperCase()}.`);
+        if (localMatch) {
+          this.selectedStock.set(localMatch);
+        } else {
+          this.errorMsg.set(`Lookup failed for ${normalized}.`);
+        }
       },
     });
   }
@@ -410,6 +431,8 @@ export class ScreenerComponent implements OnInit {
       'revenue_cagr',
       'eps_cagr',
       'profitable_years',
+      'dividend_streak_years',
+      'dps_cagr_5y',
       'debt_to_equity',
       'free_cash_flow',
       'market_cap',
@@ -454,19 +477,19 @@ export class ScreenerComponent implements OnInit {
     const minY = this.minYieldPct() / 100;
     const maxPNta = this.maxPNta();
     if (s.per !== null && (s.per <= 0 || Math.round(s.per * 100) > Math.round(maxPer * 100))) {
-      reasons.push(`PER ${s.per.toFixed(1)}x`);
+      reasons.push(`PER ${s.per.toFixed(2)}x`);
     }
     if (s.dividend_yield !== null) {
       if (Math.round(s.dividend_yield * 10000) < Math.round(minY * 10000)) {
-        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(1)}%`);
+        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(2)}%`);
       } else if (Math.round(s.dividend_yield * 10000) > 1500) {
-        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(1)}% (>15%)`);
+        reasons.push(`Yield ${(s.dividend_yield * 100).toFixed(2)}% (>15%)`);
       }
     }
     if (s.payout_ratio !== null) {
       const p = Math.round(s.payout_ratio * 10000);
       if (p < 4000 || p > 8000) {
-        reasons.push(`Payout ${(s.payout_ratio * 100).toFixed(0)}%`);
+        reasons.push(`Payout ${(s.payout_ratio * 100).toFixed(2)}%`);
       }
     }
     if (
@@ -474,7 +497,7 @@ export class ScreenerComponent implements OnInit {
       s.price_to_nta !== undefined &&
       Math.round(s.price_to_nta * 100) > Math.round(maxPNta * 100)
     ) {
-      reasons.push(`P/NTA ${s.price_to_nta.toFixed(1)}x`);
+      reasons.push(`P/NTA ${s.price_to_nta.toFixed(2)}x`);
     }
     return reasons;
   }

@@ -57,13 +57,29 @@ describe('ScreenerComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rev CAGR');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Excludes bank deposits');
 
-    const expensive = { ...SNAPSHOT_STOCKS[0], per: 22.0, dividend_yield: 0.025, payout_ratio: 0.85, price_to_nta: 3.1 };
+    const expensive = {
+      ...SNAPSHOT_STOCKS[0],
+      per: 22.0,
+      dividend_yield: 0.0395,
+      payout_ratio: 0.85,
+      price_to_nta: 3.1,
+    };
     expect(component.valuationFailReasons(expensive)).toEqual([
-      'PER 22.0x',
-      'Yield 2.5%',
-      'Payout 85%',
-      'P/NTA 3.1x',
+      'PER 22.00x',
+      'Yield 3.95%',
+      'Payout 85.00%',
+      'P/NTA 3.10x',
     ]);
+
+    component.screener.apiConnected.set(false);
+    component.quickTicker.set('1155');
+    component.lookupTicker();
+    expect(component.selectedStock()?.ticker).toBe('1155.KL');
+    component.selectedStock.set(null);
+
+    component.minMarketCapB.set(100);
+    component.applyThresholds();
+    expect(component.stocks().find((s) => s.ticker === '1295.KL')?.star5_scale).toBe(false);
 
     component.applyPreset('nearMiss4');
     expect(component.minStarsFilter()).toBe(4);

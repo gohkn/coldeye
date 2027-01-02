@@ -72,6 +72,8 @@ class ColdEyeMetrics:
     valuation_status: str = "fail"  # "pass" | "fail" | "insufficient"
     data_sufficient: bool = True
     data_warnings: list[str] = field(default_factory=list)
+    dividend_streak_years: int | None = None
+    dps_cagr_5y: float | None = None
     data_period: str | None = None
     per_source: str | None = None
     payout_source: str | None = None
@@ -241,6 +243,47 @@ def _format_epoch_date(ts) -> str | None:
         return None
 
 
+def _extract_dividend_quality(
+    divs: pd.Series | None, current_year: int | None = None
+) -> tuple[int, float | None]:
+    """Compute uninterrupted dividend streak (completed years) and 5Y DPS CAGR."""
+    if divs is None or divs.empty:
+        return 0, None
+    from datetime import datetime, timezone
+
+    cur_yr = current_year or datetime.now(timezone.utc).year
+    try:
+        annual = divs.groupby(divs.index.year).sum()
+        full_yrs = {
+            int(y): float(v)
+            for y, v in annual.items()
+            if int(y) < cur_yr and _safe_float(v) is not None and float(v) > 0
+        }
+    except Exception:
+        return 0, None
+
+    if not full_yrs:
+        return 0, None
+
+    latest_yr = cur_yr - 1
+    if full_yrs.get(latest_yr, 0) <= 0:
+        # Handle fiscal lag where previous calendar year hasn't settled yet
+        latest_yr = max(full_yrs.keys())
+        if latest_yr < cur_yr - 2:
+            return 0, None
+
+    streak = 0
+    yr = latest_yr
+    while full_yrs.get(yr, 0) > 0:
+        streak += 1
+        yr -= 1
+
+    dps_now = full_yrs.get(latest_yr)
+    dps_5y = full_yrs.get(latest_yr - 5)
+    cagr5 = _cagr(dps_5y, dps_now, 5)
+    return streak, round(cagr5, 4) if cagr5 is not None else None
+
+
 def _extract_cash_dividend_payout(
     income: pd.DataFrame | None, cashflow: pd.DataFrame | None
 ) -> float | None:
@@ -343,6 +386,14 @@ def fetch_metrics(ticker: str) -> ColdEyeMetrics:
             period_parts.append(f"MRQ {mrq_label}")
         if period_parts:
             m.data_period = " · ".join(period_parts)
+
+        # Dividend streak & 5Y DPS CAGR from multi-year cash dividends
+        try:
+            streak, dps_cagr5 = _extract_dividend_quality(tk.dividends)
+            m.dividend_streak_years = streak
+            m.dps_cagr_5y = dps_cagr5
+        except Exception as e:
+            log.debug("dividend history error for %s: %s", ticker, e)
 
         # PER sanity recovery: fix Yahoo trailingPE when trailingEps unit/split is broken
         # (e.g., 2488.KL Yahoo trailingEps=12.78 -> PER=0.36x vs FY Basic EPS=0.493 -> PER=9.31x)
@@ -515,9 +566,9 @@ def evaluate(m: ColdEyeMetrics, cfg: ColdEyeConfig) -> ColdEyeMetrics:
         and m.per > 0
     ):
         implied_payout = m.dividend_yield * m.per
-        if abs(m.payout_ratio - implied_payout) > 0.15:
+        if abs(m.payout_ratio - implied_payout) > 0.10:
             warnings.append(
-                f"Payout {m.payout_ratio:.1%} vs Yield×PER {implied_payout:.1%} (>15pp gap)"
+                f"Payout {m.payout_ratio:.1%} vs Yield×PER {implied_payout:.1%} (>10pp gap)"
             )
     if m.dividend_yield is not None and m.dividend_yield > 0.07:
         warnings.append(f"High trailing yield ({m.dividend_yield:.1%}) — verify sustainability")

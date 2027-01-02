@@ -173,14 +173,14 @@ import { ScreenerService } from '../../core/services/screener.service';
         <div class="quotes-grid">
           <div class="quote-card">
             <span class="tech-tag">Source &amp; Window</span>
-            <p class="quote-zh">Yahoo Finance (yfinance) · 4y Annual Statements + TTM Quotes</p>
-            <footer class="quote-en">Public Yahoo Finance endpoints provide ~4 annual fiscal years, so Star 3 Stability is capped at a 4-year profitable window and Scale (RM 1B) covers large/mid caps.</footer>
+            <p class="quote-zh">Yahoo Finance (yfinance) · 52 Validated Large/Mid Caps</p>
+            <footer class="quote-en">Public Yahoo Finance income statements cover ~4 fiscal years (Star 3 Stability), while cash dividend history spans up to 25+ years (tracked via Dividend Streak &amp; 5Y DPS CAGR).</footer>
           </div>
 
           <div class="quote-card">
             <span class="tech-tag">PER &amp; Payout Sanity</span>
             <p class="quote-zh">Cross-Checked Against FY Basic EPS &amp; Cash Dividends</p>
-            <footer class="quote-en">When Yahoo trailingPE is anomalous (&lt; 1.5x due to broken trailingEps), PER falls back to Price ÷ FY Basic EPS. Anomalous payoutRatio values disagreeing &gt;20pp with both TTM DPS/EPS and Cash Dividends/Net Income are reconciled automatically.</footer>
+            <footer class="quote-en">Anomalous trailingPE (&lt; 1.5x or &gt; 100x) falls back to Price ÷ FY Basic EPS. Payout diverging &gt;20pp from both TTM DPS/EPS and Cash Dividends/Net Income is reconciled; remaining &gt;10pp Yield×PER gaps trigger a ⚠ flag.</footer>
           </div>
 
           <div class="quote-card">

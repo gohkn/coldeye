@@ -1,8 +1,25 @@
 {
-  "generated_at": "2027-01-01T16:07:54.005173+00:00",
-  "snapshot_version": "20270101-1607",
+  "generated_at": "2027-01-02T04:56:08.602660+00:00",
+  "snapshot_version": "20270102-0456",
   "source_name": "Yahoo Finance (yfinance)",
   "universe_size": 52,
+  "changelog": [
+    {
+      "version": "20270102-0456",
+      "date": "2027-01-02 04:56 UTC",
+      "summary": "Added multi-year dividend streak & 5Y DPS CAGR, tightened Payout vs Yield\u00d7PER check to 10pp, fixed 2488.KL lookup & 2dp fail rounding."
+    },
+    {
+      "version": "20270101-1607",
+      "date": "2027-01-01 16:07 UTC",
+      "summary": "Reconciled Hong Leong (5819.KL) payoutRatio (79.9%\u219249.3%), fixed Alliance Bank (2488.KL) PER (0.36x\u21929.31x) & 10.00% ROE rounding boundary."
+    },
+    {
+      "version": "20270101-0410",
+      "date": "2027-01-01 04:10 UTC",
+      "summary": "Exempted Financials/REITs from FCF>0, added 52-stock verified large/mid-cap KLSE universe, P/NTA column, and Stressed PER modal math."
+    }
+  ],
   "stocks": [
     {
       "ticker": "1155.KL",
@@ -26,6 +43,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.0076,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -272,6 +291,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0188,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -518,6 +539,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.2444,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -764,6 +787,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.089,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -1010,6 +1035,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1708,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)",
@@ -1256,6 +1283,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1458,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -1502,6 +1531,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 1,
+      "dps_cagr_5y": 0.208,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -1748,6 +1779,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 6,
+      "dps_cagr_5y": 0.0951,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
       "per_source": "FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -1994,6 +2027,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 20,
+      "dps_cagr_5y": 0.0303,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -2240,6 +2275,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 5,
+      "dps_cagr_5y": null,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -2486,6 +2523,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 22,
+      "dps_cagr_5y": -0.1206,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -2732,8 +2771,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 128.4% vs Yield\u00d7PER 104.0% (>15pp gap)"
+        "Payout 128.4% vs Yield\u00d7PER 104.0% (>10pp gap)"
       ],
+      "dividend_streak_years": 4,
+      "dps_cagr_5y": -0.1609,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -2980,6 +3021,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 21,
+      "dps_cagr_5y": -0.079,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -3226,8 +3269,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 84.6% vs Yield\u00d7PER 51.1% (>15pp gap)"
+        "Payout 84.6% vs Yield\u00d7PER 51.1% (>10pp gap)"
       ],
+      "dividend_streak_years": 15,
+      "dps_cagr_5y": 0.0789,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -3474,6 +3519,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.0133,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -3720,6 +3767,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 6,
+      "dps_cagr_5y": 0.1914,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -3966,6 +4015,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 6,
+      "dps_cagr_5y": 0.122,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -4212,6 +4263,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 12,
+      "dps_cagr_5y": 0.1101,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -4458,6 +4511,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 18,
+      "dps_cagr_5y": 0.0115,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -4704,8 +4759,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 76.5% vs Yield\u00d7PER 102.8% (>15pp gap)"
+        "Payout 76.5% vs Yield\u00d7PER 102.8% (>10pp gap)"
       ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.237,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -4952,6 +5009,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 21,
+      "dps_cagr_5y": -0.0112,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -5198,6 +5257,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.0137,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -5444,6 +5505,8 @@
       "valuation_status": "insufficient",
       "data_sufficient": false,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.0218,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": null,
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -5690,8 +5753,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 79.0% vs Yield\u00d7PER 110.0% (>15pp gap)"
+        "Payout 79.0% vs Yield\u00d7PER 110.0% (>10pp gap)"
       ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0151,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -5800,7 +5865,7 @@
         },
         {
           "date": "2026-06-15",
-          "close": 94.6355
+          "close": 94.6354
         },
         {
           "date": "2026-06-22",
@@ -5937,7 +6002,11 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
-      "data_warnings": [],
+      "data_warnings": [
+        "Payout 26.8% vs Yield\u00d7PER 39.1% (>10pp gap)"
+      ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0696,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -6184,6 +6253,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0161,
       "data_period": "FY 2026-09-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -6432,6 +6503,8 @@
       "data_warnings": [
         "High trailing yield (8.2%) \u2014 verify sustainability"
       ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.2169,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -6678,9 +6751,11 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 158.7% vs Yield\u00d7PER 125.6% (>15pp gap)",
+        "Payout 158.7% vs Yield\u00d7PER 125.6% (>10pp gap)",
         "High trailing yield (11.0%) \u2014 verify sustainability"
       ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1816,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -6927,6 +7002,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1647,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -7173,8 +7250,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 122.7% vs Yield\u00d7PER 88.6% (>15pp gap)"
+        "Payout 122.7% vs Yield\u00d7PER 88.6% (>10pp gap)"
       ],
+      "dividend_streak_years": 7,
+      "dps_cagr_5y": 0.404,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -7421,6 +7500,8 @@
       "valuation_status": "fail",
       "data_sufficient": false,
       "data_warnings": [],
+      "dividend_streak_years": 1,
+      "dps_cagr_5y": -0.5344,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -7667,6 +7748,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 21,
+      "dps_cagr_5y": 0.5326,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -7913,6 +7996,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 13,
+      "dps_cagr_5y": 0.2242,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -8159,6 +8244,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1475,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -8404,7 +8491,11 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
-      "data_warnings": [],
+      "data_warnings": [
+        "Payout 44.5% vs Yield\u00d7PER 56.1% (>10pp gap)"
+      ],
+      "dividend_streak_years": 9,
+      "dps_cagr_5y": 0.0686,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -8651,6 +8742,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0355,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -8897,6 +8990,8 @@
       "valuation_status": "insufficient",
       "data_sufficient": false,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0176,
       "data_period": "FY 2026-09-30 \u00b7 MRQ 2026-09-30",
       "per_source": null,
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -9143,6 +9238,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.1332,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -9390,8 +9487,10 @@
       "data_sufficient": false,
       "data_warnings": [
         "Extreme PER (123.33x) \u2014 verify earnings base",
-        "Payout 454.5% vs Yield\u00d7PER 399.6% (>15pp gap)"
+        "Payout 454.5% vs Yield\u00d7PER 399.6% (>10pp gap)"
       ],
+      "dividend_streak_years": 16,
+      "dps_cagr_5y": -0.2421,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -9637,7 +9736,11 @@
       "valuation_pass": false,
       "valuation_status": "fail",
       "data_sufficient": true,
-      "data_warnings": [],
+      "data_warnings": [
+        "Payout 31.9% vs Yield\u00d7PER 42.8% (>10pp gap)"
+      ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.0868,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -9884,6 +9987,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 13,
+      "dps_cagr_5y": 0.0286,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -10130,6 +10235,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 13,
+      "dps_cagr_5y": 0.1244,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -10376,6 +10483,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": 0.23,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -10624,6 +10733,8 @@
       "data_warnings": [
         "High trailing yield (9.0%) \u2014 verify sustainability"
       ],
+      "dividend_streak_years": 27,
+      "dps_cagr_5y": -0.1059,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -10870,6 +10981,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 5,
+      "dps_cagr_5y": null,
       "data_period": "FY 2026-07-31 \u00b7 MRQ 2026-10-31",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -11116,8 +11229,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 100.0% vs Yield\u00d7PER 220.1% (>15pp gap)"
+        "Payout 100.0% vs Yield\u00d7PER 220.1% (>10pp gap)"
       ],
+      "dividend_streak_years": 16,
+      "dps_cagr_5y": 0.0313,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -11364,8 +11479,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 131.7% vs Yield\u00d7PER 150.0% (>15pp gap)"
+        "Payout 131.7% vs Yield\u00d7PER 150.0% (>10pp gap)"
       ],
+      "dividend_streak_years": 16,
+      "dps_cagr_5y": -0.1622,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -11612,8 +11729,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 115.9% vs Yield\u00d7PER 66.4% (>15pp gap)"
+        "Payout 115.9% vs Yield\u00d7PER 66.4% (>10pp gap)"
       ],
+      "dividend_streak_years": 23,
+      "dps_cagr_5y": 0.1125,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -11860,6 +11979,8 @@
       "valuation_status": "pass",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 19,
+      "dps_cagr_5y": -0.0271,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -12106,6 +12227,8 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [],
+      "dividend_streak_years": 15,
+      "dps_cagr_5y": 0.1858,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -12352,8 +12475,10 @@
       "valuation_status": "fail",
       "data_sufficient": true,
       "data_warnings": [
-        "Payout 102.5% vs Yield\u00d7PER 74.0% (>15pp gap)"
+        "Payout 102.5% vs Yield\u00d7PER 74.0% (>10pp gap)"
       ],
+      "dividend_streak_years": 17,
+      "dps_cagr_5y": 0.3584,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",
@@ -12602,6 +12727,8 @@
       "data_warnings": [
         "High trailing yield (8.1%) \u2014 verify sustainability"
       ],
+      "dividend_streak_years": 16,
+      "dps_cagr_5y": 0.0986,
       "data_period": "FY 2025-12-31 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
       "payout_source": "Yahoo payoutRatio (TTM)",

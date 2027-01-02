@@ -284,16 +284,30 @@ class TestSourceEnhancements:
 
     def test_data_warnings_flags_payout_vs_yield_per_gap(self):
         cfg = ColdEyeConfig()
+        # 12pp gap should trigger tightened >10pp threshold
         m = ColdEyeMetrics(
-            ticker="5819.KL",
-            sector="Financial Services",
-            dividend_yield=0.0513,
-            per=9.6,
-            payout_ratio=0.7989,  # implied = 49.25%, gap > 30pp
+            ticker="3026.KL",
+            sector="Consumer Defensive",
+            dividend_yield=0.0268,
+            per=14.63,  # implied = 39.21%
+            payout_ratio=0.268,  # gap = 12.4pp > 10pp
         )
         res = evaluate(m, cfg)
         assert res.data_warnings
-        assert any("Payout" in w for w in res.data_warnings)
+        assert any("Payout" in w and "10pp" in w for w in res.data_warnings)
+
+    def test_extract_dividend_quality_helper(self):
+        import pandas as pd
+
+        from coldeye.screener import _extract_dividend_quality
+
+        idx = pd.to_datetime(
+            ["2021-06-01", "2022-06-01", "2023-06-01", "2024-06-01", "2025-06-01", "2026-06-01"]
+        )
+        divs = pd.Series([0.20, 0.20, 0.21, 0.22, 0.24, 0.25], index=idx)
+        streak, cagr5 = _extract_dividend_quality(divs, current_year=2027)
+        assert streak == 6
+        assert cagr5 == pytest.approx((0.25 / 0.20) ** (1 / 5) - 1, abs=1e-4)
 
     def test_roe_display_precision_passes_at_boundary(self):
         cfg = ColdEyeConfig()

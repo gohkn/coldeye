@@ -101,6 +101,8 @@ class ScreenRequest(BaseModel):
     min_dividend_yield: float | None = None
     max_debt_to_equity: float | None = None
     max_price_to_nta: float | None = None
+    min_market_cap_myr: float | None = None
+    min_profitable_years: int | None = None
 
 
 def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
@@ -187,6 +189,10 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
             overrides["max_debt_to_equity"] = req.max_debt_to_equity
         if req.max_price_to_nta is not None:
             overrides["max_price_to_nta"] = req.max_price_to_nta
+        if req.min_market_cap_myr is not None:
+            overrides["min_market_cap_myr"] = req.min_market_cap_myr
+        if req.min_profitable_years is not None:
+            overrides["min_profitable_years"] = req.min_profitable_years
 
         cfg = ColdEyeConfig(**{**base_cfg.__dict__, **overrides})
         ticker_list = req.tickers if req.tickers else (cfg.tickers or DEFAULT_TICKERS)
