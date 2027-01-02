@@ -2,6 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } fr
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
+  DIVIDEND_CALENDAR_ESTIMATES,
   PortfolioService,
   SEED_BUY_TARGETS,
   WATCH_ONLY_STOCKS,
@@ -17,6 +18,14 @@ import {
   TransactionType,
 } from '../../core/models/portfolio.models';
 import { BrokerAccountType, defaultLotsForPrice } from '../../core/utils/buy-cost.util';
+import {
+  downloadTextFile,
+  formatMytDateTime,
+  formatPct,
+  formatRm,
+  toCsvCell,
+  tradingDaysAge,
+} from '../../core/utils/formatters.util';
 import { BuyCostCalculatorComponent } from '../../shared/components/buy-cost-calculator/buy-cost-calculator.component';
 
 const ALLOC_COLORS = ['#0891b2', '#15803d', '#d97706', '#6d28d9', '#be123c', '#0f766e'];
@@ -31,8 +40,16 @@ const SEED_CODES = new Set(SEED_BUY_TARGETS.map((t) => t.code));
 })
 export class PortfolioComponent implements OnInit {
   readonly portfolio = inject(PortfolioService);
-  private readonly screener = inject(ScreenerService, { optional: true });
+  readonly screener = inject(ScreenerService, { optional: true });
   readonly watchOnly = WATCH_ONLY_STOCKS;
+  readonly dividendCalendar = DIVIDEND_CALENDAR_ESTIMATES;
+
+  readonly snapshotTimestampMyt = computed(
+    () => formatMytDateTime(this.screener?.snapshotUpdated()) || '2027-01-02 00:07 MYT',
+  );
+  readonly snapshotStaleDays = computed(() =>
+    tradingDaysAge(this.screener?.snapshotUpdated()),
+  );
 
   @ViewChild('buyCalcSection') buyCalcSection?: ElementRef<HTMLElement>;
   @ViewChild('txSection') txSection?: ElementRef<HTMLElement>;
@@ -589,33 +606,25 @@ export class PortfolioComponent implements OnInit {
       'total',
       'notes',
     ];
-    const esc = (v: unknown): string => {
-      const s = v === null || v === undefined ? '' : String(v);
-      return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
-    };
     const csv = [
       headers.join(','),
-      ...rows.map((r) => headers.map((h) => esc(r[h as keyof PortfolioTransaction])).join(',')),
+      ...rows.map((r) => headers.map((h) => toCsvCell(r[h as keyof PortfolioTransaction])).join(',')),
     ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `portfolio-transactions-${this.todayIso()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      csv,
+      `portfolio-transactions-${this.todayIso()}.csv`,
+      'text/csv;charset=utf-8;',
+    );
     this.statusMsg.set(`Exported portfolio-transactions-${this.todayIso()}.csv`);
   }
 
   exportBackup(): void {
     const json = this.portfolio.exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `portfolio-backup-${this.todayIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      json,
+      `portfolio-backup-${this.todayIso()}.json`,
+      'application/json;charset=utf-8;',
+    );
     this.statusMsg.set(`Exported portfolio-backup-${this.todayIso()}.json`);
   }
 
@@ -645,17 +654,11 @@ export class PortfolioComponent implements OnInit {
   }
 
   fmtRm(v: number | null | undefined, decimals = 2): string {
-    if (v === null || v === undefined || !Number.isFinite(v)) return '—';
-    const sign = v < 0 ? '-' : '';
-    const abs = Math.abs(v);
-    return `${sign}RM ${abs.toLocaleString('en-MY', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    })}`;
+    return formatRm(v, decimals);
   }
 
   fmtPct(v: number | null | undefined): string {
-    return v !== null && v !== undefined && Number.isFinite(v) ? `${v.toFixed(2)}%` : '—';
+    return formatPct(v, false);
   }
 
   private todayIso(): string {

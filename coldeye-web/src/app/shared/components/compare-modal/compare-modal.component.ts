@@ -1,5 +1,11 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild } from '@angular/core';
 import { StockMetrics } from '../../../core/models/screener.models';
+import { handleDialogBackdropClick, handleDialogCancel } from '../../../core/utils/dialog.util';
+import {
+  formatCompactMoney,
+  formatPct,
+  valuationStatusOf,
+} from '../../../core/utils/formatters.util';
 
 @Component({
   selector: 'app-compare-modal',
@@ -149,35 +155,6 @@ import { StockMetrics } from '../../../core/models/screener.models';
       }
     }
 
-    .dialog-panel {
-      padding: 24px;
-      display: grid;
-      gap: 16px;
-    }
-
-    .dialog-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .dialog-title {
-      margin: 4px 0 0;
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .close-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-control);
-      border: 1px solid var(--card-border);
-      background: var(--card-muted);
-      color: var(--ink);
-      cursor: pointer;
-    }
-
     .compare-wrap {
       overflow-x: auto;
     }
@@ -251,40 +228,24 @@ export class CompareModalComponent implements OnChanges {
   }
 
   onCancel(event: Event): void {
-    event.preventDefault();
-    this.close();
+    handleDialogCancel(event, () => this.close());
   }
 
   onBackdropClick(event: MouseEvent): void {
-    const dlg = this.dialogRef?.nativeElement;
-    if (!dlg || event.target !== dlg) return;
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-    const rect = dlg.getBoundingClientRect();
-    const isDialogContent =
-      rect.top <= event.clientY &&
-      event.clientY <= rect.top + rect.height &&
-      rect.left <= event.clientX &&
-      event.clientX <= rect.left + rect.width;
-    if (!isDialogContent) {
-      this.close();
-    }
+    handleDialogBackdropClick(this.dialogRef?.nativeElement, event, () => this.close());
   }
 
   statusOf(s: StockMetrics): 'PASS' | 'FAIL' | 'INSUFFICIENT' {
-    if (s.valuation_status === 'insufficient' || s.per === null || s.dividend_yield === null || s.payout_ratio === null) {
-      return 'INSUFFICIENT';
-    }
-    return s.valuation_status === 'pass' || s.valuation_pass ? 'PASS' : 'FAIL';
+    const st = valuationStatusOf(s);
+    if (st === 'insufficient') return 'INSUFFICIENT';
+    return st === 'pass' ? 'PASS' : 'FAIL';
   }
 
   formatPct(v: number | null | undefined): string {
-    return v !== null && v !== undefined ? `${(v * 100).toFixed(2)}%` : '—';
+    return formatPct(v);
   }
 
   formatMoney(v: number | null | undefined): string {
-    if (v === null || v === undefined) return '—';
-    if (v >= 1e9) return `RM ${(v / 1e9).toFixed(2)}B`;
-    if (v >= 1e6) return `RM ${(v / 1e6).toFixed(0)}M`;
-    return `RM ${v.toLocaleString()}`;
+    return formatCompactMoney(v);
   }
 }

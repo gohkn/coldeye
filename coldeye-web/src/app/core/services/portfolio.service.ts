@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
   BuyTarget,
+  DividendCalendarEstimate,
   HoldingSummary,
   PendingBuyDraft,
   PortfolioDividend,
@@ -10,8 +11,39 @@ import {
   WatchOnlyStock,
 } from '../models/portfolio.models';
 import { BrokerAccountType, calculateBuyCost } from '../utils/buy-cost.util';
+import { round2 } from '../utils/formatters.util';
 
-const PORTFOLIO_STORAGE_KEY = 'coldeye_portfolio_v1';
+export const PORTFOLIO_STORAGE_KEY = 'coldeye_portfolio_v1';
+export const PORTFOLIO_SCHEMA_VERSION = 2;
+const LEGACY_SEED_CAPITAL = 4000;
+const LEGACY_SEED_CASH = 1271;
+
+export const DIVIDEND_CALENDAR_ESTIMATES: DividendCalendarEstimate[] = [
+  {
+    code: '1295',
+    name: 'Public Bank',
+    expectedExMonths: 'Mar & Sep',
+    expectedPayMonths: 'Mar/Apr & Sep/Oct',
+    typicalDpsNote: '~RM0.10–0.12 interim / ~RM0.105–0.125 final',
+    basis: 'Est. from 2023–2026 Yahoo Finance ex-dividend history (semi-annual)',
+  },
+  {
+    code: '1066',
+    name: 'RHB Bank',
+    expectedExMonths: 'Mar/Apr & Sep',
+    expectedPayMonths: 'Apr/May & Oct',
+    typicalDpsNote: '~RM0.25–0.35 final / ~RM0.15 interim',
+    basis: 'Est. from 2023–2026 Yahoo Finance ex-dividend history (semi-annual)',
+  },
+  {
+    code: '1155',
+    name: 'Maybank',
+    expectedExMonths: 'Mar & Sep',
+    expectedPayMonths: 'Apr & Oct',
+    typicalDpsNote: '~RM0.30–0.33 final / ~RM0.29–0.31 interim',
+    basis: 'Est. from 2023–2026 Yahoo Finance ex-dividend history (semi-annual)',
+  },
+];
 
 export const PORTFOLIO_RULES = [
   {
@@ -74,9 +106,7 @@ export function normalizeBursaCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/\.KL$/i, '');
 }
 
-export function round2(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
-}
+export { round2 } from '../utils/formatters.util';
 
 export function toBrokerAccountType(setting: string | null | undefined): BrokerAccountType {
   if (setting === 'collateralised') return 'collateralised';
@@ -86,6 +116,7 @@ export function toBrokerAccountType(setting: string | null | undefined): BrokerA
 
 export function defaultInitialState(): PortfolioState {
   return {
+    schemaVersion: 2,
     transactions: [],
     dividends: [],
     latestPrices: {},
@@ -541,7 +572,7 @@ export class PortfolioService {
       if (price === null || !Number.isFinite(price) || price <= 0) {
         delete nextPrices[clean];
       } else {
-        nextPrices[clean] = price;
+        nextPrices[clean] = Math.round((price + Number.EPSILON) * 1000) / 1000;
       }
       return { ...prev, latestPrices: nextPrices };
     });
@@ -709,19 +740,36 @@ export class PortfolioService {
       const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
       if (!raw) return defaultInitialState();
       const parsed = JSON.parse(raw) as Partial<PortfolioState>;
+      const txs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+      const divs = Array.isArray(parsed.dividends) ? parsed.dividends : [];
       const rawCapital = parsed.settings?.capital;
-      const validCapital =
+      let validCapital =
         rawCapital !== null && rawCapital !== undefined && Number.isFinite(Number(rawCapital)) && Number(rawCapital) >= 0
           ? round2(Number(rawCapital))
           : null;
       const rawCash = parsed.settings?.cashBalance;
-      const validCash =
+      let validCash =
         rawCash !== null && rawCash !== undefined && Number.isFinite(Number(rawCash)) && Number(rawCash) >= 0
           ? round2(Number(rawCash))
           : null;
-      return {
-        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-        dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
+
+      const schemaVer = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
+      const needsMigration = schemaVer < PORTFOLIO_SCHEMA_VERSION;
+      if (
+        needsMigration &&
+        txs.length === 0 &&
+        divs.length === 0 &&
+        validCapital === LEGACY_SEED_CAPITAL &&
+        (validCash === LEGACY_SEED_CASH || validCash === null)
+      ) {
+        validCapital = null;
+        validCash = null;
+      }
+
+      const nextState: PortfolioState = {
+        schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+        transactions: txs,
+        dividends: divs,
         latestPrices: parsed.latestPrices ?? {},
         targets:
           Array.isArray(parsed.targets) && parsed.targets.length > 0
@@ -733,6 +781,11 @@ export class PortfolioService {
           cashBalance: validCash,
         },
       };
+
+      if (needsMigration) {
+        this.saveToStorage(nextState);
+      }
+      return nextState;
     } catch {
       return defaultInitialState();
     }

@@ -251,5 +251,55 @@ describe('PortfolioService (Spec §5 Acceptance Tests)', () => {
         (service.planSharePct(service.state().targets[2]) ?? 0),
     ).toBeCloseTo(100, 6);
   });
+
+  it('11. Migrates legacy schema v1 (RM4,000/1,271 seed with no transactions) to null while preserving real user records', () => {
+    localStorage.setItem(
+      'coldeye_portfolio_v1',
+      JSON.stringify({
+        transactions: [],
+        dividends: [],
+        latestPrices: {},
+        settings: { accountType: 'cash', capital: 4000, cashBalance: 1271 },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const migrated = TestBed.inject(PortfolioService);
+    expect(migrated.state().schemaVersion).toBe(2);
+    expect(migrated.state().settings.capital).toBeNull();
+    expect(migrated.state().settings.cashBalance).toBeNull();
+
+    // Real user who happened to set RM 4,000 capital AND has an actual transaction keeps their capital
+    localStorage.setItem(
+      'coldeye_portfolio_v1',
+      JSON.stringify({
+        transactions: [
+          {
+            id: 'tx-user-1',
+            date: '2027-02-01',
+            type: 'buy',
+            code: '1295',
+            name: 'Public Bank',
+            lots: 1,
+            shares: 100,
+            price: 4.67,
+            brokerage: 8,
+            clearingFee: 0.14,
+            stampDuty: 1,
+            total: 476.14,
+            notes: 'User buy',
+          },
+        ],
+        dividends: [],
+        latestPrices: {},
+        settings: { accountType: 'cash', capital: 4000, cashBalance: 1271 },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const preserved = TestBed.inject(PortfolioService);
+    expect(preserved.state().settings.capital).toBe(4000);
+    expect(preserved.state().settings.cashBalance).toBe(1271);
+  });
 });
 

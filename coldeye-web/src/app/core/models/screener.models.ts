@@ -76,6 +76,16 @@ export interface ScreenerConfig {
   output_dir: string;
 }
 
+export interface KlciBenchmark {
+  symbol: string;
+  name: string;
+  baseline_date: string;
+  baseline_close: number;
+  current_date: string;
+  current_close: number;
+  return_pct: number;
+}
+
 export interface ScreenResponse {
   source: string;
   full: StockMetrics[];
@@ -87,6 +97,7 @@ export interface ScreenResponse {
   source_name?: string;
   universe_size?: number;
   universe_policy?: string;
+  klci_benchmark?: KlciBenchmark;
   track_record?: TrackRecordEntry[];
   changelog?: SnapshotChangelogEntry[];
 }

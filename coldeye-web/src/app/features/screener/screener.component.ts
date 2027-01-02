@@ -5,6 +5,24 @@ import { APPROVED_GATES } from '../../core/config/approved-gates';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
+import {
+  downloadTextFile,
+  formatCompactMoney,
+  formatMytDateTime,
+  formatPct,
+  renderStars,
+  toCsvCell,
+  tradingDaysAge,
+  valuationStatusOf,
+} from '../../core/utils/formatters.util';
+import {
+  marginalNoteForDe,
+  marginalNoteForPNta,
+  marginalNoteForPayout,
+  marginalNoteForPer,
+  marginalNoteForRoe,
+  marginalNoteForYield,
+} from '../../core/utils/marginal.util';
 import { CompareModalComponent } from '../../shared/components/compare-modal/compare-modal.component';
 import { StockModalComponent } from '../../shared/components/stock-modal/stock-modal.component';
 import { ScreenerChartsComponent } from './screener-charts.component';
@@ -442,23 +460,12 @@ export class ScreenerComponent implements OnInit {
       'data_period',
       'data_warnings',
     ];
-    const escape = (val: unknown): string => {
-      if (val === null || val === undefined) return '';
-      const s = Array.isArray(val) ? val.join('; ') : String(val);
-      return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s;
-    };
     const csv = [
       headers.join(','),
-      ...rows.map((r) => headers.map((h) => escape(r[h as keyof StockMetrics])).join(',')),
+      ...rows.map((r) => headers.map((h) => toCsvCell(r[h as keyof StockMetrics])).join(',')),
     ].join('\n');
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'coldeye_screened.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(csv, 'coldeye_screened.csv', 'text/csv;charset=utf-8;');
   }
 
   isMarginalRoe(s: StockMetrics): boolean {
@@ -470,76 +477,27 @@ export class ScreenerComponent implements OnInit {
   }
 
   marginalNoteForRoe(s: StockMetrics): string | null {
-    if (s.roe === null) return null;
-    const pct = Number((s.roe * 100).toFixed(2));
-    const thr = this.minRoePct();
-    const diff = Number((pct - thr).toFixed(2));
-    if (Math.abs(diff) > 0.5) return null;
-    return diff >= 0
-      ? `Marginal pass (+${diff.toFixed(2)}pp vs ${thr}% bar)`
-      : `Marginal near-fail (${diff.toFixed(2)}pp vs ${thr}% bar)`;
+    return marginalNoteForRoe(s, this.minRoePct());
   }
 
   marginalNoteForYield(s: StockMetrics): string | null {
-    if (s.dividend_yield === null) return null;
-    const pct = Number((s.dividend_yield * 100).toFixed(2));
-    const thr = this.minYieldPct();
-    const diff = Number((pct - thr).toFixed(2));
-    if (Math.abs(diff) > 0.5) return null;
-    return diff >= 0
-      ? `Marginal pass (+${diff.toFixed(2)}pp vs ${thr}% bar)`
-      : `Marginal near-fail (${diff.toFixed(2)}pp vs ${thr}% bar)`;
+    return marginalNoteForYield(s, this.minYieldPct());
   }
 
   marginalNoteForPayout(s: StockMetrics): string | null {
-    if (s.payout_ratio === null) return null;
-    const pct = Number((s.payout_ratio * 100).toFixed(2));
-    const diffLow = Number((pct - 40).toFixed(2));
-    if (Math.abs(diffLow) <= 4.0) {
-      return diffLow >= 0
-        ? `Marginal pass (+${diffLow.toFixed(2)}pp above 40% floor)`
-        : `Marginal near-fail (${diffLow.toFixed(2)}pp below 40% floor)`;
-    }
-    const diffHigh = Number((80 - pct).toFixed(2));
-    if (Math.abs(diffHigh) <= 4.0) {
-      return diffHigh >= 0
-        ? `Marginal pass (${diffHigh.toFixed(2)}pp below 80% cap)`
-        : `Marginal near-fail (+${Math.abs(diffHigh).toFixed(2)}pp above 80% cap)`;
-    }
-    return null;
+    return marginalNoteForPayout(s);
   }
 
   marginalNoteForPer(s: StockMetrics): string | null {
-    if (s.per === null || s.per <= 0) return null;
-    const val = Number(s.per.toFixed(2));
-    const cap = this.maxPer();
-    const diff = Number((cap - val).toFixed(2));
-    if (Math.abs(diff) > 1.0) return null;
-    return diff >= 0
-      ? `Marginal pass (${diff.toFixed(2)}x below ${cap}x cap)`
-      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)}x above ${cap}x cap)`;
+    return marginalNoteForPer(s, this.maxPer());
   }
 
   marginalNoteForPNta(s: StockMetrics): string | null {
-    if (s.price_to_nta === null || s.price_to_nta === undefined) return null;
-    const val = Number(s.price_to_nta.toFixed(2));
-    const cap = this.maxPNta();
-    const diff = Number((cap - val).toFixed(2));
-    if (Math.abs(diff) > 0.25) return null;
-    return diff >= 0
-      ? `Marginal pass (${diff.toFixed(2)}x below ${cap}x cap)`
-      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)}x above ${cap}x cap)`;
+    return marginalNoteForPNta(s, this.maxPNta());
   }
 
   marginalNoteForDe(s: StockMetrics): string | null {
-    if (s.debt_to_equity === null) return null;
-    const val = Number(s.debt_to_equity.toFixed(2));
-    const cap = this.maxDe();
-    const diff = Number((cap - val).toFixed(2));
-    if (Math.abs(diff) > 0.1) return null;
-    return diff >= 0
-      ? `Marginal pass (${diff.toFixed(2)} below ${cap} cap)`
-      : `Marginal near-fail (+${Math.abs(diff).toFixed(2)} above ${cap} cap)`;
+    return marginalNoteForDe(s, this.maxDe());
   }
 
   readonly pillarPassSummary = computed(() => {
@@ -561,18 +519,7 @@ export class ScreenerComponent implements OnInit {
   });
 
   tradingDaysAge(iso: string | null, now = new Date()): number | null {
-    if (!iso) return null;
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return null;
-    const startUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-    const endUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-    if (endUtc <= startUtc) return 0;
-    let count = 0;
-    for (let t = startUtc + 86_400_000; t <= endUtc; t += 86_400_000) {
-      const day = new Date(t).getUTCDay();
-      if (day !== 0 && day !== 6) count += 1;
-    }
-    return count;
+    return tradingDaysAge(iso, now);
   }
 
   snapshotAgeDays(): number | null {
@@ -622,23 +569,7 @@ export class ScreenerComponent implements OnInit {
   }
 
   formatSnapshotTime(iso: string | null): string {
-    if (!iso) return '';
-    try {
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return iso.slice(0, 16);
-      const formatted = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kuala_Lumpur',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }).format(d);
-      return `${formatted.replace(',', '')} MYT`;
-    } catch {
-      return iso.slice(0, 16);
-    }
+    return formatMytDateTime(iso);
   }
 
   sortLabel(): string {
@@ -647,27 +578,18 @@ export class ScreenerComponent implements OnInit {
   }
 
   valuationStatus(s: StockMetrics): 'pass' | 'fail' | 'insufficient' {
-    if (s.valuation_status) return s.valuation_status;
-    if (s.per === null || s.dividend_yield === null || s.payout_ratio === null) {
-      return 'insufficient';
-    }
-    return s.valuation_pass ? 'pass' : 'fail';
+    return valuationStatusOf(s);
   }
 
   renderStars(n: number): string {
-    return '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+    return renderStars(n);
   }
 
   formatPct(v: number | null | undefined): string {
-    return v !== null && v !== undefined ? `${(v * 100).toFixed(2)}%` : '—';
+    return formatPct(v);
   }
 
   formatMoney(v: number | null | undefined): string {
-    if (v === null || v === undefined) return '—';
-    const abs = Math.abs(v);
-    const sign = v < 0 ? '-' : '';
-    if (abs >= 1e9) return `${sign}RM ${(abs / 1e9).toFixed(2)}B`;
-    if (abs >= 1e6) return `${sign}RM ${(abs / 1e6).toFixed(0)}M`;
-    return `${sign}RM ${abs.toLocaleString()}`;
+    return formatCompactMoney(v);
   }
 }

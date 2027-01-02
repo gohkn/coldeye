@@ -198,6 +198,7 @@ import { ThemeService } from '../../../core/services/theme.service';
     }
 
     .nav-link {
+      position: relative;
       padding: 8px 14px;
       border-radius: var(--radius-control);
       font-size: 14px;
@@ -214,14 +215,16 @@ import { ThemeService } from '../../../core/services/theme.service';
       &.is-active {
         background: var(--pastel-cyan);
         color: var(--pastel-cyan-ink);
-        font-weight: 600;
+        font-weight: 700;
+        box-shadow: inset 0 -2.5px 0 var(--accent-deep);
       }
     }
 
     .topbar__actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .status-pill {
@@ -236,11 +239,16 @@ import { ThemeService } from '../../../core/services/theme.service';
       background: var(--card-muted);
       border: 1px solid var(--card-border);
       color: var(--ink-soft);
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .status-dot {
       width: 7px;
       height: 7px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--ink-mute);
     }
@@ -260,6 +268,7 @@ import { ThemeService } from '../../../core/services/theme.service';
       place-items: center;
       width: 38px;
       height: 38px;
+      flex-shrink: 0;
       border-radius: var(--radius-control);
       border: 1px solid var(--card-border);
       background: var(--card);
@@ -284,14 +293,14 @@ import { ThemeService } from '../../../core/services/theme.service';
 
       .mobile-dock {
         position: fixed;
-        bottom: 12px;
-        left: 16px;
-        right: 16px;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
         z-index: 40;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-        padding: 8px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 6px;
         background: var(--glass-bg);
         backdrop-filter: blur(14px);
         border: 1px solid var(--card-border);
@@ -303,19 +312,42 @@ import { ThemeService } from '../../../core/services/theme.service';
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
-        padding: 8px 6px;
+        justify-content: center;
+        min-height: 44px;
+        gap: 2px;
+        padding: 6px 4px;
         border-radius: var(--radius-badge);
         text-decoration: none;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 500;
         color: var(--ink-soft);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
 
         &.is-active {
           background: var(--pastel-cyan);
           color: var(--pastel-cyan-ink);
-          font-weight: 600;
+          font-weight: 700;
+          box-shadow: inset 0 -2.5px 0 var(--accent-deep);
         }
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand__sub {
+        display: none;
+      }
+
+      .brand__title {
+        font-size: 14.5px;
+      }
+
+      .status-pill {
+        max-width: 115px;
+        padding: 4px 8px;
+        font-size: 10.5px;
       }
     }
   `,

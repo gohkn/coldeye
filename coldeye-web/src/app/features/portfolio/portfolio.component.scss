@@ -1,49 +1,34 @@
-.page {
-  padding-block: 32px 48px;
-  display: grid;
-  gap: 24px;
-}
-
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 20px;
-}
-
-.hero__title {
-  margin: 6px 0 8px;
-  font-size: clamp(28px, 4vw, 38px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-.hero__equation {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.hero__eq-en {
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-
-.hero__actions,
-.lookup-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .file-btn {
   display: inline-flex;
   align-items: center;
+}
+
+.div-cal-wrap {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--card-border);
+  background: var(--bg-subtle);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 10px;
+}
+
+.div-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+
+.div-cal-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px;
+  font-size: 12.5px;
 }
 
 .kpi-value {
@@ -59,12 +44,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .input--sm {
   height: 32px;
   padding: 0 8px;
   font-size: 12.5px;
+  flex: 1 1 110px;
 }
 
 .input--price {
@@ -91,6 +78,8 @@
 .alloc-wrap {
   padding: 12px 20px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
 }
 
@@ -107,6 +96,8 @@
   border-bottom: 1px solid var(--card-border);
   background: var(--bg-subtle);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
 }
 

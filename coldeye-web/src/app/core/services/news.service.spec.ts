@@ -93,10 +93,19 @@ describe('NewsService', () => {
               stock_name: 'Public Bank Berhad',
               title: 'Public Bank steady dividend outlook',
               summary: '',
-              url: 'https://example.com/pbb',
+              url: 'http://example.com/pbb',
               publisher: 'The Edge Malaysia',
               published_at: '2027-01-02T08:00:00+00:00',
               source_type: 'google_news_rss',
+              related_articles: [
+                {
+                  title: 'Related story',
+                  url: 'http://mirror.example.com/pbb',
+                  publisher: 'The Star',
+                  published_at: '2027-01-02T07:00:00+00:00',
+                  source_type: 'yfinance',
+                },
+              ],
             },
           ],
         },
@@ -105,6 +114,10 @@ describe('NewsService', () => {
 
     expect(loadedArticles).toBe(1);
     expect(newsService.dataMode()).toBe('snapshot');
-    expect(newsService.blocksByTicker()['1295.KL'].items[0].title).toContain('Public Bank');
+    const item = newsService.blocksByTicker()['1295.KL'].items[0];
+    expect(item.title).toContain('Public Bank');
+    expect(item.url).toBe('https://example.com/pbb');
+    expect(item.related_articles?.[0].url).toBe('https://mirror.example.com/pbb');
+    expect(newsService.newestDateFor('1295.KL')).toBe('2027-01-02T08:00:00+00:00');
   });
 });

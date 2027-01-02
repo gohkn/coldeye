@@ -12,7 +12,14 @@
       <h1 class="hero__title">Bursa Portfolio Record 持仓记录</h1>
       <p class="hero__equation">
         <span class="badge badge--cyan">Grab 收入建仓 · 先还清 Setup Cost</span>
-        <span class="hero__eq-en">Reference prices @ 2027-01-02 00:07 MYT (Yahoo Finance snapshot, not live)</span>
+        <span class="hero__eq-en tabular">Reference prices @ {{ snapshotTimestampMyt() }} (Yahoo Finance snapshot, not live)</span>
+        @if (snapshotStaleDays(); as age) {
+          @if (age > 3) {
+            <span class="badge badge--sm badge--orange tabular" title="Snapshot is more than 3 trading days old">
+              Snapshot {{ age }} trading days old
+            </span>
+          }
+        }
       </p>
     </div>
 
@@ -166,7 +173,7 @@
     <div class="table-toolbar">
       <div>
         <span id="targets-caption" class="table-toolbar__title">Buy Order Plan 买入计划 (Confirmed 2 Jan 2027)</span>
-        <span class="mono-label tabular"> · Plan Total 总额: {{ fmtRm(planContractTotal()) }} (100% of plan) · Ref snapshot @ 2027-01-02 00:07 MYT</span>
+        <span class="mono-label tabular"> · Plan Total 总额: {{ fmtRm(planContractTotal()) }} (100% of plan) · Ref snapshot @ {{ snapshotTimestampMyt() }}</span>
       </div>
       <button
         type="button"
@@ -342,7 +349,9 @@
               <td class="num tabular" data-label="Plan Total"><strong>{{ fmtRm(planContractTotal()) }}</strong></td>
               <td class="num tabular" data-label="Total Share"><strong>{{ planShareSumPct().toFixed(1) }}%</strong></td>
               <td class="num tabular" data-label="Est. Cost Total"><strong>{{ fmtRm(planEstCostTotal()) }}</strong></td>
-              <td colspan="4" class="notes-cell">Share of buy-plan total {{ fmtRm(planContractTotal()) }} (excl. fees)</td>
+              <td colspan="4" class="notes-cell">
+                Share of {{ fmtRm(planContractTotal()) }} plan (excl. fees). Displayed rows round to 1dp (34.2% + 27.4% + 38.3% = 99.9%); unrounded sum is {{ planShareSumPct().toFixed(1) }}%.
+              </td>
             </tr>
           </tfoot>
         }
@@ -686,6 +695,25 @@
     <div class="table-toolbar">
       <span id="div-caption" class="table-toolbar__title">Dividend Log 股息记录 ({{ portfolio.dividendsSorted().length }})</span>
       <span class="mono-label tabular">Grand Total: {{ fmtRm(portfolio.totalDividendsReceived()) }}</span>
+    </div>
+
+    <div class="div-cal-wrap" aria-label="Estimated Dividend Calendar">
+      <div class="tx-actions">
+        <strong>Estimated Dividend Calendar 预计股息月份 (Buy Targets)</strong>
+        <span class="badge badge--sm badge--orange">Estimates · Ex-date history</span>
+      </div>
+      <div class="div-cal-grid">
+        @for (cal of dividendCalendar; track cal.code) {
+          <div class="div-cal-card">
+            <div>
+              <strong>{{ cal.name }}</strong> <span class="mono-label tabular">({{ cal.code }})</span>
+            </div>
+            <div class="tabular">Ex-months: <strong>{{ cal.expectedExMonths }}</strong> · Pay: {{ cal.expectedPayMonths }}</div>
+            <div class="mono-label">{{ cal.typicalDpsNote }}</div>
+            <div class="mono-label">{{ cal.basis }}</div>
+          </div>
+        }
+      </div>
     </div>
 
     <form class="tx-form" (ngSubmit)="saveDividend()">

@@ -7,6 +7,8 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 coldeye_project/data/*.csv
+coldeye_project/vendor/
+coldeye_project/_vendor/
 
 # Node / Angular
 coldeye-web/node_modules/

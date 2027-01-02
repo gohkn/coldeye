@@ -9,8 +9,11 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, NavbarComponent],
   template: `
+    <a class="skip-link" href="#main-content">Skip to main content 跳至正文</a>
     <app-navbar />
-    <router-outlet />
+    <div id="main-content" tabindex="-1" style="outline: none;">
+      <router-outlet />
+    </div>
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>Cold Eye Screener (冷眼五星级股票筛选器) · Educational use only, not investment advice.</span>

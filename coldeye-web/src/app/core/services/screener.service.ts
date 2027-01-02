@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { APPROVED_GATES } from '../config/approved-gates';
 import {
   ColdEyeQuote,
+  KlciBenchmark,
   PricePoint,
   ScreenRequest,
   ScreenResponse,
@@ -367,6 +368,8 @@ export class ScreenerService {
   readonly snapshotSourceName = signal<string>('Yahoo Finance (yfinance)');
   readonly snapshotChangelog = signal<SnapshotChangelogEntry[]>([]);
   readonly universePolicy = signal<string | null>(null);
+  readonly klciBenchmark = signal<KlciBenchmark | null>(null);
+  readonly loadingSnapshot = signal<boolean>(false);
   readonly trackRecord = signal<TrackRecordEntry[]>([]);
   readonly knownStocks = signal<StockMetrics[]>(SNAPSHOT_STOCKS);
   private cachedSnapshotStocks: StockMetrics[] = [];
@@ -438,6 +441,7 @@ export class ScreenerService {
     if (this.snapshotInFlight$) {
       return this.snapshotInFlight$;
     }
+    this.loadingSnapshot.set(true);
     this.snapshotInFlight$ = this.http
       .get<
         | StockMetrics[]
@@ -446,6 +450,7 @@ export class ScreenerService {
             snapshot_version?: string;
             source_name?: string;
             universe_policy?: string;
+            klci_benchmark?: KlciBenchmark;
             track_record?: TrackRecordEntry[];
             changelog?: SnapshotChangelogEntry[];
             stocks?: StockMetrics[];
@@ -461,6 +466,7 @@ export class ScreenerService {
         catchError(() => of(SNAPSHOT_STOCKS)),
         finalize(() => {
           this.snapshotInFlight$ = undefined;
+          this.loadingSnapshot.set(false);
         }),
         shareReplay(1),
       );
@@ -482,6 +488,7 @@ export class ScreenerService {
           snapshot_version?: string;
           source_name?: string;
           universe_policy?: string;
+          klci_benchmark?: KlciBenchmark;
           track_record?: TrackRecordEntry[];
           changelog?: SnapshotChangelogEntry[];
           stocks?: StockMetrics[];
@@ -505,6 +512,9 @@ export class ScreenerService {
     if (payload.universe_policy) {
       this.universePolicy.set(payload.universe_policy);
     }
+    if (payload.klci_benchmark) {
+      this.klciBenchmark.set(payload.klci_benchmark);
+    }
     if (Array.isArray(payload.track_record)) {
       this.trackRecord.set(payload.track_record);
     }
@@ -519,47 +529,34 @@ export class ScreenerService {
 
   getResults(minStars = 4, overrides?: ScreenRequest): Observable<ScreenResponse> {
     return this.http.get<ScreenResponse>(`/api/results?min_stars=${minStars}`).pipe(
-      tap((res) => {
+      switchMap((res) => {
         this.apiConnected.set(true);
-        this.dataSource.set(res.full.length > 0 ? 'csv' : 'snapshot');
-      }),
-      map((res) => {
         if (res.full.length === 0) {
-          return this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides);
+          this.dataSource.set('snapshot');
+          return this.ensureSnapshotLoaded().pipe(
+            map((rows) => this.evaluateList(rows, minStars, overrides, 'snapshot')),
+          );
         }
+        this.dataSource.set('csv');
         const normalizedFull = res.full.map((r) => this.normalizeRow(r));
         this.knownStocks.set(normalizedFull);
-        return overrides
-          ? this.evaluateList(normalizedFull, minStars, overrides, res.source)
-          : {
-              ...res,
-              full: normalizedFull,
-              winners: res.winners.map((w) => this.normalizeRow(w)),
-            };
+        return of(
+          overrides
+            ? this.evaluateList(normalizedFull, minStars, overrides, res.source)
+            : {
+                ...res,
+                full: normalizedFull,
+                winners: res.winners.map((w) => this.normalizeRow(w)),
+              },
+        );
       }),
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http
-          .get<
-            | StockMetrics[]
-            | {
-                generated_at?: string;
-                snapshot_version?: string;
-                source_name?: string;
-                universe_policy?: string;
-                track_record?: TrackRecordEntry[];
-                changelog?: SnapshotChangelogEntry[];
-                stocks?: StockMetrics[];
-              }
-          >('data/coldeye_snapshot.json')
-          .pipe(
-            map((payload) => {
-              const rows = this.parseStaticSnapshot(payload);
-              return this.evaluateList(rows.length > 0 ? rows : SNAPSHOT_STOCKS, minStars, overrides, 'snapshot');
-            }),
-            catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
-          );
+        return this.ensureSnapshotLoaded().pipe(
+          map((rows) => this.evaluateList(rows, minStars, overrides, 'snapshot')),
+          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, minStars, overrides, 'snapshot'))),
+        );
       }),
     );
   }
@@ -579,31 +576,12 @@ export class ScreenerService {
       catchError(() => {
         this.apiConnected.set(false);
         this.dataSource.set('snapshot');
-        return this.http
-          .get<
-            | StockMetrics[]
-            | {
-                generated_at?: string;
-                snapshot_version?: string;
-                source_name?: string;
-                universe_policy?: string;
-                track_record?: TrackRecordEntry[];
-                changelog?: SnapshotChangelogEntry[];
-                stocks?: StockMetrics[];
-              }
-          >('data/coldeye_snapshot.json')
-          .pipe(
-            map((payload) => {
-              const rows = this.parseStaticSnapshot(payload);
-              return this.evaluateList(
-                rows.length > 0 ? rows : SNAPSHOT_STOCKS,
-                req.min_stars ?? 4,
-                req,
-                'snapshot',
-              );
-            }),
-            catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
-          );
+        return this.ensureSnapshotLoaded().pipe(
+          map((rows) =>
+            this.evaluateList(rows, req.min_stars ?? 4, req, 'snapshot'),
+          ),
+          catchError(() => of(this.evaluateList(SNAPSHOT_STOCKS, req.min_stars ?? 4, req, 'snapshot'))),
+        );
       }),
     );
   }
@@ -614,11 +592,14 @@ export class ScreenerService {
     return this.http.get<StockMetrics>(`/api/stocks/${encodeURIComponent(normalized)}`).pipe(
       map((s) => this.normalizeRow(s)),
       tap(() => this.apiConnected.set(true)),
-      catchError(() => {
-        const pool = this.cachedSnapshotStocks.length > 0 ? this.cachedSnapshotStocks : SNAPSHOT_STOCKS;
-        const found = pool.find((s) => s.ticker.toUpperCase() === normalized) ?? null;
-        return of(found ? this.normalizeRow(found) : null);
-      }),
+      catchError(() =>
+        this.ensureSnapshotLoaded().pipe(
+          map((pool) => {
+            const found = pool.find((s) => s.ticker.toUpperCase() === normalized) ?? null;
+            return found ? this.normalizeRow(found) : null;
+          }),
+        ),
+      ),
     );
   }
 

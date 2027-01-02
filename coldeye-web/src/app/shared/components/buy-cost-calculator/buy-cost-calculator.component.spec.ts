@@ -70,5 +70,23 @@ describe('BuyCostCalculatorComponent', () => {
     expect(yieldInput!.step).toBe('0.01');
     yieldInput!.value = '5.18';
     expect(yieldInput!.validity.valid).toBe(true);
+
+    // Float noise & trailing zero formatting hygiene (6.6 -> 6.60, 4.59000015 -> 4.59)
+    comp.price = 4.590000152587891;
+    comp.dividendYield = 0.045;
+    comp.ngOnChanges({
+      price: new SimpleChange(10.46, 4.590000152587891, false),
+      dividendYield: new SimpleChange(0.0593, 0.045, false),
+    });
+    fixture.detectChanges();
+    expect(comp.priceInputStr()).toBe('4.59');
+    expect(comp.yieldInputStr()).toBe('4.50');
+
+    comp.price = 6.6;
+    comp.ngOnChanges({
+      price: new SimpleChange(4.59, 6.6, false),
+    });
+    fixture.detectChanges();
+    expect(comp.priceInputStr()).toBe('6.60');
   });
 });

@@ -37,6 +37,15 @@ describe('ChangelogComponent', () => {
           summary: 'Weekly scheduled refresh preserving baselines.',
         },
       ],
+      klci_benchmark: {
+        symbol: '^KLSE',
+        name: 'FBM KLCI',
+        baseline_date: '2027-01-01',
+        baseline_close: 1601.16,
+        current_date: '2027-01-08',
+        current_close: 1625.0,
+        return_pct: 1.49,
+      },
       track_record: [
         {
           ticker: '1295.KL',
@@ -57,9 +66,14 @@ describe('ChangelogComponent', () => {
     const text = el.textContent ?? '';
 
     expect(text).toContain('Changelog & Track Record');
+    expect(text).toContain('v0.3.0');
     expect(text).toContain('v20270109-0100');
     expect(text).toContain('Validated 52-stock Bursa Malaysia core policy.');
     expect(text).toContain('Weekly scheduled refresh preserving baselines.');
+    expect(text).toContain('FBM KLCI (^KLSE)');
+    expect(text).toContain('1601.16');
+    expect(text).toContain('1625.00');
+    expect(text).toContain('+1.49%');
     expect(text).toContain('1295.KL');
     expect(text).toContain('RM 4.67');
     expect(text).toContain('RM 4.97');

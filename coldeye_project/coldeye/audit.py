@@ -293,12 +293,33 @@ def fetch_raw_snapshot(
         if sleep_sec > 0 and idx < len(ticker_list) - 1:
             time.sleep(sleep_sec)
 
+    benchmark: dict[str, Any] = {
+        "symbol": "^KLSE",
+        "baseline_date": "2027-01-01",
+        "baseline_close": 1601.16,
+        "current_date": date_slug,
+        "current_close": 1601.16,
+    }
+    try:
+        import yfinance as yf
+
+        klse_hist = yf.Ticker("^KLSE").history(period="1mo", interval="1d")
+        if klse_hist is not None and not klse_hist.empty and "Close" in klse_hist.columns:
+            closes = klse_hist["Close"].dropna()
+            if not closes.empty:
+                last_idx = closes.index[-1]
+                benchmark["current_date"] = last_idx.strftime("%Y-%m-%d") if hasattr(last_idx, "strftime") else date_slug
+                benchmark["current_close"] = round(float(closes.iloc[-1]), 2)
+    except Exception as exc:
+        _ = exc  # fallback cleanly when offline
+
     payload = {
         "schema_version": 1,
         "fetched_at": ts,
         "snapshot_date": date_slug,
         "source": "yfinance",
         "universe_size": len(stocks),
+        "benchmark": benchmark,
         "stocks": stocks,
     }
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1045,6 +1066,22 @@ def _build_track_record(
     return entries
 
 
+def _default_klci_benchmark(prior: dict[str, Any] | None = None, raw_benchmark: dict[str, Any] | None = None) -> dict[str, Any]:
+    src = raw_benchmark or prior or {}
+    base_close = _safe_float(src.get("baseline_close")) or 1601.16
+    cur_close = _safe_float(src.get("current_close")) or base_close
+    ret_pct = round(((cur_close - base_close) / base_close) * 100.0, 2) if base_close > 0 else 0.0
+    return {
+        "symbol": "^KLSE",
+        "name": "FBM KLCI",
+        "baseline_date": str(src.get("baseline_date") or "2027-01-01"),
+        "baseline_close": round(base_close, 2),
+        "current_date": str(src.get("current_date") or "2026-12-31"),
+        "current_close": round(cur_close, 2),
+        "return_pct": ret_pct,
+    }
+
+
 def publish_snapshot(
     raw_path: Path,
     audit_report_path: Path | None = None,
@@ -1149,6 +1186,10 @@ def publish_snapshot(
         or "Validated 52-stock Bursa Malaysia large & mid-cap core (excludes unverified small/micro caps and unfiltered 986-stock split/unit noise).",
         "gates_sha256": audit_res.gates_hash,
         "audit_report": str(report_path.relative_to(root)) if report_path.is_relative_to(root) else str(report_path),
+        "klci_benchmark": _default_klci_benchmark(
+            prior=prior_payload.get("klci_benchmark"),
+            raw_benchmark=raw_payload.get("benchmark"),
+        ),
         "track_record": _build_track_record(records, prior_payload.get("track_record")),
         "changelog": [new_entry, *prior_changelog],
         "stocks": records,

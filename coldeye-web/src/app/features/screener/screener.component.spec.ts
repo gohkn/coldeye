@@ -143,5 +143,13 @@ describe('ScreenerComponent', () => {
     comp.autoRelaxedNotice.set(true);
     comp.applyThresholds();
     expect(comp.autoRelaxedNotice()).toBe(false);
+
+    // Loading state shows skeleton rows rather than false "No stocks match" empty copy
+    comp.stocks.set([]);
+    comp.loading.set(true);
+    fixture.detectChanges();
+    const loadingEl = fixture.nativeElement as HTMLElement;
+    expect(loadingEl.querySelectorAll('.skeleton-line').length).toBeGreaterThan(0);
+    expect(loadingEl.textContent).not.toContain('No stocks match the current filters.');
   });
 });

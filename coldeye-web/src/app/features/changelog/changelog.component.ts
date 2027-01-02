@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ScreenerService } from '../../core/services/screener.service';
+import { formatMytDateTime } from '../../core/utils/formatters.util';
 
 export interface AppReleaseEntry {
   version: string;
@@ -10,6 +11,17 @@ export interface AppReleaseEntry {
 }
 
 export const APP_RELEASES: AppReleaseEntry[] = [
+  {
+    version: 'v0.3.0 · 2027-01-02',
+    date: '2027-01-02',
+    title: 'Trust Polish, Event Clustering, Bursa Filings, Dividend Calendar & Storage Migration',
+    items: [
+      'News Consolidator: clustered same-event articles into expandable multi-source threads, disambiguated sister entities (IOI Properties != IOI Corp, Public Financial Holdings != Public Bank, rejected third-party broker notes, tagged multi-stock roundups), added Bursa Filings & Ex-Dividend Entitlements filter, >90d archive toggle, newest-story dates per stock, Eduspec 0-story note, HTTPS URLs, and fixed "STORYS" -> "STORIES" copy.',
+      'Unified MYT snapshot timestamps across Screener, Portfolio, News, and Changelog with >3 trading-day staleness warning.',
+      'Calculator & Scorecards: formatted 2dp input values ("6.60", "4.50") to eliminate float noise and extended symmetric "~" marginal indicators into every modal criterion & valuation box alongside soft Dividend Streak >=5y status.',
+      'Portfolio & Changelog: added v1->v2 localStorage migration clearing unedited legacy RM 4,000 seed values, Estimated Dividend Calendar (1295, 1066, 1155), buy-plan 1dp rounding footnote, FBM KLCI (^KLSE) track-record benchmark, Screener loading skeleton, and 390px mobile header polish.',
+    ],
+  },
   {
     version: 'v0.2.0 · 2027-01-02',
     date: '2027-01-02',
@@ -80,7 +92,7 @@ export const APP_RELEASES: AppReleaseEntry[] = [
             </span>
             <span class="tech-tag">{{ screener.snapshotSourceName() }}</span>
             @if (screener.snapshotUpdated(); as updated) {
-              <span class="tech-tag tabular">Updated {{ formatUtc(updated) }}</span>
+              <span class="tech-tag tabular">Updated {{ formatMyt(updated) }}</span>
             }
           </p>
         </div>
@@ -138,9 +150,29 @@ export const APP_RELEASES: AppReleaseEntry[] = [
         <div class="table-toolbar">
           <div>
             <h2 id="track-caption" class="table-toolbar__title">Winner Track Record 入选追踪 (Baseline 2027-01-01)</h2>
-            <p class="muted-note">Price return from 2027-01-01 baseline to latest snapshot reference (excludes dividends received).</p>
+            <p class="muted-note">Price return from 2027-01-01 baseline to latest snapshot reference (excludes dividends received; total return including dividends is higher).</p>
           </div>
         </div>
+
+        @if (screener.klciBenchmark(); as bench) {
+          <div class="benchmark-strip tabular">
+            <div>
+              <strong>Benchmark 基准: {{ bench.name }} ({{ bench.symbol }})</strong>
+              <span class="mono-label"> · Baseline {{ bench.baseline_date }}: {{ bench.baseline_close.toFixed(2) }}</span>
+            </div>
+            <div>
+              Current ({{ bench.current_date }}): <strong>{{ bench.current_close.toFixed(2) }}</strong>
+              <span
+                class="badge badge--sm"
+                [class.badge--green]="bench.return_pct > 0"
+                [class.badge--orange]="bench.return_pct < 0"
+                [class.badge--cyan]="bench.return_pct === 0"
+              >
+                {{ bench.return_pct >= 0 ? '+' : '' }}{{ bench.return_pct.toFixed(2) }}%
+              </span>
+            </div>
+          </div>
+        }
 
         @if (screener.trackRecord().length > 0) {
           <div tabindex="0" role="region" aria-labelledby="track-caption" class="table-wrapper--cards">
@@ -205,12 +237,6 @@ export const APP_RELEASES: AppReleaseEntry[] = [
     </main>
   `,
   styles: `
-    .page {
-      padding-block: 32px 48px;
-      display: grid;
-      gap: 24px;
-    }
-
     .back-link {
       display: inline-block;
       margin-bottom: 8px;
@@ -223,19 +249,16 @@ export const APP_RELEASES: AppReleaseEntry[] = [
       }
     }
 
-    .hero__title {
-      margin: 0 0 10px;
-      font-size: clamp(26px, 4vw, 36px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-    }
-
-    .hero__sub {
-      margin: 0;
+    .benchmark-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--card-border);
+      background: var(--bg-subtle);
+      font-size: 13px;
     }
 
     .section-heading {
@@ -335,9 +358,7 @@ export class ChangelogComponent implements OnInit {
     return ((current - baseline) / baseline) * 100;
   }
 
-  formatUtc(iso: string): string {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  formatMyt(iso: string): string {
+    return formatMytDateTime(iso);
   }
 }

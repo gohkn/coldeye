@@ -299,7 +299,7 @@ import { ScreenerService } from '../../core/services/screener.service';
       }
 
       @media (max-width: 580px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -371,7 +371,7 @@ import { ScreenerService } from '../../core/services/screener.service';
       gap: 14px;
 
       @media (max-width: 720px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 

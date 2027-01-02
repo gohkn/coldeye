@@ -167,6 +167,21 @@ export class NewsService {
     );
   }
 
+  newestDateFor(tickerOrCode: string): string | null {
+    const ticker = normalizeKlTicker(tickerOrCode);
+    const block = this.blocksByTicker()[ticker];
+    if (!block) return null;
+    if (block.newest_published_at) return block.newest_published_at;
+    return block.items.length > 0 ? block.items[0].published_at || null : null;
+  }
+
+  rawCountFor(tickerOrCode: string): number {
+    const ticker = normalizeKlTicker(tickerOrCode);
+    const block = this.blocksByTicker()[ticker];
+    if (!block) return 0;
+    return block.raw_article_count ?? block.items.length;
+  }
+
   linksFor(tickerOrCode: string): StockOfficialLinks {
     const ticker = normalizeKlTicker(tickerOrCode);
     return this.blocksByTicker()[ticker]?.links ?? buildOfficialLinks(ticker);
@@ -174,7 +189,27 @@ export class NewsService {
 
   private applyPayload(res: ConsolidatedNewsResponse | null | undefined, mode: 'live' | 'snapshot'): void {
     if (!res || !res.tickers) return;
-    this.blocksByTicker.set(res.tickers);
+    const normalizedTickers: Record<string, TickerNewsBlock> = {};
+    for (const [k, block] of Object.entries(res.tickers)) {
+      const items = (block.items ?? []).map((item) => ({
+        ...item,
+        url: item.url.startsWith('http://') ? `https://${item.url.slice(7)}` : item.url,
+        related_articles: (item.related_articles ?? []).map((rel) => ({
+          ...rel,
+          url: rel.url.startsWith('http://') ? `https://${rel.url.slice(7)}` : rel.url,
+        })),
+      }));
+      const newest =
+        block.newest_published_at ||
+        items.map((x) => x.published_at).filter(Boolean).sort().reverse()[0] ||
+        undefined;
+      normalizedTickers[k] = {
+        ...block,
+        newest_published_at: newest,
+        items,
+      };
+    }
+    this.blocksByTicker.set(normalizedTickers);
     if (res.generated_at) this.generatedAt.set(res.generated_at);
     if (res.source) this.sourceLabel.set(res.source);
     this.dataMode.set(mode);

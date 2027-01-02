@@ -1,11 +1,20 @@
 {
   "generated_at": "2027-01-02T08:20:00+00:00",
-  "snapshot_version": "20270102-0956",
+  "snapshot_version": "20270102-1022",
   "source_name": "Yahoo Finance (yfinance)",
   "universe_size": 52,
   "universe_policy": "Validated 52-stock Bursa Malaysia large & mid-cap core (excludes unverified small/micro caps and unfiltered 986-stock split/unit noise).",
   "gates_sha256": "ad404161fd29feea4c0f404c2cc31820dc11aa92dda700aed0d5dbb28ee8d67c",
   "audit_report": "data/audit/2027-01-02.md",
+  "klci_benchmark": {
+    "symbol": "^KLSE",
+    "name": "FBM KLCI",
+    "baseline_date": "2027-01-01",
+    "baseline_close": 1601.16,
+    "current_date": "2026-12-31",
+    "current_close": 1601.16,
+    "return_pct": 0.0
+  },
   "track_record": [
     {
       "ticker": "1066.KL",
@@ -89,6 +98,11 @@
     }
   ],
   "changelog": [
+    {
+      "version": "20270102-1022",
+      "date": "2027-01-02 10:22 UTC",
+      "summary": "v0.3.0: Trust polish backlog (event-clustered news, Bursa filings, entity disambiguation, 2dp calculator hygiene, modal marginal flags, v1->v2 localStorage migration, Dividend Calendar, FBM KLCI benchmark, unified MYT timestamps & skeleton loading). Gates and data unchanged."
+    },
     {
       "version": "20270102-0956",
       "date": "2027-01-02 09:56 UTC",

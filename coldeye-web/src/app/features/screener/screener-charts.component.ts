@@ -240,11 +240,14 @@ interface BarItem {
   styles: `
     .charts-section {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
       gap: 14px;
     }
 
     .charts-header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: flex-end;
       gap: 12px;
@@ -263,7 +266,7 @@ interface BarItem {
       gap: 16px;
 
       @media (max-width: 820px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -272,6 +275,7 @@ interface BarItem {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
 
       h3 {
         margin: 0;
@@ -428,6 +432,8 @@ interface BarItem {
     .bars-list,
     .sector-bars {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
       gap: 10px;
     }
 
@@ -436,19 +442,21 @@ interface BarItem {
       gap: 12px 24px;
 
       @media (max-width: 680px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
     .bar-row {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
       gap: 5px;
     }
 
     .bar-btn {
       width: 100%;
       padding: 6px 8px;
-      margin: -6px -8px;
+      margin: 0;
       border: 1px solid transparent;
       border-radius: var(--radius-control);
       background: transparent;

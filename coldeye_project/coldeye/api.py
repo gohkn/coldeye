@@ -170,6 +170,16 @@ class ScreenRequest(BaseModel):
 
 
 def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
+    from fastapi import Request
+    from fastapi.responses import JSONResponse
+
+    from coldeye.api_support import (
+        find_snapshot_stock,
+        is_authorized,
+        load_news_payload,
+        snapshot_results_response,
+    )
+
     base_cfg = config or ColdEyeConfig.from_env()
 
     app = FastAPI(
@@ -177,6 +187,25 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
         description="Bursa Malaysia dividend stock screener built on Cold Eye's Five-Star framework.",
         version=__version__,
     )
+
+    @app.middleware("http")
+    async def api_key_guard(request: Request, call_next: Any) -> Any:
+        path = request.url.path
+        if (
+            request.method != "OPTIONS"
+            and path.startswith("/api/")
+            and path != "/api/health"
+            and not is_authorized(
+                x_api_key=request.headers.get("x-api-key"),
+                authorization=request.headers.get("authorization"),
+            )
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Missing or invalid API key."},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,
@@ -220,6 +249,9 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
 
         full_path = base_cfg.output_dir / base_cfg.full_csv
         if not full_path.exists():
+            snap = snapshot_results_response(base_cfg, min_stars=min_stars)
+            if snap is not None:
+                return snap
             return {
                 "source": "none",
                 "full": [],
@@ -295,16 +327,29 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
     @app.get("/api/stocks/{ticker}")
     def get_stock(ticker: str) -> dict[str, Any]:
         normalized = _normalize_ticker(ticker)
-        m = fetch_metrics(normalized)
-        m = evaluate(m, base_cfg)
-        if not m.name and m.price is None:
+        try:
+            m = fetch_metrics(normalized)
+            m = evaluate(m, base_cfg)
+        except Exception:
+            m = None
+        if m is None or (not m.name and m.price is None):
+            snap_row = find_snapshot_stock(base_cfg, normalized)
+            if snap_row is not None:
+                return snap_row
             raise HTTPException(status_code=404, detail=f"Could not fetch data for {normalized}")
         return _metrics_to_dict(m)
 
     @app.get("/api/stocks/{ticker}/history")
     def get_stock_history(ticker: str, period: str = "1y", interval: str = "1wk") -> dict[str, Any]:
         normalized = _normalize_ticker(ticker)
-        points = fetch_price_history(normalized, period=period, interval=interval)
+        try:
+            points = fetch_price_history(normalized, period=period, interval=interval)
+        except Exception:
+            points = []
+        if not points:
+            snap_row = find_snapshot_stock(base_cfg, normalized)
+            if snap_row and isinstance(snap_row.get("price_history"), list):
+                points = list(snap_row["price_history"])
         return {"ticker": normalized, "period": period, "points": points}
 
     news_cache: dict[str, tuple[float, int, dict[str, Any]]] = {}
@@ -342,11 +387,25 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
                 stale.append(nt)
 
         if stale:
-            fetched = fetch_consolidated_news(tickers=stale, limit_per_ticker=safe_limit)
+            try:
+                fetched = fetch_consolidated_news(tickers=stale, limit_per_ticker=safe_limit)
+                live_tickers = fetched.get("tickers") or {}
+            except Exception:
+                live_tickers = {}
+
+            fallback_payload: dict[str, Any] | None = None
             stamp = time.monotonic()
-            for nt, block in (fetched.get("tickers") or {}).items():
-                news_cache[nt] = (stamp, safe_limit, block)
-                out_blocks[nt] = {**block, "items": list(block.get("items") or [])[:safe_limit]}
+            for nt in stale:
+                block = live_tickers.get(nt)
+                if not block or not block.get("items"):
+                    if fallback_payload is None:
+                        fallback_payload = load_news_payload(base_cfg) or {}
+                    fb_block = (fallback_payload.get("tickers") or {}).get(nt)
+                    if fb_block:
+                        block = fb_block
+                if block:
+                    news_cache[nt] = (stamp, safe_limit, block)
+                    out_blocks[nt] = {**block, "items": list(block.get("items") or [])[:safe_limit]}
 
         ordered = {
             nt: out_blocks.get(
@@ -363,8 +422,8 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
         }
         return {
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "source": "Yahoo Finance (yfinance) + Google News MY RSS",
-            "sources_checked": ["yfinance", "google_news_rss"],
+            "source": "Yahoo Finance (yfinance) + Google News MY RSS + Bursa Malaysia Announcements",
+            "sources_checked": ["yfinance", "google_news_rss", "bursa_announcement"],
             "ticker_count": len(ordered),
             "article_count": sum(len(b["items"]) for b in ordered.values()),
             "tickers": ordered,

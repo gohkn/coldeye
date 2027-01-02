@@ -276,6 +276,8 @@ def test_rules_1_to_8_overrides_and_second_source_spot_check(tmp_path):
     assert "Version: v20270102-1000" in checklist
     payload = json.loads(out_snap.read_text(encoding="utf-8"))
     assert len(payload["stocks"]) == 2
+    assert payload["klci_benchmark"]["symbol"] == "^KLSE"
+    assert payload["klci_benchmark"]["current_close"] > 0
     by_t = {s["ticker"]: s for s in payload["stocks"]}
     assert by_t["2488.KL"]["per"] == pytest.approx(9.3103)
     assert "approved override" in by_t["2488.KL"]["per_source"]

@@ -61,26 +61,48 @@
   <section class="kpi-grid" aria-label="Screener summary metrics">
     <article class="arch-card kpi-card">
       <span class="mono-label">Universe Scanned</span>
-      <strong class="kpi-value tabular">{{ stocks().length }}</strong>
+      <strong class="kpi-value tabular">
+        @if (loading() && stocks().length === 0) {
+          <span class="skeleton-line"></span>
+        } @else {
+          {{ stocks().length }}
+        }
+      </strong>
       <span class="kpi-note">Bursa Malaysia large &amp; mid caps</span>
     </article>
 
     <article class="arch-card kpi-card">
       <span class="mono-label">4–5★ Winners</span>
-      <strong class="kpi-value kpi-value--accent tabular">{{ winnersCount() }}</strong>
+      <strong class="kpi-value kpi-value--accent tabular">
+        @if (loading() && stocks().length === 0) {
+          <span class="skeleton-line"></span>
+        } @else {
+          {{ winnersCount() }}
+        }
+      </strong>
       <span class="kpi-note">Pass stars + PER/Yield/Payout rules</span>
     </article>
 
     <article class="arch-card kpi-card">
       <span class="mono-label">Avg Winner Yield</span>
-      <strong class="kpi-value tabular">{{ formatPct(avgWinnerYield()) }}</strong>
+      <strong class="kpi-value tabular">
+        @if (loading() && stocks().length === 0) {
+          <span class="skeleton-line"></span>
+        } @else {
+          {{ formatPct(avgWinnerYield()) }}
+        }
+      </strong>
       <span class="kpi-note">Target ≥ 4.00% (beats FD + inflation)</span>
     </article>
 
     <article class="arch-card kpi-card">
       <span class="mono-label">Avg Winner PER</span>
       <strong class="kpi-value tabular">
-        {{ avgWinnerPer() !== null ? avgWinnerPer()!.toFixed(1) + 'x' : '—' }}
+        @if (loading() && stocks().length === 0) {
+          <span class="skeleton-line"></span>
+        } @else {
+          {{ avgWinnerPer() !== null ? avgWinnerPer()!.toFixed(1) + 'x' : '—' }}
+        }
       </strong>
       <span class="kpi-note">Target ≤ 15.0x earnings</span>
     </article>
@@ -644,12 +666,22 @@
               </td>
             </tr>
           } @empty {
-            <tr>
-              <td [attr.colspan]="showFullMetrics() ? 20 : 13" class="empty-cell">
-                No stocks match the current filters.
-                <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
-              </td>
-            </tr>
+            @if (loading() && stocks().length === 0) {
+              @for (n of [1, 2, 3, 4, 5]; track n) {
+                <tr>
+                  <td [attr.colspan]="showFullMetrics() ? 20 : 13">
+                    <div class="skeleton-line"></div>
+                  </td>
+                </tr>
+              }
+            } @else {
+              <tr>
+                <td [attr.colspan]="showFullMetrics() ? 20 : 13" class="empty-cell">
+                  No stocks match the current filters.
+                  <button type="button" class="link-btn" (click)="resetFilters()">Reset filters</button>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

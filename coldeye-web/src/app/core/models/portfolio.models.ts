@@ -53,7 +53,17 @@ export interface PortfolioSettings {
   cashBalance: number | null;
 }
 
+export interface DividendCalendarEstimate {
+  code: string;
+  name: string;
+  expectedExMonths: string;
+  expectedPayMonths: string;
+  typicalDpsNote: string;
+  basis: string;
+}
+
 export interface PortfolioState {
+  schemaVersion?: number;
   transactions: PortfolioTransaction[];
   dividends: PortfolioDividend[];
   latestPrices: Record<string, number>;

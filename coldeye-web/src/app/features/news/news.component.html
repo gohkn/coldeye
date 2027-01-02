@@ -8,7 +8,7 @@
         </span>
         <span class="tech-tag">{{ news.sourceLabel() }}</span>
         @if (news.generatedAt(); as ts) {
-          <span class="tech-tag tabular">Updated {{ formatUtc(ts) }}</span>
+          <span class="tech-tag tabular">Updated {{ formatMytTimestamp(ts) }}</span>
         }
       </p>
     </div>
@@ -46,7 +46,7 @@
     <div class="arch-card kpi-card">
       <span class="mono-label">Consolidated Stories 已汇总新闻</span>
       <span class="kpi-value tabular">{{ filteredArticles().length }}</span>
-      <span class="kpi-note">Deduped · newest first</span>
+      <span class="kpi-note">Clustered by event · newest first</span>
     </div>
   </section>
 
@@ -111,7 +111,7 @@
         <label for="news-ticker-select" class="field__label">Stock 股票</label>
         <select
           id="news-ticker-select"
-          class="control"
+          class="input"
           [ngModel]="selectedTicker()"
           (ngModelChange)="selectedTicker.set($event)"
         >
@@ -126,13 +126,14 @@
         <label for="news-source-select" class="field__label">Source 新闻来源</label>
         <select
           id="news-source-select"
-          class="control"
+          class="input"
           [ngModel]="sourceFilter()"
           (ngModelChange)="sourceFilter.set($event)"
         >
-          <option value="all">All Sources (Yahoo + Google MY RSS)</option>
-          <option value="yfinance">Yahoo Finance</option>
-          <option value="google_news_rss">Google News Malaysia</option>
+          <option value="all">All Sources (Bursa + Yahoo + Google MY)</option>
+          <option value="bursa_announcement">Bursa Filings &amp; Dividends 官方公告</option>
+          <option value="yfinance">via Yahoo Finance</option>
+          <option value="google_news_rss">via Google News Malaysia</option>
         </select>
       </div>
 
@@ -141,12 +142,29 @@
         <input
           id="news-search-input"
           type="search"
-          class="control"
+          class="input"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
           placeholder="dividend, ROE, Edge, profit..."
         />
       </div>
+    </div>
+
+    <div class="archive-bar">
+      <span class="mono-label tabular">
+        Active window: ≤ 90 days
+        @if (!includeArchive() && hiddenArchiveCount() > 0) {
+          · {{ hiddenArchiveCount() }} older (&gt;90d) archived {{ hiddenArchiveCount() === 1 ? 'item' : 'items' }} hidden
+        }
+      </span>
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm"
+        [attr.aria-pressed]="includeArchive()"
+        (click)="toggleArchive()"
+      >
+        {{ includeArchive() ? 'Hide >90d Archive 隐藏旧闻' : 'Include >90d Archive 显示90天前' }}
+      </button>
     </div>
   </section>
 
@@ -184,15 +202,23 @@
             >
               <span class="stock-tile__top">
                 <span class="stock-tile__code tabular">{{ s.code }}</span>
-                <span class="mono-label tabular">{{ articleCountFor(s.ticker) }} stories</span>
+                <span class="mono-label tabular">
+                  {{ articleCountFor(s.ticker) }} {{ articleCountFor(s.ticker) === 1 ? 'story' : 'stories' }}
+                </span>
               </span>
               <span class="stock-tile__name">{{ s.name }}</span>
+              @if (stockSnapshot(s.ticker); as snap) {
+                <span class="stock-tile__meta tabular">
+                  Ref {{ snap.price !== null ? 'RM ' + snap.price.toFixed(2) : '—' }} · {{ starsLabel(snap.stars) }} · Yield {{ formatYield(snap.dividend_yield) }}
+                </span>
+              }
+              <span class="stock-tile__meta tabular">Newest: {{ newestDateLabel(s.ticker) }}</span>
               <span class="stock-tile__badges">
                 @if (s.buckets.includes('holding')) {
-                  <span class="pill pill--green">Holding · {{ s.holdingShares }} sh</span>
+                  <span class="badge badge--sm badge--green">Holding · {{ s.holdingShares }} sh</span>
                 }
                 @if (s.buckets.includes('plan_buy')) {
-                  <span class="pill pill--orange">
+                  <span class="badge badge--sm badge--orange">
                     Plan #{{ s.targetPriority }} · {{ s.targetLots }} lot(s) ({{ s.targetStatus }})
                   </span>
                 }
@@ -201,6 +227,10 @@
                 }
               </span>
             </button>
+
+            @if (articleCountFor(s.ticker) === 0) {
+              <p class="stock-tile__empty-note">{{ zeroStoryExplanation(s) }}</p>
+            }
 
             <div class="stock-tile__links">
               <a
@@ -244,7 +274,7 @@
         Consolidated News Feed 汇总新闻时间线
       </h2>
       <div class="sr-status mono-label tabular" role="status">
-        Showing {{ filteredArticles().length }} story{{ filteredArticles().length === 1 ? '' : 's' }}
+        Showing {{ filteredArticles().length }} {{ filteredArticles().length === 1 ? 'story' : 'stories' }}
         @if (selectedTicker() !== 'all') {
           for {{ selectedTicker() }}
         }
@@ -253,12 +283,24 @@
 
     @if (filteredArticles().length === 0) {
       <div class="arch-card empty-card">
-        <p>No cached articles matched the current filter or 60-day query window for this stock.</p>
-        <p class="mono-label">Use the Bursa 公告 / Yahoo / KLSE Screener links above to inspect direct filings.</p>
-        @if (selectedTicker() !== 'all' || searchTerm() || sourceFilter() !== 'all') {
-          <button type="button" class="btn btn--secondary btn--sm" (click)="clearFilters()">
-            Clear Filters 清除筛选
-          </button>
+        @if (news.loading()) {
+          <div class="skeleton-line" style="width: 60%;"></div>
+          <div class="skeleton-line" style="width: 40%;"></div>
+        } @else {
+          <p>No cached articles matched the current filter or active 90-day window for this selection.</p>
+          <p class="mono-label">Use the Bursa 公告 / Yahoo / KLSE Screener links above to inspect direct filings.</p>
+          @if (selectedTicker() !== 'all' || searchTerm() || sourceFilter() !== 'all' || (!includeArchive() && hiddenArchiveCount() > 0)) {
+            <div class="hero__actions">
+              @if (!includeArchive() && hiddenArchiveCount() > 0) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="toggleArchive()">
+                  Include {{ hiddenArchiveCount() }} Older (&gt;90d)
+                </button>
+              }
+              <button type="button" class="btn btn--secondary btn--sm" (click)="clearFilters()">
+                Clear Filters 清除筛选
+              </button>
+            </div>
+          }
         }
       </div>
     } @else {
@@ -268,21 +310,25 @@
             <article>
               <div class="news-card__meta">
                 <div class="news-card__tags">
-                  <span class="pill pill--cyan tabular">{{ item.code }} · {{ item.stock_name }}</span>
+                  <span class="badge badge--sm badge--cyan tabular">{{ item.code }} · {{ item.stock_name }}</span>
                   @if (item.buckets.includes('holding')) {
-                    <span class="pill pill--green">Holding</span>
+                    <span class="badge badge--sm badge--green">Holding</span>
                   }
                   @if (item.buckets.includes('plan_buy')) {
-                    <span class="pill pill--orange">Plan #{{ item.targetPriority }}</span>
+                    <span class="badge badge--sm badge--orange">Plan #{{ item.targetPriority }}</span>
+                  }
+                  @if (item.tag_type === 'roundup') {
+                    <span class="badge badge--sm badge--orange">Roundup</span>
+                  }
+                  @if (item.isArchive) {
+                    <span class="badge badge--sm badge--orange">Archive (&gt;90d)</span>
                   }
                   <span class="tech-tag">{{ item.publisher }}</span>
-                  <span class="tech-tag">
-                    {{ item.source_type === 'yfinance' ? 'Yahoo' : 'Google MY' }}
-                  </span>
+                  <span class="tech-tag">{{ sourceBadgeLabel(item.source_type) }}</span>
                 </div>
                 @if (item.published_at) {
                   <time [attr.datetime]="item.published_at" class="mono-label tabular">
-                    {{ formatDateLabel(item.published_at) }}
+                    {{ formatDateLabel(item.published_at) }}@if (formatRelative(item.published_at); as rel) { · {{ rel }}}
                   </time>
                 }
               </div>
@@ -302,6 +348,21 @@
                 <p class="news-card__summary">{{ item.summary }}</p>
               }
 
+              @if (item.related_articles?.length && isClusterExpanded(item.id)) {
+                <ul class="cluster-list" aria-label="Additional sources covering the same event">
+                  @for (rel of item.related_articles; track rel.url) {
+                    <li>
+                      <a [href]="rel.url" target="_blank" rel="noopener noreferrer" class="ext-link">
+                        {{ rel.publisher }}: {{ rel.title }} ↗
+                      </a>
+                      @if (rel.published_at) {
+                        <span class="mono-label"> · {{ formatDateLabel(rel.published_at) }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+
               <div class="news-card__foot">
                 <a
                   [href]="news.linksFor(item.ticker).bursa"
@@ -312,16 +373,28 @@
                 >
                   Bursa Announcements ↗
                 </a>
-                @if (selectedTicker() !== item.ticker) {
-                  <button
-                    type="button"
-                    class="btn btn--secondary btn--sm"
-                    (click)="toggleTickerFilter(item.ticker)"
-                    [attr.aria-label]="'Filter feed to ' + item.stock_name"
-                  >
-                    Only {{ item.code }}
-                  </button>
-                }
+                <div class="hero__actions">
+                  @if (item.related_articles?.length; as moreCount) {
+                    <button
+                      type="button"
+                      class="btn btn--secondary btn--sm"
+                      [attr.aria-expanded]="isClusterExpanded(item.id)"
+                      (click)="toggleCluster(item.id)"
+                    >
+                      {{ isClusterExpanded(item.id) ? 'Hide sources' : '+' + moreCount + ' more ' + (moreCount === 1 ? 'source' : 'sources') }}
+                    </button>
+                  }
+                  @if (selectedTicker() !== item.ticker) {
+                    <button
+                      type="button"
+                      class="btn btn--secondary btn--sm"
+                      (click)="toggleTickerFilter(item.ticker)"
+                      [attr.aria-label]="'Filter feed to ' + item.stock_name"
+                    >
+                      Only {{ item.code }}
+                    </button>
+                  }
+                </div>
               </div>
             </article>
           </li>

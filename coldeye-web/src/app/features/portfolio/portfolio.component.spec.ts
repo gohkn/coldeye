@@ -37,6 +37,9 @@ describe('PortfolioComponent', () => {
     expect(text).toContain('27.4%');
     expect(text).toContain('38.3%');
     expect(text).toContain('100.0%');
+    expect(text).toContain('99.9%');
+    expect(text).toContain('Estimated Dividend Calendar');
+    expect(text).toContain('Mar & Sep');
 
     const comp = fixture.componentInstance;
     comp.onCapitalChange('2500');

@@ -99,5 +99,21 @@ describe('StockModalComponent', () => {
     comp.toggleBuyPlan(targetStock);
     expect(comp.inBuyPlan('2089.KL')).toBe(false);
   });
+
+  it('computes symmetric marginal flags for borderline ROE, PER, and D/E ratios inside modal scorecards', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    const rhbBorderline = {
+      ...SNAPSHOT_STOCKS[0],
+      ticker: '1066.KL',
+      roe: 0.1008,
+      per: 14.9,
+      debt_to_equity: 0.95,
+    };
+    expect(comp.cleanCode('1066.KL')).toBe('1066');
+    expect(comp.marginalRoe(rhbBorderline)).toContain('Marginal pass');
+    expect(comp.marginalPer(rhbBorderline)).toContain('Marginal pass');
+    expect(comp.marginalDe(rhbBorderline)).toContain('Marginal pass');
+  });
 });
 

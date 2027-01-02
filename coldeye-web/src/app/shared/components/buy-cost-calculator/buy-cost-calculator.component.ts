@@ -16,6 +16,7 @@ import {
   calculateBuyCost,
   defaultLotsForPrice,
 } from '../../../core/utils/buy-cost.util';
+import { formatDecimal2dp, formatRm, round2 } from '../../../core/utils/formatters.util';
 
 const STORAGE_KEY = 'coldeye_broker_account_type';
 
@@ -39,8 +40,9 @@ const STORAGE_KEY = 'coldeye_broker_account_type';
               min="0.01"
               step="0.01"
               class="input tabular"
-              [ngModel]="calcPrice()"
+              [ngModel]="priceInputStr()"
               (ngModelChange)="onPriceChange($event)"
+              (blur)="formatInputs()"
             />
           </div>
 
@@ -102,8 +104,9 @@ const STORAGE_KEY = 'coldeye_broker_account_type';
               step="0.01"
               class="input tabular"
               placeholder="Optional"
-              [ngModel]="calcYieldPct()"
+              [ngModel]="yieldInputStr()"
               (ngModelChange)="onYieldChange($event)"
+              (blur)="formatInputs()"
             />
           </div>
         </div>
@@ -277,8 +280,10 @@ export class BuyCostCalculatorComponent implements OnChanges {
 
   readonly accountType = signal<BrokerAccountType>(this.loadAccountType());
   readonly calcPrice = signal<number | null>(null);
+  readonly priceInputStr = signal<string>('');
   readonly calcLots = signal<number | null>(1);
   readonly calcYieldPct = signal<number | null>(null);
+  readonly yieldInputStr = signal<string>('');
 
   readonly breakdown = computed(() =>
     calculateBuyCost({
@@ -291,21 +296,23 @@ export class BuyCostCalculatorComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['price'] || changes['dividendYield'] || changes['defaultLots'] || changes['stockCode']) {
-      this.calcPrice.set(
+      const cleanPrice =
         this.price !== null && Number.isFinite(this.price) && this.price > 0
-          ? Number(this.price.toFixed(2))
-          : null,
-      );
+          ? round2(this.price)
+          : null;
+      this.calcPrice.set(cleanPrice);
+      this.priceInputStr.set(formatDecimal2dp(cleanPrice));
       const lots =
         this.defaultLots !== null && Number.isFinite(this.defaultLots) && this.defaultLots >= 1
           ? Math.floor(this.defaultLots)
-          : defaultLotsForPrice(this.price);
+          : defaultLotsForPrice(cleanPrice);
       this.calcLots.set(lots);
-      this.calcYieldPct.set(
+      const cleanYield =
         this.dividendYield !== null && Number.isFinite(this.dividendYield) && this.dividendYield > 0
-          ? Number((this.dividendYield * 100).toFixed(2))
-          : null,
-      );
+          ? round2(this.dividendYield * 100)
+          : null;
+      this.calcYieldPct.set(cleanYield);
+      this.yieldInputStr.set(formatDecimal2dp(cleanYield));
     }
   }
 
@@ -314,11 +321,10 @@ export class BuyCostCalculatorComponent implements OnChanges {
     const p = this.calcPrice();
     const l = this.calcLots();
     if (!res.valid || p === null || l === null) return;
-    const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
     this.recordBuy.emit({
       code: this.stockCode ?? '',
       name: this.stockName ?? '',
-      price: p,
+      price: round2(p),
       lots: Math.max(1, Math.floor(l)),
       accountType: this.accountType(),
       brokerage: round2(res.brokerage),
@@ -328,8 +334,14 @@ export class BuyCostCalculatorComponent implements OnChanges {
   }
 
   onPriceChange(val: number | string | null): void {
-    const n = val === '' || val === null ? null : Number(val);
-    this.calcPrice.set(n !== null && Number.isFinite(n) ? n : null);
+    if (val === '' || val === null || val === undefined) {
+      this.calcPrice.set(null);
+      this.priceInputStr.set('');
+      return;
+    }
+    const n = Number(val);
+    this.calcPrice.set(Number.isFinite(n) ? round2(n) : null);
+    this.priceInputStr.set(String(val));
   }
 
   onLotsChange(val: number | string | null): void {
@@ -338,8 +350,19 @@ export class BuyCostCalculatorComponent implements OnChanges {
   }
 
   onYieldChange(val: number | string | null): void {
-    const n = val === '' || val === null ? null : Number(val);
-    this.calcYieldPct.set(n !== null && Number.isFinite(n) ? n : null);
+    if (val === '' || val === null || val === undefined) {
+      this.calcYieldPct.set(null);
+      this.yieldInputStr.set('');
+      return;
+    }
+    const n = Number(val);
+    this.calcYieldPct.set(Number.isFinite(n) ? round2(n) : null);
+    this.yieldInputStr.set(String(val));
+  }
+
+  formatInputs(): void {
+    this.priceInputStr.set(formatDecimal2dp(this.calcPrice()));
+    this.yieldInputStr.set(formatDecimal2dp(this.calcYieldPct()));
   }
 
   stepLots(delta: number): void {
@@ -377,12 +400,6 @@ export class BuyCostCalculatorComponent implements OnChanges {
   }
 
   fmtRm(val: number): string {
-    if (!Number.isFinite(val)) return '—';
-    const sign = val < 0 ? '-' : '';
-    const abs = Math.abs(val);
-    return `${sign}RM ${abs.toLocaleString('en-MY', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    return formatRm(val);
   }
 }

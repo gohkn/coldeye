@@ -1,16 +1,31 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PricePoint, StockMetrics } from '../../../core/models/screener.models';
 import { PortfolioService, normalizeBursaCode } from '../../../core/services/portfolio.service';
 import { ScreenerService } from '../../../core/services/screener.service';
 import { BrokerAccountType, defaultLotsForPrice } from '../../../core/utils/buy-cost.util';
+import { handleDialogBackdropClick, handleDialogCancel } from '../../../core/utils/dialog.util';
+import {
+  formatCompactMoney,
+  formatPct,
+  renderStars,
+  valuationStatusOf,
+} from '../../../core/utils/formatters.util';
+import {
+  marginalNoteForDe,
+  marginalNoteForPNta,
+  marginalNoteForPayout,
+  marginalNoteForPer,
+  marginalNoteForRoe,
+  marginalNoteForYield,
+} from '../../../core/utils/marginal.util';
 import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calculator.component';
 
 
 @Component({
   selector: 'app-stock-modal',
   standalone: true,
-  imports: [BuyCostCalculatorComponent],
+  imports: [BuyCostCalculatorComponent, RouterLink],
   template: `
     <dialog
       #dialogEl
@@ -66,6 +81,14 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
             @if (stock.data_sufficient === false) {
               <span class="badge badge--orange">Incomplete Data</span>
             }
+            <a
+              [routerLink]="['/news']"
+              [queryParams]="{ ticker: cleanCode(stock.ticker) }"
+              class="btn btn--secondary btn--sm"
+              (click)="close()"
+            >
+              News &amp; Filings ↗
+            </a>
           </div>
 
           @if (stock.notes) {
@@ -186,7 +209,12 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                 <span class="criteria-icon">{{ stock.star1_management ? '✓' : '✗' }}</span>
                 <div>
                   <strong>⭐ 1. Excellent Management (卓越管理)</strong>
-                  <p>ROE ≥ 10% · Actual: <span class="tabular">{{ formatPct(stock.roe) }}</span></p>
+                  <p>
+                    ROE ≥ 10% · Actual: <span class="tabular">{{ formatPct(stock.roe) }}</span>
+                    @if (marginalRoe(stock); as note) {
+                      <span class="marginal-flag" [title]="note">~</span>
+                    }
+                  </p>
                 </div>
               </li>
               <li class="criteria-item" [class.is-pass]="stock.star2_growth">
@@ -211,9 +239,15 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                 <div>
                   <strong>⭐ 4. Financial Strength (财务稳健)</strong>
                   <p>
-                    D/E (borrowings/equity) ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>) ·
-                    @if (stock.sector === 'Financial Services' || stock.sector === 'Real Estate') {
-                      <span>FCF: N/A ({{ stock.sector }}; D/E ex-deposits)</span>
+                    D/E (borrowings/equity) ≤ 1.0 (<span class="tabular">{{ stock.debt_to_equity !== null ? stock.debt_to_equity.toFixed(2) : '—' }}</span>)
+                    @if (marginalDe(stock); as note) {
+                      <span class="marginal-flag" [title]="note">~</span>
+                    }
+                    ·
+                    @if (stock.sector === 'Financial Services') {
+                      <span>FCF: N/A (Financial Services; inspect CET1, NPL &amp; LDR)</span>
+                    } @else if (stock.sector === 'Real Estate') {
+                      <span>FCF: N/A (REIT; inspect DPU growth, gearing &amp; occupancy)</span>
                     } @else {
                       <span>FCF &gt; 0 (<span class="tabular">{{ formatMoney(stock.free_cash_flow) }}</span>)</span>
                     }
@@ -235,19 +269,34 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
             <div class="val-grid">
               <div class="val-box">
                 <span class="val-label">PER (本益比 ≤ 15)</span>
-                <strong class="tabular">{{ stock.per !== null ? stock.per.toFixed(2) + 'x' : '—' }}</strong>
+                <strong class="tabular">
+                  {{ stock.per !== null ? stock.per.toFixed(2) + 'x' : '—' }}
+                  @if (marginalPer(stock); as note) {
+                    <span class="marginal-flag" [title]="note">~</span>
+                  }
+                </strong>
                 @if (cleanPerSource(stock); as psrc) {
                   <span class="val-source">{{ psrc }}</span>
                 }
               </div>
               <div class="val-box">
                 <span class="val-label">Dividend Yield (周息率 4–15%)</span>
-                <strong class="tabular">{{ formatPct(stock.dividend_yield) }}</strong>
+                <strong class="tabular">
+                  {{ formatPct(stock.dividend_yield) }}
+                  @if (marginalYield(stock); as note) {
+                    <span class="marginal-flag" [title]="note">~</span>
+                  }
+                </strong>
                 <span class="val-source">Trailing TTM dividend yield</span>
               </div>
               <div class="val-box">
                 <span class="val-label">Payout Ratio (40–80%)</span>
-                <strong class="tabular">{{ formatPct(stock.payout_ratio) }}</strong>
+                <strong class="tabular">
+                  {{ formatPct(stock.payout_ratio) }}
+                  @if (marginalPayout(stock); as note) {
+                    <span class="marginal-flag" [title]="note">~</span>
+                  }
+                </strong>
                 @if (impliedPayoutPct(stock); as imp) {
                   <span class="val-source tabular">Yield×PER implied: {{ imp.toFixed(1) }}%</span>
                 } @else if (cleanPayoutSource(stock); as prsrc) {
@@ -258,6 +307,9 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                 <span class="val-label">Price / NTA (≤ 2.5x)</span>
                 <strong class="tabular">
                   {{ stock.price_to_nta !== null && stock.price_to_nta !== undefined ? stock.price_to_nta.toFixed(2) + 'x' : '—' }}
+                  @if (marginalPNta(stock); as note) {
+                    <span class="marginal-flag" [title]="note">~</span>
+                  }
                 </strong>
                 @if (stock.nta_per_share) {
                   <span class="val-source tabular">NTA/sh: RM {{ stock.nta_per_share.toFixed(2) }}</span>
@@ -380,41 +432,6 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
       }
     }
 
-    .dialog-panel {
-      padding: 24px;
-    }
-
-    .dialog-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .dialog-title {
-      margin: 4px 0 0;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .close-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-control);
-      border: 1px solid var(--card-border);
-      background: var(--card-muted);
-      color: var(--ink);
-      cursor: pointer;
-      font-size: 14px;
-      display: grid;
-      place-items: center;
-
-      &:hover {
-        border-color: var(--accent);
-      }
-    }
-
     .dialog-badges {
       display: flex;
       flex-wrap: wrap;
@@ -479,11 +496,11 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
 
     .val-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
 
       @media (max-width: 560px) {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -769,23 +786,11 @@ export class StockModalComponent implements OnChanges {
   }
 
   onCancel(event: Event): void {
-    event.preventDefault();
-    this.close();
+    handleDialogCancel(event, () => this.close());
   }
 
   onBackdropClick(event: MouseEvent): void {
-    const dlg = this.dialogRef?.nativeElement;
-    if (!dlg || event.target !== dlg) return;
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-    const rect = dlg.getBoundingClientRect();
-    const isDialogContent =
-      rect.top <= event.clientY &&
-      event.clientY <= rect.top + rect.height &&
-      rect.left <= event.clientX &&
-      event.clientX <= rect.left + rect.width;
-    if (!isDialogContent) {
-      this.close();
-    }
+    handleDialogBackdropClick(this.dialogRef?.nativeElement, event, () => this.close());
   }
 
   radarPoints(s: StockMetrics): string {
@@ -852,29 +857,45 @@ export class StockModalComponent implements OnChanges {
     };
   }
 
+  marginalRoe(s: StockMetrics): string | null {
+    return marginalNoteForRoe(s);
+  }
+
+  marginalYield(s: StockMetrics): string | null {
+    return marginalNoteForYield(s);
+  }
+
+  marginalPayout(s: StockMetrics): string | null {
+    return marginalNoteForPayout(s);
+  }
+
+  marginalPer(s: StockMetrics): string | null {
+    return marginalNoteForPer(s);
+  }
+
+  marginalPNta(s: StockMetrics): string | null {
+    return marginalNoteForPNta(s);
+  }
+
+  marginalDe(s: StockMetrics): string | null {
+    return marginalNoteForDe(s);
+  }
+
   valuationLabel(s: StockMetrics): string {
-    if (s.valuation_status === 'insufficient') return 'INSUFFICIENT DATA';
-    if (s.valuation_status === 'pass' || s.valuation_pass) return 'PASS';
-    if (s.per === null || s.dividend_yield === null || s.payout_ratio === null) {
-      return 'INSUFFICIENT DATA';
-    }
-    return 'FAIL';
+    const st = valuationStatusOf(s);
+    if (st === 'insufficient') return 'INSUFFICIENT DATA';
+    return st === 'pass' ? 'PASS' : 'FAIL';
   }
 
   renderStars(n: number): string {
-    return '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+    return renderStars(n);
   }
 
   formatPct(v: number | null | undefined): string {
-    return v !== null && v !== undefined ? `${(v * 100).toFixed(2)}%` : '—';
+    return formatPct(v);
   }
 
   formatMoney(v: number | null | undefined): string {
-    if (v === null || v === undefined) return '—';
-    const abs = Math.abs(v);
-    const sign = v < 0 ? '-' : '';
-    if (abs >= 1e9) return `${sign}RM ${(abs / 1e9).toFixed(2)}B`;
-    if (abs >= 1e6) return `${sign}RM ${(abs / 1e6).toFixed(0)}M`;
-    return `${sign}RM ${abs.toLocaleString()}`;
+    return formatCompactMoney(v);
   }
 }

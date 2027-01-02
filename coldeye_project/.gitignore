@@ -5,11 +5,13 @@ __pycache__/
 *.so
 .Python
 
-# Virtual envs
+# Virtual envs & vendored Cloud Run deps
 .venv/
 venv/
 env/
 ENV/
+vendor/
+_vendor/
 
 # Distribution
 build/

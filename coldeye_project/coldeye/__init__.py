@@ -8,7 +8,7 @@ Cold Eye Equation:  反向 + 成长 + 时间 = 财富
                     Contrarian + Growth + Time = Wealth
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __author__ = "Cold Eye Screener Contributors"
 
 from coldeye.screener import ColdEyeMetrics, evaluate, fetch_metrics, screen
