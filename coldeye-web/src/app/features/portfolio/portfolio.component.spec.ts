@@ -26,6 +26,42 @@ describe('PortfolioComponent', () => {
 
     compStepAndRecord(fixture);
   });
+
+  it('hydrates from Screener pendingDraft, updates txName when code changes, and adds custom target', () => {
+    const fixture = TestBed.createComponent(PortfolioComponent);
+    const comp = fixture.componentInstance;
+    comp.portfolio.setPendingDraft({
+      code: '1023',
+      name: 'CIMB Group',
+      price: 7.8,
+      lots: 2,
+      yieldPct: 5.16,
+      accountType: 'cash_upfront',
+      brokerage: 8,
+      clearingFee: 0.47,
+      stampDuty: 2,
+    });
+    fixture.detectChanges();
+
+    expect(comp.txCode()).toBe('1023');
+    expect(comp.txName()).toBe('CIMB Group');
+    expect(comp.txLots()).toBe(2);
+
+    // Reset and verify changing txCode updates auto-filled txName cleanly
+    comp.resetTxForm();
+    comp.onTxCodeInput('1295');
+    expect(comp.txName()).toBe('Public Bank');
+    comp.onTxCodeInput('1066');
+    expect(comp.txName()).toBe('RHB Bank');
+
+    // Add custom buy target
+    comp.newTargetCode.set('5209');
+    comp.newTargetName.set('Gas Malaysia');
+    comp.newTargetPrice.set(4.02);
+    comp.newTargetLots.set(2);
+    comp.saveNewTarget();
+    expect(comp.portfolio.hasTarget('5209')).toBe(true);
+  });
 });
 
 function compStepAndRecord(fixture: { componentInstance: PortfolioComponent; detectChanges: () => void; nativeElement: unknown }) {
@@ -50,3 +86,4 @@ function compStepAndRecord(fixture: { componentInstance: PortfolioComponent; det
   expect(textAfter).toContain('RM 4.716');
   expect(comp.portfolio.nextTarget()?.target.code).toBe('1066');
 }
+

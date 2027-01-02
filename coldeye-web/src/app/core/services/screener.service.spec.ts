@@ -154,4 +154,33 @@ describe('ScreenerService', () => {
     stockReq.error(new ProgressEvent('error'));
     expect(lookedUp).toBe('2488.KL');
   });
+
+  it('defensively normalizes stringified CSV data_warnings and applies payout/CAGR overrides', () => {
+    const csvMalformed = {
+      ...SNAPSHOT_STOCKS[0],
+      data_warnings: "['Sample warning']" as unknown as string[],
+      revenue_cagr: 0.04,
+      eps_cagr: 0.06,
+      payout_ratio: 0.56,
+    };
+    const res1 = service.evaluateList([csvMalformed], 4, { min_revenue_cagr: 0.05 });
+    expect(res1.full[0].star2_growth).toBe(false);
+    expect(Array.isArray(res1.full[0].data_warnings)).toBe(true);
+
+    const apiReq = service.getResults(4);
+    let parsedWarnings: unknown;
+    apiReq.subscribe((r) => {
+      parsedWarnings = r.full[0]?.data_warnings;
+    });
+    const req = httpMock.expectOne('/api/results?min_stars=4');
+    req.flush({
+      source: 'csv',
+      full: [{ ...SNAPSHOT_STOCKS[0], data_warnings: '[]' as unknown as string[] }],
+      winners: [],
+      total: 1,
+      winners_count: 0,
+    });
+    expect(parsedWarnings).toEqual([]);
+  });
 });
+

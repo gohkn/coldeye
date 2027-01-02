@@ -217,6 +217,10 @@ def apply_overrides(m: ColdEyeMetrics, overrides: dict[str, dict]) -> ColdEyeMet
         "payout_ratio",
         "nta_per_share",
         "price_to_nta",
+        "valuation_status",
+        "dividend_streak_years",
+        "dps_cagr_5y",
+        "data_period",
         "notes",
     }
     for k, v in ov.items():
@@ -629,7 +633,8 @@ def summarize(df: pd.DataFrame, min_stars: int = 4) -> pd.DataFrame:
     """Filter to 4+ star stocks that ALSO pass Cold Eye valuation rules."""
     if df.empty:
         return df
-    winners = df[(df["stars"] >= min_stars) & (df["valuation_pass"])].copy()
+    val_mask = df["valuation_pass"].fillna(False).astype(bool)
+    winners = df[(df["stars"] >= min_stars) & val_mask].copy()
     if winners.empty:
         return winners
     winners = winners.sort_values(

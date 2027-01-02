@@ -1,7 +1,11 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { PricePoint, StockMetrics } from '../../../core/models/screener.models';
+import { PortfolioService, normalizeBursaCode } from '../../../core/services/portfolio.service';
 import { ScreenerService } from '../../../core/services/screener.service';
+import { BrokerAccountType, defaultLotsForPrice } from '../../../core/utils/buy-cost.util';
 import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calculator.component';
+
 
 @Component({
   selector: 'app-stock-modal',
@@ -11,6 +15,8 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
     <dialog
       #dialogEl
       class="scorecard-dialog"
+      closedby="any"
+      (close)="onNativeClose()"
       (cancel)="onCancel($event)"
       (click)="onBackdropClick($event)"
       aria-labelledby="modal-stock-title"
@@ -25,9 +31,9 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
                   · {{ stock.data_period }}
                 }
               </span>
-              <h2 id="modal-stock-title" class="dialog-title">
+              <h1 id="modal-stock-title" class="dialog-title">
                 {{ stock.name || stock.ticker }}
-              </h2>
+              </h1>
             </div>
             <button
               type="button"
@@ -97,6 +103,15 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
             >
               {{ inCompare ? '✓ Selected for Compare' : '+ Add to Compare' }}
             </button>
+            @if (portfolio) {
+              <button
+                type="button"
+                class="btn btn--secondary"
+                (click)="toggleBuyPlan(stock)"
+              >
+                {{ inBuyPlan(stock.ticker) ? '✓ In Buy Plan 已在买入计划' : '+ Add to Buy Plan 加入买入计划' }}
+              </button>
+            }
           </div>
 
           @if (priceStats(); as ps) {
@@ -294,9 +309,13 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
           }
 
           <app-buy-cost-calculator
+            [stockCode]="cleanCode(stock.ticker)"
+            [stockName]="stock.name || cleanCode(stock.ticker)"
             [price]="stock.price"
             [dividendYield]="stock.dividend_yield"
             [sector]="stock.sector"
+            [showRecordButton]="true"
+            (recordBuy)="onRecordToPortfolio($event)"
           />
         </div>
       }
@@ -544,6 +563,8 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
 })
 export class StockModalComponent implements OnChanges {
   private readonly screener = inject(ScreenerService, { optional: true });
+  readonly portfolio = inject(PortfolioService, { optional: true });
+  private readonly router = inject(Router, { optional: true });
 
   @Input() stock: StockMetrics | null = null;
   @Input() inWatchlist = false;
@@ -571,6 +592,56 @@ export class StockModalComponent implements OnChanges {
     } else {
       this.historyPoints.set([]);
       if (dlg && dlg.open) dlg.close();
+    }
+  }
+
+  cleanCode(ticker: string): string {
+    return normalizeBursaCode(ticker);
+  }
+
+  inBuyPlan(ticker: string): boolean {
+    return this.portfolio?.hasTarget(ticker) ?? false;
+  }
+
+  toggleBuyPlan(s: StockMetrics): void {
+    if (!this.portfolio) return;
+    if (this.portfolio.hasTarget(s.ticker)) {
+      this.portfolio.removeBuyTarget(s.ticker);
+    } else {
+      this.portfolio.addBuyTarget({
+        code: s.ticker,
+        name: s.name || this.cleanCode(s.ticker),
+        refPrice: s.price ?? 1,
+        plannedLots: defaultLotsForPrice(s.price),
+        refYieldPct: s.dividend_yield !== null ? Number((s.dividend_yield * 100).toFixed(2)) : 0,
+        sector: s.sector ?? 'Other',
+        notes: `${s.stars}★ Cold Eye Screener pick`,
+      });
+    }
+  }
+
+  onRecordToPortfolio(ev: {
+    code: string;
+    name: string;
+    price: number;
+    lots: number;
+    accountType: BrokerAccountType;
+    brokerage: number;
+    clearingFee: number;
+    stampDuty: number;
+  }): void {
+    if (this.portfolio) {
+      this.portfolio.setPendingDraft({
+        ...ev,
+        yieldPct:
+          this.stock?.dividend_yield !== null && this.stock?.dividend_yield !== undefined
+            ? Number((this.stock.dividend_yield * 100).toFixed(2))
+            : null,
+      });
+    }
+    this.close();
+    if (this.router) {
+      void this.router.navigate(['/portfolio']).catch(() => {});
     }
   }
 
@@ -610,8 +681,15 @@ export class StockModalComponent implements OnChanges {
   }
 
   close(): void {
-    this.dialogRef?.nativeElement.close();
+    const dlg = this.dialogRef?.nativeElement;
+    if (dlg?.open) dlg.close();
     this.closed.emit();
+  }
+
+  onNativeClose(): void {
+    if (this.stock) {
+      this.closed.emit();
+    }
   }
 
   onCancel(event: Event): void {
@@ -620,7 +698,16 @@ export class StockModalComponent implements OnChanges {
   }
 
   onBackdropClick(event: MouseEvent): void {
-    if (event.target === this.dialogRef?.nativeElement) {
+    const dlg = this.dialogRef?.nativeElement;
+    if (!dlg || event.target !== dlg) return;
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const rect = dlg.getBoundingClientRect();
+    const isDialogContent =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+    if (!isDialogContent) {
       this.close();
     }
   }

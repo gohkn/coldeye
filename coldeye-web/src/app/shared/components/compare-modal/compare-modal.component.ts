@@ -8,6 +8,8 @@ import { StockMetrics } from '../../../core/models/screener.models';
     <dialog
       #dialogEl
       class="compare-dialog"
+      closedby="any"
+      (close)="onNativeClose()"
       (cancel)="onCancel($event)"
       (click)="onBackdropClick($event)"
       aria-labelledby="compare-modal-title"
@@ -17,9 +19,9 @@ import { StockMetrics } from '../../../core/models/screener.models';
           <div class="dialog-header">
             <div>
               <span class="mono-label">Side-by-Side Comparison · 对比分析</span>
-              <h2 id="compare-modal-title" class="dialog-title">
+              <h1 id="compare-modal-title" class="dialog-title">
                 Comparing {{ stocks.length }} Bursa Malaysia Stocks
-              </h2>
+              </h1>
             </div>
             <button type="button" class="close-btn" (click)="close()" aria-label="Close comparison">✕</button>
           </div>
@@ -237,8 +239,15 @@ export class CompareModalComponent implements OnChanges {
   }
 
   close(): void {
-    this.dialogRef?.nativeElement.close();
+    const dlg = this.dialogRef?.nativeElement;
+    if (dlg?.open) dlg.close();
     this.closed.emit();
+  }
+
+  onNativeClose(): void {
+    if (this.open) {
+      this.closed.emit();
+    }
   }
 
   onCancel(event: Event): void {
@@ -247,7 +256,16 @@ export class CompareModalComponent implements OnChanges {
   }
 
   onBackdropClick(event: MouseEvent): void {
-    if (event.target === this.dialogRef?.nativeElement) {
+    const dlg = this.dialogRef?.nativeElement;
+    if (!dlg || event.target !== dlg) return;
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const rect = dlg.getBoundingClientRect();
+    const isDialogContent =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+    if (!isDialogContent) {
       this.close();
     }
   }

@@ -226,6 +226,11 @@ body {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
+
+  &:user-invalid,
+  &[aria-invalid='true'] {
+    border-color: var(--pastel-pink-ink);
+  }
 }
 
 .btn {
@@ -592,5 +597,69 @@ body {
   gap: 6px;
 }
 
+/* Native top-layer scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
 
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
 
+/* Mobile-first responsive card tables via container queries */
+.table-wrapper--cards {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+@container (width < 680px) {
+  .table-wrapper--cards .data-table {
+    min-inline-size: 0;
+  }
+
+  .table-wrapper--cards .data-table,
+  .table-wrapper--cards .data-table thead,
+  .table-wrapper--cards .data-table tbody,
+  .table-wrapper--cards .data-table tr,
+  .table-wrapper--cards .data-table th,
+  .table-wrapper--cards .data-table td {
+    display: block;
+  }
+
+  .table-wrapper--cards .data-table thead {
+    display: none;
+  }
+
+  .table-wrapper--cards .data-table tbody tr {
+    margin: 12px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    background: var(--card);
+  }
+
+  .table-wrapper--cards .data-table tbody th,
+  .table-wrapper--cards .data-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-align: right;
+    max-width: none;
+  }
+
+  .table-wrapper--cards .data-table tbody th[scope='row'] {
+    background: var(--bg-subtle);
+    justify-content: flex-start;
+  }
+
+  .table-wrapper--cards .data-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-align: left;
+  }
+}

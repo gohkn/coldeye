@@ -7,6 +7,7 @@ interface ScatterPoint {
   cy: number;
   color: string;
   radius: number;
+  clipped: boolean;
 }
 
 interface BarItem {
@@ -120,6 +121,14 @@ interface BarItem {
                     (click)="selectStock.emit(pt.stock)"
                     (keydown.enter)="selectStock.emit(pt.stock)"
                   >
+                    @if (pt.clipped) {
+                      <circle
+                        [attr.cx]="pt.cx"
+                        [attr.cy]="pt.cy"
+                        [attr.r]="pt.radius + 3.5"
+                        class="clipped-ring"
+                      />
+                    }
                     <circle
                       [attr.cx]="pt.cx"
                       [attr.cy]="pt.cy"
@@ -139,6 +148,9 @@ interface BarItem {
               @if (hovered(); as h) {
                 <div class="scatter-tooltip">
                   <strong>{{ h.stock.ticker }}</strong> · {{ h.stock.name || h.stock.ticker }}
+                  @if (h.clipped) {
+                    <span class="badge badge--orange">Clamped to axis edge</span>
+                  }
                   <div class="tooltip-metrics tabular">
                     <span>{{ h.stock.stars }}★</span>
                     <span>PER: {{ h.stock.per !== null ? h.stock.per.toFixed(1) + 'x' : '—' }}</span>
@@ -365,6 +377,18 @@ interface BarItem {
 
     .point-group {
       cursor: pointer;
+
+      &:focus-visible circle.scatter-dot {
+        stroke: var(--accent);
+        stroke-width: 3;
+      }
+    }
+
+    .clipped-ring {
+      fill: none;
+      stroke: var(--pastel-orange-ink);
+      stroke-width: 1.4;
+      stroke-dasharray: 2 2;
     }
 
     .scatter-dot {
@@ -527,15 +551,18 @@ export class ScreenerChartsComponent {
     this.stocksSignal()
       .filter((s) => s.per !== null && s.dividend_yield !== null)
       .map((stock) => {
+        const perVal = stock.per ?? 0;
         const yPct = (stock.dividend_yield ?? 0) * 100;
         const isWin = stock.stars >= 4 && stock.valuation_pass;
         const isNear = stock.stars >= 4 && !stock.valuation_pass;
+        const clipped = perVal > this.chartMaxX || yPct > this.chartMaxY || perVal < this.chartMinX;
         return {
           stock,
-          cx: this.mapX(stock.per ?? 0),
+          cx: this.mapX(perVal),
           cy: this.mapY(yPct),
           color: isWin ? '#15803d' : isNear ? '#d97706' : '#64748b',
           radius: isWin ? 7 : 5.5,
+          clipped,
         };
       }),
   );

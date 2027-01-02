@@ -56,4 +56,16 @@ describe('ScreenerChartsComponent', () => {
     expect(emittedStar).toBe(5);
     expect(emittedSector).toBeTruthy();
   });
+
+  it('marks out-of-range scatter points as clipped with a visual ring', () => {
+    const fixture = TestBed.createComponent(ScreenerChartsComponent);
+    const comp = fixture.componentInstance;
+    comp.stocks = [{ ...SNAPSHOT_STOCKS[0], per: 48.0, dividend_yield: 0.03 }];
+    fixture.detectChanges();
+
+    expect(comp.scatterPoints()[0].clipped).toBe(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('circle.clipped-ring').length).toBe(1);
+  });
 });
+

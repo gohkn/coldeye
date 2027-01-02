@@ -8,6 +8,7 @@ individual Bursa Malaysia tickers, and read CSV results from `./data/`.
 
 from __future__ import annotations
 
+import ast
 import math
 from dataclasses import asdict
 from pathlib import Path
@@ -71,8 +72,60 @@ COLD_EYE_QUOTES: list[dict[str, str]] = [
     },
 ]
 
+_LIST_FIELDS = {"data_warnings", "price_history"}
+_BOOL_FIELDS = {
+    "valuation_pass",
+    "data_sufficient",
+    "star1_management",
+    "star2_growth",
+    "star3_stability",
+    "star4_financial_strength",
+    "star5_scale",
+}
 
-def _clean_value(v: Any) -> Any:
+
+def _normalize_ticker(raw: str) -> str:
+    clean = raw.strip().upper()
+    return clean if clean.endswith(".KL") else f"{clean}.KL"
+
+
+def _parse_list_value(v: Any) -> list[Any]:
+    if isinstance(v, list):
+        return v
+    if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))):
+        return []
+    if isinstance(v, str):
+        text = v.strip()
+        if not text:
+            return []
+        try:
+            parsed = ast.literal_eval(text)
+            if isinstance(parsed, list):
+                return parsed
+        except (ValueError, SyntaxError):
+            return [text]
+    return []
+
+
+def _parse_bool_value(v: Any) -> bool | None:
+    if isinstance(v, bool):
+        return v
+    if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))):
+        return None
+    if isinstance(v, str):
+        low = v.strip().lower()
+        if low in {"true", "1", "yes"}:
+            return True
+        if low in {"false", "0", "no"}:
+            return False
+    return bool(v)
+
+
+def _clean_value(v: Any, key: str | None = None) -> Any:
+    if key in _LIST_FIELDS:
+        return _parse_list_value(v)
+    if key in _BOOL_FIELDS:
+        return _parse_bool_value(v)
     if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
         return None
     if isinstance(v, Path):
@@ -81,7 +134,7 @@ def _clean_value(v: Any) -> Any:
 
 
 def _clean_record(row: dict[str, Any]) -> dict[str, Any]:
-    return {k: _clean_value(v) for k, v in row.items()}
+    return {k: _clean_value(v, k) for k, v in row.items()}
 
 
 def _metrics_to_dict(m: ColdEyeMetrics) -> dict[str, Any]:
@@ -97,8 +150,13 @@ class ScreenRequest(BaseModel):
     min_stars: int = Field(default=4, ge=0, le=5)
     no_valuation_filter: bool = False
     min_roe: float | None = None
+    min_revenue_cagr: float | None = None
+    min_eps_cagr: float | None = None
     max_per: float | None = None
     min_dividend_yield: float | None = None
+    max_dividend_yield: float | None = None
+    min_payout_ratio: float | None = None
+    max_payout_ratio: float | None = None
     max_debt_to_equity: float | None = None
     max_price_to_nta: float | None = None
     min_market_cap_myr: float | None = None
@@ -165,6 +223,10 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
             }
 
         df = pd.read_csv(full_path)
+        if "valuation_pass" in df.columns:
+            df["valuation_pass"] = df["valuation_pass"].map(
+                lambda x: bool(_parse_bool_value(x))
+            )
         winners_df = summarize(df, min_stars=min_stars)
         full_records = [_clean_record(r) for r in df.to_dict(orient="records")]
         winner_records = [_clean_record(r) for r in winners_df.to_dict(orient="records")]
@@ -179,28 +241,27 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
     @app.post("/api/screen")
     def run_screen(req: ScreenRequest) -> dict[str, Any]:
         overrides: dict[str, Any] = {}
-        if req.min_roe is not None:
-            overrides["min_roe"] = req.min_roe
-        if req.max_per is not None:
-            overrides["max_per"] = req.max_per
-        if req.min_dividend_yield is not None:
-            overrides["min_dividend_yield"] = req.min_dividend_yield
-        if req.max_debt_to_equity is not None:
-            overrides["max_debt_to_equity"] = req.max_debt_to_equity
-        if req.max_price_to_nta is not None:
-            overrides["max_price_to_nta"] = req.max_price_to_nta
-        if req.min_market_cap_myr is not None:
-            overrides["min_market_cap_myr"] = req.min_market_cap_myr
-        if req.min_profitable_years is not None:
-            overrides["min_profitable_years"] = req.min_profitable_years
+        for field_name in (
+            "min_roe",
+            "min_revenue_cagr",
+            "min_eps_cagr",
+            "max_per",
+            "min_dividend_yield",
+            "max_dividend_yield",
+            "min_payout_ratio",
+            "max_payout_ratio",
+            "max_debt_to_equity",
+            "max_price_to_nta",
+            "min_market_cap_myr",
+            "min_profitable_years",
+        ):
+            val = getattr(req, field_name)
+            if val is not None:
+                overrides[field_name] = val
 
         cfg = ColdEyeConfig(**{**base_cfg.__dict__, **overrides})
         ticker_list = req.tickers if req.tickers else (cfg.tickers or DEFAULT_TICKERS)
-        ticker_list = [
-            t.strip().upper() if t.strip().upper().endswith(".KL") else f"{t.strip().upper()}.KL"
-            for t in ticker_list
-            if t.strip()
-        ]
+        ticker_list = [_normalize_ticker(t) for t in ticker_list if t.strip()]
 
         df = screen(ticker_list, cfg)
         cfg.output_dir.mkdir(parents=True, exist_ok=True)
@@ -227,9 +288,7 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
 
     @app.get("/api/stocks/{ticker}")
     def get_stock(ticker: str) -> dict[str, Any]:
-        normalized = ticker.strip().upper()
-        if not normalized.endswith(".KL"):
-            normalized = f"{normalized}.KL"
+        normalized = _normalize_ticker(ticker)
         m = fetch_metrics(normalized)
         m = evaluate(m, base_cfg)
         if not m.name and m.price is None:
@@ -238,9 +297,7 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
 
     @app.get("/api/stocks/{ticker}/history")
     def get_stock_history(ticker: str, period: str = "1y", interval: str = "1wk") -> dict[str, Any]:
-        normalized = ticker.strip().upper()
-        if not normalized.endswith(".KL"):
-            normalized = f"{normalized}.KL"
+        normalized = _normalize_ticker(ticker)
         points = fetch_price_history(normalized, period=period, interval=interval)
         return {"ticker": normalized, "period": period, "points": points}
 

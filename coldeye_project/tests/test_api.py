@@ -49,7 +49,7 @@ def test_results_from_csv(tmp_path):
                 "roe": 0.12,
                 "revenue_cagr": 0.05,
                 "eps_cagr": 0.06,
-                "profitable_years": 5,
+                "profitable_years": 4,
                 "debt_to_equity": 0.4,
                 "free_cash_flow": 5e9,
                 "per": 12.0,
@@ -57,16 +57,39 @@ def test_results_from_csv(tmp_path):
                 "payout_ratio": 0.55,
                 "stars": 5,
                 "valuation_pass": True,
-            }
+                "data_warnings": [],
+            },
+            {
+                "ticker": "3026.KL",
+                "name": "Dutch Lady",
+                "sector": "Consumer Defensive",
+                "price": 30.0,
+                "market_cap": 1.9e9,
+                "roe": 0.20,
+                "revenue_cagr": 0.04,
+                "eps_cagr": 0.04,
+                "profitable_years": 4,
+                "debt_to_equity": 0.2,
+                "free_cash_flow": 1e8,
+                "per": 14.6,
+                "dividend_yield": 0.027,
+                "payout_ratio": 0.27,
+                "stars": 4,
+                "valuation_pass": False,
+                "data_warnings": ["Payout 27.0% vs Yield×PER 39.4% (>10pp gap)"],
+            },
         ]
     )
     df.to_csv(tmp_path / cfg.full_csv, index=False)
 
     endpoints = _route_endpoints(create_app(cfg))
     body = endpoints["/api/results"](min_stars=4)
-    assert body["total"] == 1
+    assert body["total"] == 2
     assert body["winners_count"] == 1
     assert body["winners"][0]["ticker"] == "1295.KL"
+    assert body["full"][0]["data_warnings"] == []
+    assert isinstance(body["full"][0]["valuation_pass"], bool)
+    assert body["full"][1]["data_warnings"] == ["Payout 27.0% vs Yield×PER 39.4% (>10pp gap)"]
 
 
 def test_stock_history_endpoint(tmp_path, monkeypatch):
@@ -79,7 +102,8 @@ def test_stock_history_endpoint(tmp_path, monkeypatch):
         ],
     )
     endpoints = _route_endpoints(create_app(cfg))
-    res = endpoints["/api/stocks/{ticker}/history"]("1295")
+    res = endpoints["/api/stocks/{ticker}/history"](" 1295.kl ")
     assert res["ticker"] == "1295.KL"
     assert len(res["points"]) == 2
+
 

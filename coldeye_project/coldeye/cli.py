@@ -198,37 +198,46 @@ def info(ticker: str, config: Path | None) -> None:
     _setup_logging(False)
     cfg = ColdEyeConfig.from_yaml(config) if config else ColdEyeConfig.from_env()
 
-    if not ticker.endswith(".KL"):
-        ticker = f"{ticker}.KL"
+    normalized = ticker.strip().upper()
+    if not normalized.endswith(".KL"):
+        normalized = f"{normalized}.KL"
 
-    console.print(f"\n[bold cyan]Fetching {ticker}...[/bold cyan]")
-    m = fetch_metrics(ticker)
+    console.print(f"\n[bold cyan]Fetching {normalized}...[/bold cyan]")
+    m = fetch_metrics(normalized)
     m = evaluate(m, cfg)
 
-    if not m.name:
-        console.print(f"[red]✗ Could not fetch data for {ticker}[/red]")
+    if not m.name and m.price is None:
+        console.print(f"[red]✗ Could not fetch data for {normalized}[/red]")
         sys.exit(1)
 
-    console.rule(f"[bold red]{m.name} ({m.ticker})")
+    console.rule(f"[bold red]{m.name or m.ticker} ({m.ticker})")
 
     # Identity
     info_tbl = Table(show_header=False, box=None, padding=(0, 2))
     info_tbl.add_column(style="dim")
     info_tbl.add_column()
     info_tbl.add_row("Sector", m.sector or "—")
-    info_tbl.add_row("Price", f"RM {m.price:.2f}" if m.price else "—")
+    info_tbl.add_row("Price", f"RM {m.price:.2f}" if m.price is not None else "—")
     info_tbl.add_row("Market Cap", _fmt_money(m.market_cap))
+    if m.data_period:
+        info_tbl.add_row("Data Period", m.data_period)
     console.print(info_tbl)
 
     # Stars
     console.print(f"\n[bold]Cold Eye Star Rating: {_stars_str(m.stars)} ({m.stars}/5)[/bold]\n")
 
+    is_fin_exempt = m.sector in ("Financial Services", "Real Estate")
+    star4_desc = (
+        f"⭐4 Financial Strength (D/E≤{cfg.max_debt_to_equity:g}, FCF exempt)"
+        if is_fin_exempt
+        else f"⭐4 Financial Strength (D/E≤{cfg.max_debt_to_equity:g}, FCF+)"
+    )
     star_labels = {
-        "star1_management": "⭐1 Management (ROE ≥ 10%)",
-        "star2_growth": "⭐2 Growth (Rev & EPS CAGR)",
-        "star3_stability": "⭐3 Earnings Stability (≥5y +EPS)",
-        "star4_financial_strength": "⭐4 Financial Strength (D/E≤1, FCF+)",
-        "star5_scale": "⭐5 Scale (MCap ≥ RM 1B)",
+        "star1_management": f"⭐1 Management (ROE ≥ {cfg.min_roe:.0%})",
+        "star2_growth": f"⭐2 Growth (Rev ≥ {cfg.min_revenue_cagr:.0%} & EPS ≥ {cfg.min_eps_cagr:.0%})",
+        "star3_stability": f"⭐3 Earnings Stability (≥{cfg.min_profitable_years}y +EPS)",
+        "star4_financial_strength": star4_desc,
+        "star5_scale": f"⭐5 Scale (MCap ≥ {_fmt_money(cfg.min_market_cap_myr)})",
     }
     star_tbl = Table(show_header=False, box=None, padding=(0, 2))
     star_tbl.add_column()
@@ -240,23 +249,38 @@ def info(ticker: str, config: Path | None) -> None:
     console.print(star_tbl)
 
     # Valuation
-    console.print(
-        f"\n[bold]Valuation Rules:[/bold] "
-        f"{'[green]PASS[/green]' if m.valuation_pass else '[red]FAIL[/red]'}"
-    )
+    status_badge = {
+        "pass": "[green]PASS[/green]",
+        "insufficient": "[yellow]INSUFFICIENT DATA[/yellow]",
+    }.get(m.valuation_status, "[red]FAIL[/red]")
+    console.print(f"\n[bold]Valuation Rules:[/bold] {status_badge}")
     val_tbl = Table(show_header=False, box=None, padding=(0, 2))
     val_tbl.add_column(style="dim")
     val_tbl.add_column()
-    val_tbl.add_row("PER (本益比)", f"{m.per:.2f}" if m.per else "—")
+    val_tbl.add_row("PER (本益比)", f"{m.per:.2f}" if m.per is not None else "—")
     val_tbl.add_row("Dividend Yield (周息率)", _fmt_pct(m.dividend_yield))
     val_tbl.add_row("Payout Ratio", _fmt_pct(m.payout_ratio))
+    val_tbl.add_row("Price / NTA", f"{m.price_to_nta:.2f}x" if m.price_to_nta is not None else "—")
+    val_tbl.add_row(
+        "Dividend Streak",
+        f"{m.dividend_streak_years} yrs" if m.dividend_streak_years is not None else "—",
+    )
+    val_tbl.add_row("5Y DPS CAGR", _fmt_pct(m.dps_cagr_5y))
     val_tbl.add_row("ROE", _fmt_pct(m.roe))
-    val_tbl.add_row("Debt/Equity", f"{m.debt_to_equity:.2f}" if m.debt_to_equity else "—")
-    val_tbl.add_row("Free Cash Flow", _fmt_money(m.free_cash_flow))
+    val_tbl.add_row("Debt/Equity", f"{m.debt_to_equity:.2f}" if m.debt_to_equity is not None else "—")
+    val_tbl.add_row(
+        "Free Cash Flow",
+        "Exempt (Fin/REIT)" if is_fin_exempt else _fmt_money(m.free_cash_flow),
+    )
     val_tbl.add_row("Revenue CAGR", _fmt_pct(m.revenue_cagr))
     val_tbl.add_row("EPS CAGR", _fmt_pct(m.eps_cagr))
     val_tbl.add_row("Profitable Years", str(m.profitable_years))
     console.print(val_tbl)
+
+    if m.data_warnings:
+        console.print("\n[bold yellow]⚠ Data Warnings:[/bold yellow]")
+        for w in m.data_warnings:
+            console.print(f"  • {w}")
 
 
 @cli.command()

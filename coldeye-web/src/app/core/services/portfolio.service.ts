@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import {
   BuyTarget,
   HoldingSummary,
+  PendingBuyDraft,
   PortfolioDividend,
   PortfolioState,
   PortfolioTransaction,
@@ -103,9 +104,18 @@ function makeId(): string {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+interface CycleLedger {
+  name: string;
+  sharesHeld: number;
+  costPool: number;
+  cycleBuyCost: number;
+  realisedPl: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PortfolioService {
   readonly state = signal<PortfolioState>(this.loadFromStorage());
+  readonly pendingDraft = signal<PendingBuyDraft | null>(null);
 
   readonly transactionsSorted = computed(() =>
     [...this.state().transactions].sort((a, b) => b.date.localeCompare(a.date)),
@@ -137,42 +147,62 @@ export class PortfolioService {
     ),
   );
 
-  readonly holdings = computed<HoldingSummary[]>(() => {
+  /** Chronological weighted-average-cost ledger per ticker (resets cost pool on full exit). */
+  private readonly ledgerByCode = computed<Map<string, CycleLedger>>(() => {
     const st = this.state();
-    const divMap = this.dividendsByCode();
-    const grouped = new Map<
-      string,
-      { name: string; buyShares: number; buyTotal: number; sellShares: number }
-    >();
+    // Transactions are stored newest-first; reverse to restore insertion chronological order before date sort
+    const chronological = [...st.transactions]
+      .reverse()
+      .sort((a, b) => a.date.localeCompare(b.date));
 
-    for (const tx of st.transactions) {
+    const grouped = new Map<string, CycleLedger>();
+    for (const tx of chronological) {
       const code = normalizeBursaCode(tx.code);
       const cur = grouped.get(code) ?? {
         name: tx.name || code,
-        buyShares: 0,
-        buyTotal: 0,
-        sellShares: 0,
+        sharesHeld: 0,
+        costPool: 0,
+        cycleBuyCost: 0,
+        realisedPl: 0,
       };
-      if (!cur.name && tx.name) cur.name = tx.name;
+      if (tx.name) cur.name = tx.name;
+
       if (tx.type === 'buy') {
-        cur.buyShares += tx.shares;
-        cur.buyTotal += tx.total;
+        cur.sharesHeld += tx.shares;
+        cur.costPool += tx.total;
+        cur.cycleBuyCost += tx.total;
       } else {
-        cur.sellShares += tx.shares;
+        const sellQty = Math.min(tx.shares, Math.max(0, cur.sharesHeld));
+        const avgCost = cur.sharesHeld > 0 ? cur.costPool / cur.sharesHeld : 0;
+        const costRemoved = avgCost * sellQty;
+        cur.realisedPl = round2(cur.realisedPl + (tx.total - costRemoved));
+        cur.sharesHeld = Math.max(0, cur.sharesHeld - tx.shares);
+        if (cur.sharesHeld === 0) {
+          cur.costPool = 0;
+          cur.cycleBuyCost = 0;
+        } else {
+          cur.costPool = Math.max(0, cur.costPool - costRemoved);
+        }
       }
       grouped.set(code, cur);
     }
+    return grouped;
+  });
+
+  readonly holdings = computed<HoldingSummary[]>(() => {
+    const st = this.state();
+    const divMap = this.dividendsByCode();
+    const ledger = this.ledgerByCode();
 
     const list: HoldingSummary[] = [];
-    for (const [code, g] of grouped.entries()) {
-      const sharesHeld = g.buyShares - g.sellShares;
-      if (sharesHeld <= 0) continue;
+    for (const [code, g] of ledger.entries()) {
+      if (g.sharesHeld <= 0) continue;
 
-      const avgCostPerShare = g.buyShares > 0 ? g.buyTotal / g.buyShares : 0;
-      const costBasisHeld = round2(avgCostPerShare * sharesHeld);
-      const totalBuyCost = round2(g.buyTotal);
+      const avgCostPerShare = g.sharesHeld > 0 ? g.costPool / g.sharesHeld : 0;
+      const costBasisHeld = round2(avgCostPerShare * g.sharesHeld);
+      const totalBuyCost = round2(g.cycleBuyCost);
       const latestPrice = st.latestPrices[code] ?? null;
-      const marketValue = latestPrice !== null && latestPrice > 0 ? round2(latestPrice * sharesHeld) : null;
+      const marketValue = latestPrice !== null && latestPrice > 0 ? round2(latestPrice * g.sharesHeld) : null;
       const unrealisedPl = marketValue !== null ? round2(marketValue - costBasisHeld) : null;
       const unrealisedPlPct =
         unrealisedPl !== null && costBasisHeld > 0 ? (unrealisedPl / costBasisHeld) * 100 : null;
@@ -183,11 +213,12 @@ export class PortfolioService {
       list.push({
         code,
         name: g.name,
-        shares: sharesHeld,
-        lots: sharesHeld / 100,
+        shares: g.sharesHeld,
+        lots: g.sharesHeld / 100,
         avgCostPerShare,
         totalBuyCost,
         costBasisHeld,
+        realisedPl: round2(g.realisedPl),
         latestPrice,
         marketValue,
         unrealisedPl,
@@ -204,6 +235,10 @@ export class PortfolioService {
     this.holdings().reduce((sum, h) => sum + h.shares, 0),
   );
 
+  readonly totalCostBasisHeld = computed(() =>
+    round2(this.holdings().reduce((sum, h) => sum + h.costBasisHeld, 0)),
+  );
+
   readonly totalMarketValue = computed(() => {
     const hs = this.holdings();
     if (hs.length === 0) return 0;
@@ -212,11 +247,25 @@ export class PortfolioService {
     );
   });
 
+  readonly totalUnrealisedPl = computed(() =>
+    round2(this.holdings().reduce((sum, h) => sum + (h.unrealisedPl ?? 0), 0)),
+  );
+
+  readonly totalRealisedPl = computed(() => {
+    let total = 0;
+    for (const g of this.ledgerByCode().values()) {
+      total += g.realisedPl;
+    }
+    return round2(total);
+  });
+
   readonly bankGuardTriggered = computed(() => {
     const targets = this.state().targets;
-    const allTargetsResolved = targets.every((t) => t.status !== 'pending');
-    const boughtBankTargets = targets.filter((t) => t.status === 'bought').length;
-    return allTargetsResolved && boughtBankTargets >= 3;
+    const bankTargets = targets.filter((t) => t.sector === 'Financial Services');
+    if (bankTargets.length === 0) return false;
+    const allBanksResolved = bankTargets.every((t) => t.status !== 'pending');
+    const boughtBankTargets = bankTargets.filter((t) => t.status === 'bought').length;
+    return allBanksResolved && boughtBankTargets >= 3;
   });
 
   readonly nextTarget = computed(() => {
@@ -232,7 +281,9 @@ export class PortfolioService {
       accountType: acct,
       dividendYieldPct: t.refYieldPct,
     });
-    const estTotalCost = round2(est.contractValue + round2(est.brokerage) + round2(est.clearingFee) + round2(est.stampDuty));
+    const estTotalCost = round2(
+      est.contractValue + round2(est.brokerage) + round2(est.clearingFee) + round2(est.stampDuty),
+    );
     const cash = this.state().settings.cashBalance;
     const shortfall =
       cash !== null && cash !== undefined && Number.isFinite(cash)
@@ -248,6 +299,9 @@ export class PortfolioService {
   readonly knownNamesMap = computed<Record<string, string>>(() => {
     const map: Record<string, string> = {};
     for (const t of SEED_BUY_TARGETS) map[t.code] = t.name;
+    for (const t of this.state().targets) {
+      if (t.name) map[normalizeBursaCode(t.code)] = t.name;
+    }
     for (const w of WATCH_ONLY_STOCKS) map[w.code] = w.name;
     for (const tx of this.state().transactions) {
       if (tx.name) map[normalizeBursaCode(tx.code)] = tx.name;
@@ -257,6 +311,63 @@ export class PortfolioService {
 
   lookupName(code: string): string {
     return this.knownNamesMap()[normalizeBursaCode(code)] ?? '';
+  }
+
+  hasTarget(code: string): boolean {
+    const clean = normalizeBursaCode(code);
+    return this.state().targets.some((t) => normalizeBursaCode(t.code) === clean);
+  }
+
+  setPendingDraft(draft: PendingBuyDraft | null): void {
+    this.pendingDraft.set(draft);
+  }
+
+  consumePendingDraft(): PendingBuyDraft | null {
+    const d = this.pendingDraft();
+    this.pendingDraft.set(null);
+    return d;
+  }
+
+  addBuyTarget(input: {
+    code: string;
+    name: string;
+    refPrice: number;
+    plannedLots: number;
+    refYieldPct: number;
+    sector?: string;
+    notes?: string;
+  }): BuyTarget {
+    const clean = normalizeBursaCode(input.code);
+    const lots = Math.max(1, Math.floor(input.plannedLots || 1));
+    const existing = this.state().targets.find((t) => normalizeBursaCode(t.code) === clean);
+    if (existing) {
+      return existing;
+    }
+    const maxPriority = this.state().targets.reduce((m, t) => Math.max(m, t.priority), 0);
+    const target: BuyTarget = {
+      priority: maxPriority + 1,
+      code: clean,
+      name: input.name.trim() || clean,
+      refPrice: round2(Math.max(0.01, input.refPrice || 1)),
+      plannedLots: lots,
+      refYieldPct: round2(Math.max(0, input.refYieldPct || 0)),
+      sector: input.sector?.trim() || 'Other',
+      notes: input.notes?.trim() || 'Added from Cold Eye Screener',
+      status: 'pending',
+    };
+    this.updateState((prev) => ({
+      ...prev,
+      targets: [...prev.targets, target],
+    }));
+    return target;
+  }
+
+  removeBuyTarget(code: string): void {
+    const clean = normalizeBursaCode(code);
+    this.updateState((prev) => ({
+      ...prev,
+      targets: prev.targets.filter((t) => normalizeBursaCode(t.code) !== clean),
+    }));
   }
 
   computeTransactionFees(price: number, lots: number, accountType?: BrokerAccountType): {
@@ -279,19 +390,23 @@ export class PortfolioService {
     input: Omit<PortfolioTransaction, 'id' | 'shares' | 'total'>,
   ): PortfolioTransaction {
     const code = normalizeBursaCode(input.code);
-    const shares = Math.max(1, Math.floor(input.lots)) * 100;
+    const lots = Math.max(1, Math.floor(input.lots));
+    const shares = lots * 100;
     const contract = input.price * shares;
-    const feeSum = round2(input.brokerage + input.clearingFee + input.stampDuty);
+    const brokerage = round2(Math.max(0, input.brokerage));
+    const clearingFee = round2(Math.max(0, input.clearingFee));
+    const stampDuty = round2(Math.max(0, input.stampDuty));
+    const feeSum = round2(brokerage + clearingFee + stampDuty);
     const total = input.type === 'buy' ? round2(contract + feeSum) : round2(contract - feeSum);
     const tx: PortfolioTransaction = {
       ...input,
       id: makeId(),
       code,
-      lots: Math.max(1, Math.floor(input.lots)),
+      lots,
       shares,
-      brokerage: round2(input.brokerage),
-      clearingFee: round2(input.clearingFee),
-      stampDuty: round2(input.stampDuty),
+      brokerage,
+      clearingFee,
+      stampDuty,
       total,
     };
 
@@ -299,7 +414,9 @@ export class PortfolioService {
       const nextTargets =
         tx.type === 'buy'
           ? prev.targets.map((t) =>
-              t.code === code && t.status === 'pending' ? { ...t, status: 'bought' as const } : t,
+              normalizeBursaCode(t.code) === code && t.status === 'pending'
+                ? { ...t, status: 'bought' as const }
+                : t,
             )
           : prev.targets;
 
@@ -321,24 +438,36 @@ export class PortfolioService {
 
   updateTransaction(updated: PortfolioTransaction): void {
     const code = normalizeBursaCode(updated.code);
-    const shares = Math.max(1, Math.floor(updated.lots)) * 100;
+    const lots = Math.max(1, Math.floor(updated.lots));
+    const shares = lots * 100;
     const contract = updated.price * shares;
-    const feeSum = round2(updated.brokerage + updated.clearingFee + updated.stampDuty);
+    const brokerage = round2(Math.max(0, updated.brokerage));
+    const clearingFee = round2(Math.max(0, updated.clearingFee));
+    const stampDuty = round2(Math.max(0, updated.stampDuty));
+    const feeSum = round2(brokerage + clearingFee + stampDuty);
     const total = updated.type === 'buy' ? round2(contract + feeSum) : round2(contract - feeSum);
     const clean: PortfolioTransaction = {
       ...updated,
       code,
-      lots: Math.max(1, Math.floor(updated.lots)),
+      lots,
       shares,
-      brokerage: round2(updated.brokerage),
-      clearingFee: round2(updated.clearingFee),
-      stampDuty: round2(updated.stampDuty),
+      brokerage,
+      clearingFee,
+      stampDuty,
       total,
     };
 
     this.updateState((prev) => ({
       ...prev,
       transactions: prev.transactions.map((t) => (t.id === clean.id ? clean : t)),
+      targets:
+        clean.type === 'buy'
+          ? prev.targets.map((t) =>
+              normalizeBursaCode(t.code) === code && t.status === 'pending'
+                ? { ...t, status: 'bought' as const }
+                : t,
+            )
+          : prev.targets,
     }));
   }
 
@@ -374,7 +503,9 @@ export class PortfolioService {
     const clean = normalizeBursaCode(code);
     this.updateState((prev) => ({
       ...prev,
-      targets: prev.targets.map((t) => (t.code === clean ? { ...t, status } : t)),
+      targets: prev.targets.map((t) =>
+        normalizeBursaCode(t.code) === clean ? { ...t, status } : t,
+      ),
     }));
   }
 
@@ -425,35 +556,94 @@ export class PortfolioService {
     const targets =
       Array.isArray(parsed.targets) && parsed.targets.length > 0
         ? parsed.targets.map((t, idx) => {
-            const seed = SEED_BUY_TARGETS.find((s) => s.code === normalizeBursaCode(t.code));
+            const cleanCode = normalizeBursaCode(String(t.code ?? ''));
+            const seed = SEED_BUY_TARGETS.find((s) => s.code === cleanCode);
+            const validStatus: TargetStatus =
+              t.status === 'bought' || t.status === 'skipped' ? t.status : 'pending';
             return {
-              priority: t.priority ?? seed?.priority ?? idx + 1,
-              code: normalizeBursaCode(t.code),
-              name: t.name || seed?.name || t.code,
-              refPrice: t.refPrice ?? seed?.refPrice ?? 0,
-              plannedLots: t.plannedLots ?? seed?.plannedLots ?? 1,
-              refYieldPct: t.refYieldPct ?? seed?.refYieldPct ?? 0,
-              sector: t.sector ?? seed?.sector ?? 'Other',
-              notes: t.notes ?? seed?.notes ?? '',
-              status: t.status ?? 'pending',
+              priority: Number.isFinite(Number(t.priority)) ? Number(t.priority) : (seed?.priority ?? idx + 1),
+              code: cleanCode,
+              name: String(t.name || seed?.name || cleanCode),
+              refPrice: Number.isFinite(Number(t.refPrice)) ? Number(t.refPrice) : (seed?.refPrice ?? 0),
+              plannedLots: Math.max(1, Math.floor(Number(t.plannedLots) || seed?.plannedLots || 1)),
+              refYieldPct: Number.isFinite(Number(t.refYieldPct)) ? Number(t.refYieldPct) : (seed?.refYieldPct ?? 0),
+              sector: String(t.sector ?? seed?.sector ?? 'Other'),
+              notes: String(t.notes ?? seed?.notes ?? ''),
+              status: validStatus,
             };
           })
         : SEED_BUY_TARGETS.map((t) => ({ ...t }));
 
+    const sanitizedTx: PortfolioTransaction[] = parsed.transactions.map((tx) => {
+      const code = normalizeBursaCode(String(tx.code ?? ''));
+      const lots = Math.max(1, Math.floor(Number(tx.lots) || 1));
+      const shares = lots * 100;
+      const price = Math.max(0, Number(tx.price) || 0);
+      const brokerage = round2(Math.max(0, Number(tx.brokerage) || 0));
+      const clearingFee = round2(Math.max(0, Number(tx.clearingFee) || 0));
+      const stampDuty = round2(Math.max(0, Number(tx.stampDuty) || 0));
+      const type = tx.type === 'sell' ? 'sell' : 'buy';
+      const contract = price * shares;
+      const feeSum = round2(brokerage + clearingFee + stampDuty);
+      const total = Number.isFinite(Number(tx.total))
+        ? round2(Number(tx.total))
+        : type === 'buy'
+          ? round2(contract + feeSum)
+          : round2(contract - feeSum);
+      return {
+        id: String(tx.id || makeId()),
+        date: String(tx.date || new Date().toISOString().slice(0, 10)),
+        type,
+        code,
+        name: String(tx.name || code),
+        lots,
+        shares,
+        price,
+        brokerage,
+        clearingFee,
+        stampDuty,
+        total,
+        notes: String(tx.notes ?? ''),
+      };
+    });
+
+    const sanitizedDivs: PortfolioDividend[] = parsed.dividends.map((d) => ({
+      id: String(d.id || makeId()),
+      date: String(d.date || new Date().toISOString().slice(0, 10)),
+      code: normalizeBursaCode(String(d.code ?? '')),
+      name: String(d.name || d.code || ''),
+      amount: round2(Math.max(0, Number(d.amount) || 0)),
+      notes: String(d.notes ?? ''),
+    }));
+
+    const sanitizedPrices: Record<string, number> = {};
+    if (parsed.latestPrices && typeof parsed.latestPrices === 'object') {
+      for (const [k, v] of Object.entries(parsed.latestPrices)) {
+        const n = Number(v);
+        const cleanKey = normalizeBursaCode(k);
+        if (cleanKey && Number.isFinite(n) && n > 0) {
+          sanitizedPrices[cleanKey] = n;
+        }
+      }
+    }
+
+    const acct = parsed.settings?.accountType;
+    const validAcct =
+      acct === 'collateralised' || acct === 'offline' || acct === 'cash_upfront' ? acct : 'cash';
+    const rawCash = parsed.settings?.cashBalance;
+    const validCash =
+      rawCash !== null && rawCash !== undefined && Number.isFinite(Number(rawCash)) && Number(rawCash) >= 0
+        ? Number(rawCash)
+        : null;
+
     const next: PortfolioState = {
-      transactions: parsed.transactions.map((tx) => ({
-        ...tx,
-        code: normalizeBursaCode(tx.code),
-      })),
-      dividends: parsed.dividends.map((d) => ({
-        ...d,
-        code: normalizeBursaCode(d.code),
-      })),
-      latestPrices: parsed.latestPrices ?? {},
+      transactions: sanitizedTx,
+      dividends: sanitizedDivs,
+      latestPrices: sanitizedPrices,
       targets,
       settings: {
-        accountType: parsed.settings?.accountType ?? 'cash',
-        cashBalance: parsed.settings?.cashBalance ?? null,
+        accountType: validAcct,
+        cashBalance: validCash,
       },
     };
 
@@ -504,3 +694,4 @@ export class PortfolioService {
     }
   }
 }
+

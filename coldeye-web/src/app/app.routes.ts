@@ -1,12 +1,25 @@
 import { Routes } from '@angular/router';
-import { FrameworkComponent } from './features/framework/framework.component';
-import { PortfolioComponent } from './features/portfolio/portfolio.component';
-import { ScreenerComponent } from './features/screener/screener.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'screener', pathMatch: 'full' },
-  { path: 'screener', component: ScreenerComponent, title: 'Cold Eye Screener — KLSE Five-Star Stocks' },
-  { path: 'portfolio', component: PortfolioComponent, title: 'Cold Eye Portfolio Record — Bursa Malaysia' },
-  { path: 'framework', component: FrameworkComponent, title: 'Cold Eye Framework & Quotes' },
+  {
+    path: 'screener',
+    loadComponent: () =>
+      import('./features/screener/screener.component').then((m) => m.ScreenerComponent),
+    title: 'Cold Eye Screener — KLSE Five-Star Stocks',
+  },
+  {
+    path: 'portfolio',
+    loadComponent: () =>
+      import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent),
+    title: 'Cold Eye Portfolio Record — Bursa Malaysia',
+  },
+  {
+    path: 'framework',
+    loadComponent: () =>
+      import('./features/framework/framework.component').then((m) => m.FrameworkComponent),
+    title: 'Cold Eye Framework & Quotes',
+  },
   { path: '**', redirectTo: 'screener' },
 ];
+

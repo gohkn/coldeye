@@ -68,6 +68,7 @@ export interface HoldingSummary {
   avgCostPerShare: number;
   totalBuyCost: number;
   costBasisHeld: number;
+  realisedPl: number;
   latestPrice: number | null;
   marketValue: number | null;
   unrealisedPl: number | null;
@@ -75,3 +76,16 @@ export interface HoldingSummary {
   dividendsReceived: number;
   yieldOnCostPct: number | null;
 }
+
+export interface PendingBuyDraft {
+  code: string;
+  name: string;
+  price: number;
+  lots: number;
+  yieldPct: number | null;
+  accountType: BrokerAccountType;
+  brokerage: number;
+  clearingFee: number;
+  stampDuty: number;
+}
+

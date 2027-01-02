@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SNAPSHOT_STOCKS } from '../../../core/services/screener.service';
 import { StockModalComponent } from './stock-modal.component';
 
@@ -6,6 +7,7 @@ describe('StockModalComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StockModalComponent],
+      providers: [provideRouter([{ path: 'portfolio', component: StockModalComponent }])],
     }).compileComponents();
   });
 
@@ -52,4 +54,31 @@ describe('StockModalComponent', () => {
     expect(stats!.rangePosPct).toBeCloseTo(50.0, 1);
     expect(stats!.dots.length).toBe(3);
   });
+
+  it('adds stock to Portfolio Buy Plan and creates PendingBuyDraft on recordBuy', () => {
+    const fixture = TestBed.createComponent(StockModalComponent);
+    const comp = fixture.componentInstance;
+    const targetStock = { ...SNAPSHOT_STOCKS[5], ticker: '2089.KL', name: 'United Plantations Berhad' };
+
+    expect(comp.inBuyPlan('2089.KL')).toBe(false);
+    comp.toggleBuyPlan(targetStock);
+    expect(comp.inBuyPlan('2089.KL')).toBe(true);
+
+    comp.stock = targetStock;
+    comp.onRecordToPortfolio({
+      code: '2089',
+      name: 'United Plantations Berhad',
+      price: 31.2,
+      lots: 1,
+      accountType: 'cash_upfront',
+      brokerage: 8,
+      clearingFee: 0.94,
+      stampDuty: 4,
+    });
+    expect(comp.portfolio?.consumePendingDraft()?.code).toBe('2089');
+
+    comp.toggleBuyPlan(targetStock);
+    expect(comp.inBuyPlan('2089.KL')).toBe(false);
+  });
 });
+

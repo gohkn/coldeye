@@ -132,4 +132,87 @@ describe('PortfolioService (Spec §5 Acceptance Tests)', () => {
     expect(service.totalDividendsReceived()).toBe(21);
     expect(service.state().targets[0].status).toBe('bought');
   });
+
+  it('8. Resets cost pool after full exit so re-entry starts fresh while preserving Realised P/L', () => {
+    const f1 = service.computeTransactionFees(4.0, 1, 'cash_upfront');
+    service.addTransaction({
+      date: '2027-02-01',
+      type: 'buy',
+      code: '1295',
+      name: 'Public Bank',
+      lots: 1,
+      price: 4.0,
+      ...f1,
+      notes: 'First entry',
+    });
+    const fSell = service.computeTransactionFees(5.0, 1, 'cash_upfront');
+    service.addTransaction({
+      date: '2027-03-01',
+      type: 'sell',
+      code: '1295',
+      name: 'Public Bank',
+      lots: 1,
+      price: 5.0,
+      ...fSell,
+      notes: 'Full exit',
+    });
+    expect(service.holdings().length).toBe(0);
+    expect(service.totalRealisedPl()).toBeCloseTo(490.85 - 409.12, 2);
+
+    const f2 = service.computeTransactionFees(6.0, 1, 'cash_upfront');
+    service.addTransaction({
+      date: '2027-04-01',
+      type: 'buy',
+      code: '1295',
+      name: 'Public Bank',
+      lots: 1,
+      price: 6.0,
+      ...f2,
+      notes: 'Re-entry',
+    });
+    const holding = service.holdings()[0];
+    expect(holding.shares).toBe(100);
+    expect(holding.avgCostPerShare).toBeCloseTo(6.0918, 3);
+    expect(service.totalRealisedPl()).toBeCloseTo(81.73, 2);
+  });
+
+  it('9. Supports adding/removing Buy Targets, consuming PendingBuyDraft, and sanitizing legacy backup JSON', () => {
+    const added = service.addBuyTarget({
+      code: '5209.KL',
+      name: 'Gas Malaysia',
+      refPrice: 4.02,
+      plannedLots: 2,
+      refYieldPct: 5.7,
+      sector: 'Utilities',
+    });
+    expect(added.code).toBe('5209');
+    expect(service.hasTarget('5209')).toBe(true);
+    service.removeBuyTarget('5209');
+    expect(service.hasTarget('5209')).toBe(false);
+
+    service.setPendingDraft({
+      code: '1023',
+      name: 'CIMB Group',
+      price: 7.8,
+      lots: 1,
+      yieldPct: 5.16,
+      accountType: 'cash_upfront',
+      brokerage: 8,
+      clearingFee: 0.23,
+      stampDuty: 1,
+    });
+    expect(service.consumePendingDraft()?.code).toBe('1023');
+    expect(service.consumePendingDraft()).toBeNull();
+
+    const legacyJson = JSON.stringify({
+      transactions: [{ date: '2027-02-01', type: 'buy', code: '1295.KL', lots: 1, price: 4.67 }],
+      dividends: [],
+      latestPrices: { '1295.KL': 4.8 },
+    });
+    service.importBackupJson(legacyJson);
+    expect(service.holdings()[0].code).toBe('1295');
+    expect(service.holdings()[0].latestPrice).toBe(4.8);
+    expect(service.holdings()[0].costBasisHeld).toBe(467);
+  });
 });
+

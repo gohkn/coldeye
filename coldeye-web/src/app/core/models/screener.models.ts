@@ -81,8 +81,13 @@ export interface ScreenRequest {
   min_stars?: number;
   no_valuation_filter?: boolean;
   min_roe?: number;
+  min_revenue_cagr?: number;
+  min_eps_cagr?: number;
   max_per?: number;
   min_dividend_yield?: number;
+  max_dividend_yield?: number;
+  min_payout_ratio?: number;
+  max_payout_ratio?: number;
   max_debt_to_equity?: number;
   min_profitable_years?: number;
   max_price_to_nta?: number;

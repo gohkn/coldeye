@@ -11,19 +11,25 @@
     </div>
 
     <div class="hero__actions">
-      <form class="lookup-form" (ngSubmit)="lookupTicker()">
-        <label for="quick-ticker" class="sr-only">Lookup KLSE ticker</label>
-        <input
-          id="quick-ticker"
-          type="text"
-          class="input"
-          placeholder="Ticker e.g. 1295.KL"
-          [ngModel]="quickTicker()"
-          (ngModelChange)="quickTicker.set($event)"
-          name="quickTicker"
-        />
-        <button type="submit" class="btn btn--secondary">Inspect</button>
-      </form>
+      <search>
+        <form class="lookup-form" (ngSubmit)="lookupTicker()">
+          <label for="quick-ticker" class="sr-only">Lookup KLSE ticker</label>
+          <input
+            id="quick-ticker"
+            type="text"
+            class="input"
+            placeholder="Ticker e.g. 1295.KL"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="search"
+            [ngModel]="quickTicker()"
+            (ngModelChange)="quickTicker.set($event)"
+            name="quickTicker"
+          />
+          <button type="submit" class="btn btn--secondary">Inspect</button>
+        </form>
+      </search>
 
       <button
         type="button"
@@ -91,7 +97,7 @@
   />
 
   <!-- Filters -->
-  <section class="arch-card filters-card" aria-label="Filter controls">
+  <search class="arch-card filters-card" aria-label="Filter controls">
     <div class="presets-row">
       <span class="mono-label">Quick Views</span>
       <div class="preset-chips">
@@ -130,6 +136,9 @@
           type="search"
           class="input"
           placeholder="1295, Maybank, Utilities…"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
           [ngModel]="searchQuery()"
           (ngModelChange)="searchQuery.set($event)"
         />
@@ -310,6 +319,9 @@
             id="custom-tickers-input"
             type="text"
             class="input"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
             [placeholder]="'e.g. 1295.KL, 1155.KL, 1023.KL (leave blank for default ' + (stocks().length || 52) + ')'"
             [ngModel]="customTickers()"
             (ngModelChange)="customTickers.set($event)"
@@ -325,7 +337,7 @@
         </div>
       </div>
     }
-  </section>
+  </search>
 
   @if (sectorConcentration(); as sc) {
     <div class="alert" role="status">
