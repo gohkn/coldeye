@@ -35,6 +35,13 @@ import { ThemeService } from '../../../core/services/theme.service';
             Screener
           </a>
           <a
+            routerLink="/portfolio"
+            routerLinkActive="is-active"
+            class="nav-link"
+          >
+            Portfolio 持仓
+          </a>
+          <a
             routerLink="/framework"
             routerLinkActive="is-active"
             class="nav-link"
@@ -81,6 +88,13 @@ import { ThemeService } from '../../../core/services/theme.service';
           <path d="m19 9-5 5-4-4-3 3"></path>
         </svg>
         <span>Screener</span>
+      </a>
+      <a routerLink="/portfolio" routerLinkActive="is-active" class="dock-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="14" rx="2"></rect>
+          <path d="M16 10h2m-11-4V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Portfolio</span>
       </a>
       <a routerLink="/framework" routerLinkActive="is-active" class="dock-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -255,7 +269,7 @@ import { ThemeService } from '../../../core/services/theme.service';
         right: 16px;
         z-index: 40;
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
         padding: 8px;
         background: var(--glass-bg);

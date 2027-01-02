@@ -1,0 +1,483 @@
+<main class="container page">
+  <!-- Hero & Backup Bar -->
+  <section class="hero">
+    <div class="hero__copy">
+      <span class="mono-label">M+ Global Direct CDS · Grab Net Income Portfolio 仅限 Grab 净收入</span>
+      <h1 class="hero__title">Bursa Portfolio Record 持仓记录</h1>
+      <p class="hero__equation">
+        <span class="badge badge--cyan">Grab 收入建仓 · 先还清 Setup Cost</span>
+        <span class="hero__eq-en">Reference prices @ 2027-01-02 00:07 MYT (Yahoo Finance snapshot, not live)</span>
+      </p>
+    </div>
+
+    <div class="hero__actions">
+      <button type="button" class="btn btn--secondary" (click)="exportBackup()">
+        Export JSON 导出备份
+      </button>
+      <label class="btn btn--secondary file-btn">
+        Import JSON 导入
+        <input type="file" accept="application/json,.json" class="sr-only" (change)="onImportFile($event)" />
+      </label>
+      @if (!confirmReset()) {
+        <button type="button" class="btn btn--secondary" (click)="confirmReset.set(true)">
+          Reset
+        </button>
+      } @else {
+        <span class="inline-confirm">
+          <button type="button" class="btn btn--primary" (click)="resetPortfolio()">Confirm Reset</button>
+          <button type="button" class="btn btn--secondary" (click)="confirmReset.set(false)">Cancel</button>
+        </span>
+      }
+    </div>
+  </section>
+
+  <div class="legend-strip">
+    <span><strong>Browser storage notice:</strong> Records save automatically to this browser's <code>localStorage</code> only — export a <code>portfolio-backup-YYYY-MM-DD.json</code> backup regularly so records survive switching browsers.</span>
+  </div>
+
+  @if (errorMsg()) {
+    <div class="alert" role="alert">{{ errorMsg() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="calc-verdict calc-verdict--low" role="status">{{ statusMsg() }}</div>
+  }
+
+  <!-- §2.1 Summary Header -->
+  <section class="kpi-grid" aria-label="Portfolio summary">
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Total Invested 净投入</span>
+      <strong class="kpi-value kpi-value--accent tabular">{{ fmtRm(portfolio.totalInvested()) }}</strong>
+      <span class="kpi-note">Buy totals minus sell proceeds</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Holdings &amp; Shares 持仓</span>
+      <strong class="kpi-value tabular">{{ portfolio.holdings().length }} stocks · {{ portfolio.totalSharesHeld().toLocaleString() }} shs</strong>
+      <span class="kpi-note">1 lot = 100 shares on Bursa</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Dividends 累计股息</span>
+      <strong class="kpi-value tabular">{{ fmtRm(portfolio.totalDividendsReceived()) }}</strong>
+      <span class="kpi-note">Total dividends received to date</span>
+    </article>
+
+    <article class="arch-card kpi-card">
+      <span class="mono-label">Next Target 下一买入目标</span>
+      @if (portfolio.nextTarget(); as nt) {
+        <strong class="kpi-value tabular">{{ nt.target.name }} ({{ nt.target.code }})</strong>
+        <span class="kpi-note tabular">
+          {{ nt.target.plannedLots }} lots · Est. {{ fmtRm(nt.estTotalCost) }}
+          @if (nt.shortfall !== null) {
+            · {{ nt.shortfall > 0 ? 'Need ' + fmtRm(nt.shortfall) + ' more' : 'Cash ready!' }}
+          }
+        </span>
+      } @else {
+        <strong class="kpi-value">All Bank Lots Done</strong>
+        <span class="kpi-note">Next buy must be non-bank!</span>
+      }
+      <div class="cash-input-row">
+        <label for="cash-balance-input" class="val-label">Grab Cash 现金 (RM):</label>
+        <input
+          id="cash-balance-input"
+          type="number"
+          min="0"
+          step="10"
+          class="input input--sm tabular"
+          placeholder="e.g. 500"
+          [ngModel]="portfolio.state().settings.cashBalance"
+          (ngModelChange)="onCashBalanceChange($event)"
+        />
+      </div>
+    </article>
+  </section>
+
+  <!-- Rules & Sector Guard -->
+  <section class="portfolio-rules-grid" aria-label="Grab fund investing rules">
+    @for (r of rules; track r.zh) {
+      <article class="arch-card rule-card">
+        <strong class="rule-zh">{{ r.zh }}</strong>
+        <p class="rule-en">{{ r.en }}</p>
+      </article>
+    }
+  </section>
+
+  @if (portfolio.bankGuardTriggered()) {
+    <div class="alert" role="status">
+      <strong>Sector Concentration Guard:</strong> All 3 planned bank targets are filled/resolved — the next purchase must be a <strong>non-bank stock</strong>.
+    </div>
+  }
+
+  <!-- §2.2 Buy Targets -->
+  <section class="arch-card table-card" aria-label="Confirmed buy targets">
+    <div class="table-toolbar">
+      <span class="table-toolbar__title">Buy Order Plan 买入计划 (Confirmed 2 Jan 2027)</span>
+      <span class="mono-label">Reference prices @ 2027-01-02 00:07 MYT (not live) · Auto-marks bought on Buy</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Code</th>
+            <th scope="col">Stock</th>
+            <th scope="col" class="num">Ref Price</th>
+            <th scope="col" class="num">Planned Lots</th>
+            <th scope="col" class="num">Est. Buy Cost</th>
+            <th scope="col" class="num">Ref Yield</th>
+            <th scope="col">Status 状态</th>
+            <th scope="col">Notes</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of portfolio.state().targets; track t.code) {
+            <tr>
+              <td class="tabular" data-label="Priority">{{ t.priority }}</td>
+              <th scope="row" class="ticker-cell tabular">{{ t.code }}</th>
+              <td data-label="Stock"><strong>{{ t.name }}</strong></td>
+              <td class="num tabular" data-label="Ref Price">{{ fmtRm(t.refPrice) }}</td>
+              <td class="num tabular" data-label="Planned Lots">{{ t.plannedLots }}</td>
+              <td class="num tabular" data-label="Est. Buy Cost">{{ fmtRm(targetEstCost(t)) }}</td>
+              <td class="num tabular" data-label="Ref Yield">{{ t.refYieldPct.toFixed(2) }}%</td>
+              <td data-label="Status">
+                <select
+                  class="input input--sm"
+                  [aria-label]="'Status for ' + t.name"
+                  [ngModel]="t.status"
+                  (ngModelChange)="onTargetStatusChange(t.code, $event)"
+                >
+                  <option value="pending">pending</option>
+                  <option value="bought">bought</option>
+                  <option value="skipped">skipped</option>
+                </select>
+              </td>
+              <td class="notes-cell" data-label="Notes">{{ t.notes }}</td>
+              <td data-label="Action">
+                <button type="button" class="link-btn" (click)="loadTargetIntoCalculator(t)">
+                  Calc / Pre-fill
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend-strip">
+      <strong>Watch-only (not in buy order):</strong>
+      @for (w of watchOnly; track w.code) {
+        <button type="button" class="chip" (click)="loadWatchIntoCalculator(w.code, w.name)">
+          {{ w.name }} ({{ w.code }})
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- §2.3 Holdings -->
+  <section class="arch-card table-card" aria-label="Current stock holdings">
+    <div class="table-toolbar">
+      <span class="table-toolbar__title">Current Holdings 当前持仓 ({{ portfolio.holdings().length }})</span>
+      <span class="mono-label">Avg Cost Method incl. Buy Fees · Enter latest prices manually</span>
+    </div>
+
+    @if (portfolio.holdings().length === 0) {
+      <div class="empty-cell">
+        还没有持仓 — 第一手 Public Bank 等 setup cost 回本后买入。
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Stock</th>
+              <th scope="col" class="num">Shares (Lots)</th>
+              <th scope="col" class="num">Avg Cost (incl. fees)</th>
+              <th scope="col" class="num">Cost Basis Held</th>
+              <th scope="col" class="num">Latest Price (RM)</th>
+              <th scope="col" class="num">Market Value</th>
+              <th scope="col" class="num">Unrealised P/L</th>
+              <th scope="col" class="num">Dividends</th>
+              <th scope="col" class="num">Yield on Cost</th>
+              <th scope="col">Div</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of portfolio.holdings(); track h.code) {
+              <tr>
+                <th scope="row" class="ticker-cell tabular">{{ h.code }}</th>
+                <td data-label="Stock"><strong>{{ h.name }}</strong></td>
+                <td class="num tabular" data-label="Shares">{{ h.shares.toLocaleString() }} ({{ h.lots }})</td>
+                <td class="num tabular" data-label="Avg Cost">{{ fmtRm(h.avgCostPerShare, 3) }}</td>
+                <td class="num tabular" data-label="Cost Basis">{{ fmtRm(h.costBasisHeld) }}</td>
+                <td class="num" data-label="Latest Price">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    class="input input--sm input--price tabular"
+                    [aria-label]="'Latest price for ' + h.code"
+                    [ngModel]="h.latestPrice"
+                    (ngModelChange)="onLatestPriceChange(h.code, $event)"
+                  />
+                </td>
+                <td class="num tabular" data-label="Market Value">{{ fmtRm(h.marketValue) }}</td>
+                <td
+                  class="num tabular"
+                  data-label="Unrealised P/L"
+                  [class.pl-pos]="(h.unrealisedPl ?? 0) > 0"
+                  [class.pl-neg]="(h.unrealisedPl ?? 0) < 0"
+                >
+                  @if (h.unrealisedPl !== null) {
+                    {{ (h.unrealisedPl > 0 ? '+' : '') + fmtRm(h.unrealisedPl) }} ({{ fmtPct(h.unrealisedPlPct) }})
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="num tabular" data-label="Dividends">{{ fmtRm(h.dividendsReceived) }}</td>
+                <td class="num tabular" data-label="Yield on Cost">{{ fmtPct(h.yieldOnCostPct) }}</td>
+                <td data-label="Div Action">
+                  <button type="button" class="link-btn" (click)="prefillDivForHolding(h.code, h.name)">+ Div</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (allocationSegments().length > 0) {
+        <div class="alloc-wrap">
+          <div class="alloc-bar" role="img" aria-label="Portfolio allocation bar">
+            @for (seg of allocationSegments(); track seg.code) {
+              <div
+                class="alloc-seg"
+                [style.width.%]="seg.pct"
+                [style.background]="seg.color"
+                [title]="seg.name + ' (' + seg.code + '): ' + seg.pct.toFixed(1) + '%'"
+              ></div>
+            }
+          </div>
+          <div class="legend-strip">
+            @for (seg of allocationSegments(); track seg.code) {
+              <span>
+                <i class="alloc-dot" [style.background]="seg.color"></i>
+                <strong>{{ seg.code }}</strong> {{ seg.pct.toFixed(1) }}% ({{ fmtRm(seg.val) }})
+              </span>
+            }
+          </div>
+        </div>
+      }
+    }
+  </section>
+
+  <!-- §2.6 Embedded Buy Cost Calculator -->
+  <section aria-label="Buy Cost Calculator section">
+    <app-buy-cost-calculator
+      [stockCode]="calcCode()"
+      [stockName]="calcName()"
+      [price]="calcPrice()"
+      [defaultLots]="calcLots()"
+      [dividendYield]="calcYieldDec()"
+      [showRecordButton]="true"
+      (recordBuy)="onRecordBuyFromCalculator($event)"
+      (accountTypeChange)="onCalculatorAccountChange($event)"
+    />
+  </section>
+
+  <!-- §2.4 Transaction Log -->
+  <section #txSection class="arch-card table-card" aria-label="Transaction log">
+    <div class="table-toolbar">
+      <span class="table-toolbar__title">Transaction Log 交易记录 ({{ portfolio.transactionsSorted().length }})</span>
+      <span class="mono-label">Auto-fills M+ Global fees; editable to match contract note · Newest first</span>
+    </div>
+
+    <form class="tx-form" (ngSubmit)="saveTransaction()">
+      <div class="form-grid">
+        <div class="field">
+          <label for="tx-date" class="field__label">Date 日期</label>
+          <input id="tx-date" name="txDate" type="date" class="input" [ngModel]="txDate()" (ngModelChange)="txDate.set($event)" />
+        </div>
+        <div class="field">
+          <label for="tx-type" class="field__label">Type 类别</label>
+          <select id="tx-type" name="txType" class="input" [ngModel]="txType()" (ngModelChange)="txType.set($event)">
+            <option value="buy">Buy 买入</option>
+            <option value="sell">Sell 卖出</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tx-code" class="field__label">Code 股号</label>
+          <input id="tx-code" name="txCode" type="text" class="input tabular" placeholder="1295" [ngModel]="txCode()" (ngModelChange)="onTxCodeInput($event)" />
+        </div>
+        <div class="field">
+          <label for="tx-name" class="field__label">Name 股名</label>
+          <input id="tx-name" name="txName" type="text" class="input" placeholder="Public Bank" [ngModel]="txName()" (ngModelChange)="txName.set($event)" />
+        </div>
+        <div class="field">
+          <label for="tx-lots" class="field__label">Lots 手数 (×100)</label>
+          <input id="tx-lots" name="txLots" type="number" min="1" step="1" class="input tabular" [ngModel]="txLots()" (ngModelChange)="txLots.set(+$event); onTxLotsOrPriceChange()" />
+        </div>
+        <div class="field">
+          <label for="tx-price" class="field__label">Price 单价 (RM)</label>
+          <input id="tx-price" name="txPrice" type="number" min="0.01" step="0.01" class="input tabular" [ngModel]="txPrice()" (ngModelChange)="txPrice.set(+$event); onTxLotsOrPriceChange()" />
+        </div>
+        <div class="field">
+          <label for="tx-brokerage" class="field__label">Brokerage 佣金 (RM)</label>
+          <input id="tx-brokerage" name="txBrokerage" type="number" min="0" step="0.01" class="input tabular" [ngModel]="txBrokerage()" (ngModelChange)="txBrokerage.set(+$event); manualFeeOverride.set(true)" />
+        </div>
+        <div class="field">
+          <label for="tx-clearing" class="field__label">Clearing 清算费 (RM)</label>
+          <input id="tx-clearing" name="txClearing" type="number" min="0" step="0.01" class="input tabular" [ngModel]="txClearingFee()" (ngModelChange)="txClearingFee.set(+$event); manualFeeOverride.set(true)" />
+        </div>
+        <div class="field">
+          <label for="tx-stamp" class="field__label">Stamp Duty 印花税 (RM)</label>
+          <input id="tx-stamp" name="txStamp" type="number" min="0" step="1" class="input tabular" [ngModel]="txStampDuty()" (ngModelChange)="txStampDuty.set(+$event); manualFeeOverride.set(true)" />
+        </div>
+        <div class="field">
+          <label for="tx-notes" class="field__label">Notes 备注</label>
+          <input id="tx-notes" name="txNotes" type="text" class="input" placeholder="e.g. Grab 1–3 Jan block" [ngModel]="txNotes()" (ngModelChange)="txNotes.set($event)" />
+        </div>
+      </div>
+
+      <div class="thresholds-actions tx-actions">
+        <span class="mono-label tabular">
+          {{ (txLots() || 0) * 100 }} shares · {{ txType() === 'buy' ? 'Total Cost' : 'Net Proceeds' }}:
+          <strong>{{ fmtRm(txPreviewTotal()) }}</strong>
+        </span>
+        <div class="lookup-form">
+          <button type="button" class="btn btn--secondary" (click)="recalculateTxFees()">Recalc Fees</button>
+          @if (editingTxId()) {
+            <button type="button" class="btn btn--secondary" (click)="resetTxForm()">Cancel Edit</button>
+          }
+          <button type="submit" class="btn btn--primary">
+            {{ editingTxId() ? 'Update Transaction' : 'Save Transaction' }}
+          </button>
+        </div>
+      </div>
+    </form>
+
+    @if (portfolio.transactionsSorted().length > 0) {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Type</th>
+              <th scope="col">Stock</th>
+              <th scope="col" class="num">Shares (Lots)</th>
+              <th scope="col" class="num">Price</th>
+              <th scope="col" class="num">Fees (Brk+Clr+Stp)</th>
+              <th scope="col" class="num">Total / Proceeds</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tx of portfolio.transactionsSorted(); track tx.id) {
+              <tr>
+                <td class="tabular" data-label="Date">{{ tx.date }}</td>
+                <td data-label="Type">
+                  <span class="badge" [class.badge--cyan]="tx.type === 'buy'" [class.badge--orange]="tx.type === 'sell'">
+                    {{ tx.type.toUpperCase() }}
+                  </span>
+                </td>
+                <td data-label="Stock"><strong>{{ tx.name }}</strong> ({{ tx.code }})</td>
+                <td class="num tabular" data-label="Shares">{{ tx.shares.toLocaleString() }} ({{ tx.lots }})</td>
+                <td class="num tabular" data-label="Price">{{ fmtRm(tx.price) }}</td>
+                <td class="num tabular" data-label="Fees">
+                  {{ fmtRm(tx.brokerage + tx.clearingFee + tx.stampDuty) }}
+                </td>
+                <td class="num tabular" data-label="Total"><strong>{{ fmtRm(tx.total) }}</strong></td>
+                <td class="notes-cell" data-label="Notes">{{ tx.notes || '—' }}</td>
+                <td data-label="Actions">
+                  <div class="inline-confirm">
+                    <button type="button" class="link-btn" (click)="startEditTx(tx)">Edit</button>
+                    @if (confirmDeleteTxId() === tx.id) {
+                      <button type="button" class="link-btn" (click)="deleteTx(tx.id)">Confirm</button>
+                      <button type="button" class="link-btn" (click)="confirmDeleteTxId.set(null)">Cancel</button>
+                    } @else {
+                      <button type="button" class="link-btn" (click)="confirmDeleteTxId.set(tx.id)">Delete</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- §2.5 Dividend Log -->
+  <section class="arch-card table-card" aria-label="Dividend log">
+    <div class="table-toolbar">
+      <span class="table-toolbar__title">Dividend Log 股息记录 ({{ portfolio.dividendsSorted().length }})</span>
+      <span class="mono-label tabular">Grand Total: {{ fmtRm(portfolio.totalDividendsReceived()) }}</span>
+    </div>
+
+    <form class="tx-form" (ngSubmit)="saveDividend()">
+      <div class="form-grid">
+        <div class="field">
+          <label for="div-date" class="field__label">Date 日期</label>
+          <input id="div-date" name="divDate" type="date" class="input" [ngModel]="divDate()" (ngModelChange)="divDate.set($event)" />
+        </div>
+        <div class="field">
+          <label for="div-code" class="field__label">Code 股号</label>
+          <input id="div-code" name="divCode" type="text" class="input tabular" placeholder="1295" [ngModel]="divCode()" (ngModelChange)="onDivCodeInput($event)" />
+        </div>
+        <div class="field">
+          <label for="div-name" class="field__label">Name 股名</label>
+          <input id="div-name" name="divName" type="text" class="input" placeholder="Public Bank" [ngModel]="divName()" (ngModelChange)="divName.set($event)" />
+        </div>
+        <div class="field">
+          <label for="div-amount" class="field__label">Amount 股息 (RM)</label>
+          <input id="div-amount" name="divAmount" type="number" min="0.01" step="0.01" class="input tabular" placeholder="42.00" [ngModel]="divAmount()" (ngModelChange)="divAmount.set(+$event)" />
+        </div>
+        <div class="field">
+          <label for="div-notes" class="field__label">Notes 备注</label>
+          <input id="div-notes" name="divNotes" type="text" class="input" placeholder="e.g. Final dividend" [ngModel]="divNotes()" (ngModelChange)="divNotes.set($event)" />
+        </div>
+        <div class="field">
+          <button type="submit" class="btn btn--primary">Add Dividend</button>
+        </div>
+      </div>
+    </form>
+
+    @if (portfolio.dividendsSorted().length > 0) {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Stock</th>
+              <th scope="col" class="num">Amount</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of portfolio.dividendsSorted(); track d.id) {
+              <tr>
+                <td class="tabular" data-label="Date">{{ d.date }}</td>
+                <td data-label="Stock"><strong>{{ d.name }}</strong> ({{ d.code }})</td>
+                <td class="num tabular" data-label="Amount"><strong>{{ fmtRm(d.amount) }}</strong></td>
+                <td class="notes-cell" data-label="Notes">{{ d.notes || '—' }}</td>
+                <td data-label="Action">
+                  <div class="inline-confirm">
+                    @if (confirmDeleteDivId() === d.id) {
+                      <button type="button" class="link-btn" (click)="deleteDiv(d.id)">Confirm</button>
+                      <button type="button" class="link-btn" (click)="confirmDeleteDivId.set(null)">Cancel</button>
+                    } @else {
+                      <button type="button" class="link-btn" (click)="confirmDeleteDivId.set(d.id)">Delete</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

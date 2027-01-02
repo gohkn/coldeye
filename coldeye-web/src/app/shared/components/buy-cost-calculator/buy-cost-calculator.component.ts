@@ -1,4 +1,13 @@
-import { Component, Input, OnChanges, SimpleChanges, computed, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  computed,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ACCOUNT_OPTIONS,
@@ -220,6 +229,19 @@ const STORAGE_KEY = 'coldeye_broker_account_type';
           }
         </div>
 
+        @if (showRecordButton) {
+          <div class="lookup-form">
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="!res.valid"
+              (click)="emitRecordBuy()"
+            >
+              Record this buy 记录此买入
+            </button>
+          </div>
+        }
+
         <p class="calc-footnote">
           Fees per M+ Global published schedule as of {{ feeAsOf }}; confirm in app before trading.
           Sell side charges apply again. Ordinary shares brokerage/clearing are SST-exempt; REITs, ETFs &amp; warrants may attract 8% SST from 1 Oct 2025 (out of scope for v1).
@@ -233,6 +255,22 @@ export class BuyCostCalculatorComponent implements OnChanges {
   @Input() price: number | null = null;
   @Input() dividendYield: number | null = null;
   @Input() sector: string | null = null;
+  @Input() defaultLots: number | null = null;
+  @Input() stockCode: string | null = null;
+  @Input() stockName: string | null = null;
+  @Input() showRecordButton = false;
+
+  @Output() recordBuy = new EventEmitter<{
+    code: string;
+    name: string;
+    price: number;
+    lots: number;
+    accountType: BrokerAccountType;
+    brokerage: number;
+    clearingFee: number;
+    stampDuty: number;
+  }>();
+  @Output() accountTypeChange = new EventEmitter<BrokerAccountType>();
 
   readonly accountOptions = ACCOUNT_OPTIONS;
   readonly feeAsOf = MPLUS_FEE_AS_OF;
@@ -252,19 +290,41 @@ export class BuyCostCalculatorComponent implements OnChanges {
   );
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['price'] || changes['dividendYield']) {
+    if (changes['price'] || changes['dividendYield'] || changes['defaultLots'] || changes['stockCode']) {
       this.calcPrice.set(
         this.price !== null && Number.isFinite(this.price) && this.price > 0
           ? Number(this.price.toFixed(2))
           : null,
       );
-      this.calcLots.set(defaultLotsForPrice(this.price));
+      const lots =
+        this.defaultLots !== null && Number.isFinite(this.defaultLots) && this.defaultLots >= 1
+          ? Math.floor(this.defaultLots)
+          : defaultLotsForPrice(this.price);
+      this.calcLots.set(lots);
       this.calcYieldPct.set(
         this.dividendYield !== null && Number.isFinite(this.dividendYield) && this.dividendYield > 0
           ? Number((this.dividendYield * 100).toFixed(2))
           : null,
       );
     }
+  }
+
+  emitRecordBuy(): void {
+    const res = this.breakdown();
+    const p = this.calcPrice();
+    const l = this.calcLots();
+    if (!res.valid || p === null || l === null) return;
+    const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+    this.recordBuy.emit({
+      code: this.stockCode ?? '',
+      name: this.stockName ?? '',
+      price: p,
+      lots: Math.max(1, Math.floor(l)),
+      accountType: this.accountType(),
+      brokerage: round2(res.brokerage),
+      clearingFee: round2(res.clearingFee),
+      stampDuty: round2(res.stampDuty),
+    });
   }
 
   onPriceChange(val: number | string | null): void {
@@ -290,6 +350,7 @@ export class BuyCostCalculatorComponent implements OnChanges {
   setAccountType(next: BrokerAccountType): void {
     if (next !== 'cash_upfront' && next !== 'collateralised' && next !== 'offline') return;
     this.accountType.set(next);
+    this.accountTypeChange.emit(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
