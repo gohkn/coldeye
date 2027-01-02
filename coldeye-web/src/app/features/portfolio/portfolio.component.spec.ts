@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PortfolioComponent } from './portfolio.component';
 
 describe('PortfolioComponent', () => {
@@ -11,6 +12,7 @@ describe('PortfolioComponent', () => {
     }
     await TestBed.configureTestingModule({
       imports: [PortfolioComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -27,6 +29,9 @@ describe('PortfolioComponent', () => {
     expect(text).toContain('RM 0.00');
     expect(text).not.toContain('4,000');
     expect(text).not.toContain('1,271');
+    expect(text).not.toContain('只用 Grab 净收入买入');
+    expect(text).not.toContain('Setup Cost 回本后才出手');
+    expect(text).not.toContain('三手银行后转非银行股');
     expect(text).toContain('RM 2,729.00');
     expect(text).toContain('34.2%');
     expect(text).toContain('27.4%');

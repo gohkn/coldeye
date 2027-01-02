@@ -1,0 +1,18 @@
+{
+  "pillars": {
+    "roeMin": 10,
+    "revCagrMin": 3,
+    "epsCagrMin": 5,
+    "profitableYearsMin": 4,
+    "deMax": 1.0,
+    "mcapMinRM": 1000000000
+  },
+  "valuation": {
+    "perMax": 15,
+    "yieldMin": 4,
+    "yieldMax": 15,
+    "payoutMin": 40,
+    "payoutMax": 80,
+    "pntaMax": 2.5
+  }
+}

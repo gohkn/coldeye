@@ -1,0 +1,8 @@
+{
+  "gatesFile": "config/gates.json",
+  "sha256": "ad404161fd29feea4c0f404c2cc31820dc11aa92dda700aed0d5dbb28ee8d67c",
+  "approvedBy": "KN",
+  "approvedDate": "2027-01-02",
+  "changelogRef": "v20270102-0820",
+  "notes": "Baseline approved Cold Eye thresholds (pillars: ROE>=10%, Rev>=3%, EPS>=5%, 4y, D/E<=1.0, MCap>=RM1B; valuation: PER<=15, Yield 4-15%, Payout 40-80%, P/NTA<=2.5)"
+}

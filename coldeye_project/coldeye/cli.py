@@ -339,6 +339,124 @@ def serve(host: str, port: int, config: Path | None, output_dir: Path | None) ->
     uvicorn.run(create_app(cfg), host=host, port=port)
 
 
+@cli.command(name="fetch-raw")
+@click.option("--tickers", "-t", help="Comma-separated `.KL` tickers (defaults to 52-stock universe).")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Output raw JSON path.")
+@click.option("--bootstrap-from-snapshot", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Bootstrap provenance raw JSON offline from an existing snapshot.")
+def fetch_raw_cmd(
+    tickers: str | None,
+    out: Path | None,
+    bootstrap_from_snapshot: Path | None,
+) -> None:
+    """Step 1 (Fetch): Pull untouched yfinance raw data with per-field provenance."""
+    from coldeye.audit import bootstrap_raw_from_snapshot, fetch_raw_snapshot
+    from coldeye.config import repo_root
+
+    if bootstrap_from_snapshot:
+        target = out or (repo_root() / "data" / "raw" / "2027-01-02.json")
+        res = bootstrap_raw_from_snapshot(bootstrap_from_snapshot, target)
+    else:
+        t_list = [x.strip() for x in tickers.split(",") if x.strip()] if tickers else None
+        res = fetch_raw_snapshot(tickers=t_list, out_path=out)
+    console.print(f"[green]✓[/green] Raw provenance snapshot written → {res}")
+
+
+@cli.command(name="audit")
+@click.option("--raw", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Raw JSON snapshot (defaults to latest in data/raw/).")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Markdown audit report path.")
+@click.option("--second-source", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Optional second-source cross-check JSON.")
+@click.option("--check-code-integrity", is_flag=True, help="Verify Rule 9 (gate hash sync) and Rule 10 (zero seed check) cleanly for CI.")
+@click.option("--strict", is_flag=True, help="Exit non-zero if any blocking rule (Rule 9/10) fails.")
+def audit_cmd(
+    raw: Path | None,
+    out: Path | None,
+    second_source: Path | None,
+    check_code_integrity: bool,
+    strict: bool,
+) -> None:
+    """Step 2 (Review): Run validation Rules 1–10 and write data/audit/YYYY-MM-DD.md."""
+    from coldeye.audit import audit_snapshot, verify_gate_integrity, verify_seed_integrity
+    from coldeye.config import repo_root
+
+    if check_code_integrity:
+        g_ok, g_issues = verify_gate_integrity()
+        s_ok, s_issues = verify_seed_integrity()
+        if not g_ok or not s_ok:
+            for msg in [*g_issues, *s_issues]:
+                console.print(f"[red]✗[/red] {msg}")
+            sys.exit(1)
+        console.print("[green]✓[/green] Gate config hash & Python/Frontend sync PASS; Portfolio zero-seed check PASS.")
+        return
+
+    raw_dir = repo_root() / "data" / "raw"
+    raw_file = raw
+    if raw_file is None:
+        candidates = sorted(raw_dir.glob("*.json")) if raw_dir.exists() else []
+        if not candidates:
+            console.print(f"[red]✗ No raw snapshot JSON found in {raw_dir}. Run `coldeye fetch-raw` first.[/red]")
+            sys.exit(1)
+        raw_file = candidates[-1]
+
+    res = audit_snapshot(raw_path=raw_file, second_source_path=second_source, report_out_path=out)
+    console.print(f"[green]✓[/green] Audit report written → {res.report_path}")
+    console.print("\n[bold]Deploy Checklist:[/bold]\n" + res.checklist_text)
+    if strict and res.blocking_failed:
+        console.print("\n[red]✗ Blocking audit rule failed (Rule 9 or Rule 10).[/red]")
+        sys.exit(1)
+
+
+@cli.command(name="publish")
+@click.option("--raw", required=True, type=click.Path(exists=True, dir_okay=False, path_type=Path), help="Reviewed raw JSON file.")
+@click.option("--audit", "audit_path", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None, help="Audit markdown report path.")
+@click.option("--summary", default=None, help="Explicit changelog summary noting data/gate changes.")
+@click.option("--strict-audit", is_flag=True, help="Block publishing if any Rule 1–8 flag remains unresolved.")
+def publish_cmd(
+    raw: Path,
+    audit_path: Path | None,
+    summary: str | None,
+    strict_audit: bool,
+) -> None:
+    """Step 3 (Publish): Build coldeye_snapshot.json only from audited data + approved gates & overrides."""
+    from coldeye.audit import publish_snapshot
+
+    out_path, checklist = publish_snapshot(
+        raw_path=raw,
+        audit_report_path=audit_path,
+        changelog_summary=summary,
+        allow_flagged=not strict_audit,
+    )
+    console.print(f"[green]✓[/green] Published snapshot → {out_path}")
+    console.print("\n[bold]Deploy Checklist:[/bold]\n" + checklist)
+
+
+@cli.command(name="news")
+@click.option("--tickers", "-t", default=None, help="Comma-separated `.KL` tickers (defaults to universe + watchlist).")
+@click.option("--limit", default=6, show_default=True, type=int, help="Max articles per stock.")
+@click.option("--export", is_flag=True, help="Export static coldeye-web/public/data/coldeye_news.json.")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None, help="Custom output JSON path.")
+def news_cmd(
+    tickers: str | None,
+    limit: int,
+    export: bool,
+    out: Path | None,
+) -> None:
+    """Consolidate Bursa Malaysia stock news from Yahoo Finance & Google News MY RSS."""
+    from coldeye.news import export_news_snapshot, fetch_consolidated_news
+
+    t_list = [x.strip() for x in tickers.split(",") if x.strip()] if tickers else None
+    if export or out is not None:
+        out_path = export_news_snapshot(out_path=out, tickers=t_list, limit_per_ticker=limit)
+        console.print(f"[green]✓[/green] Consolidated news snapshot written → {out_path}")
+        return
+
+    payload = fetch_consolidated_news(tickers=t_list, limit_per_ticker=limit)
+    console.print(f"[bold cyan]Consolidated News[/bold cyan] · {payload['article_count']} article(s) across {payload['ticker_count']} ticker(s)")
+    for t, block in payload["tickers"].items():
+        console.print(f"\n[bold]{t}[/bold] — {block['name']} ({len(block['items'])} items)")
+        for art in block["items"][:3]:
+            console.print(f"  • [{art['publisher']}] {art['title']}")
+
+
 def main() -> None:
     """Entrypoint for `coldeye` console script."""
     cli()

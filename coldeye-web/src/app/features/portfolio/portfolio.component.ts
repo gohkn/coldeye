@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
-  PORTFOLIO_RULES,
   PortfolioService,
   SEED_BUY_TARGETS,
   WATCH_ONLY_STOCKS,
@@ -25,14 +25,13 @@ const SEED_CODES = new Set(SEED_BUY_TARGETS.map((t) => t.code));
 @Component({
   selector: 'app-portfolio',
   standalone: true,
-  imports: [FormsModule, BuyCostCalculatorComponent],
+  imports: [FormsModule, RouterLink, BuyCostCalculatorComponent],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })
 export class PortfolioComponent implements OnInit {
   readonly portfolio = inject(PortfolioService);
   private readonly screener = inject(ScreenerService, { optional: true });
-  readonly rules = PORTFOLIO_RULES;
   readonly watchOnly = WATCH_ONLY_STOCKS;
 
   @ViewChild('buyCalcSection') buyCalcSection?: ElementRef<HTMLElement>;

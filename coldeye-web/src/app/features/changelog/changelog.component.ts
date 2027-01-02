@@ -11,6 +11,17 @@ export interface AppReleaseEntry {
 
 export const APP_RELEASES: AppReleaseEntry[] = [
   {
+    version: 'v0.2.0 · 2027-01-02',
+    date: '2027-01-02',
+    title: 'Portfolio Display Cleanup, Stock News Consolidator & Data Review Process',
+    items: [
+      'Portfolio page (display-only): removed the three Grab investing rules cards (只用 Grab 净收入买入 / Setup Cost 回本后才出手 / 三手银行后转非银行股); all data, gates, buy order plan, and other sections unchanged.',
+      'Added /news (Stock News Consolidator) uniting Yahoo Finance + Google News MY RSS + official Bursa/KLSE links across Portfolio Holdings, Plan Buy Targets, and Watchlist.',
+      'Enforced canonical config/gates.json + SHA-256 gates.lock.json across Python ColdEyeConfig and Angular APPROVED_GATES, backed by audited config/overrides.json and immutable data/raw/ + data/audit/ reports.',
+      'Wired Rules 1–10 mechanical audit + CI --check-code-integrity gate + 29-stock second-source verification template and shared CSS cleanup (<4.00 kB per component).',
+    ],
+  },
+  {
     version: '2027-01-02 · UI & Engine Review',
     date: '2027-01-02',
     title: 'Dedicated Changelog Route, Portfolio Funding Defaults & Code Review Fixes',
@@ -280,50 +291,8 @@ export const APP_RELEASES: AppReleaseEntry[] = [
       color: var(--ink-soft);
     }
 
-    .table-card {
-      padding: 0;
-      overflow: hidden;
-    }
-
-    .table-toolbar {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--card-border);
-    }
-
-    .table-toolbar__title {
-      margin: 0 0 4px;
-      font-size: 16px;
-      font-weight: 700;
-    }
-
     .data-table {
-      width: 100%;
       min-inline-size: 720px;
-      border-collapse: separate;
-      border-spacing: 0;
-      text-align: left;
-      font-size: 13.5px;
-    }
-
-    th {
-      padding: 10px 14px;
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--card-border);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      white-space: nowrap;
-    }
-
-    tbody th,
-    tbody td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--card-border);
-    }
-
-    .num {
-      text-align: right;
-      white-space: nowrap;
     }
 
     .ticker-link {

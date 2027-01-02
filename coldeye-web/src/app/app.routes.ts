@@ -15,6 +15,12 @@ export const routes: Routes = [
     title: 'Cold Eye Portfolio Record — Bursa Malaysia',
   },
   {
+    path: 'news',
+    loadComponent: () =>
+      import('./features/news/news.component').then((m) => m.NewsComponent),
+    title: 'Stock News Consolidator — Cold Eye Screener',
+  },
+  {
     path: 'framework',
     loadComponent: () =>
       import('./features/framework/framework.component').then((m) => m.FrameworkComponent),

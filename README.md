@@ -4,8 +4,11 @@ Full-stack workspace combining the Python quantitative screener (`coldeye_projec
 
 ## Structure
 
-- `coldeye_project/` — Python screening engine (`yfinance`, `pandas`, `click`, `fastapi`, `uvicorn`)
-- `coldeye-web/` — Angular 22 frontend styled with the Executive Engineering slate-teal design system (light/dark mode, sortable/responsive table, 5-star scorecard modal, CSV export)
+- `config/` — Canonical KN-approved screening gates (`gates.json`), approval hash (`gates.lock.json`), and audited overrides (`overrides.json`)
+- `data/` — Immutable raw source snapshots (`raw/`), 29-stock second-source checks (`second_source/`), and audit reports (`audit/`)
+- `docs/` — [`DATA_REVIEW_PROCESS.md`](docs/DATA_REVIEW_PROCESS.md) documenting the Fetch → Review/Audit → Publish pipeline and read-only reviewer prompt
+- `coldeye_project/` — Python screening engine (`yfinance`, `pandas`, `click`, `fastapi`, `uvicorn`), audit pipeline, and news consolidator
+- `coldeye-web/` — Angular 22 frontend styled with the Executive Engineering slate-teal design system (`/screener`, `/portfolio`, `/news`, `/framework`, `/changelog`)
 - `.agents/skills/` & `skills-lock.json` — BMad Method v7.3.0 (Core Tools, Method, Toolsmith)
 - `docker-compose.yml` — Full-stack orchestration (`coldeye-api` on `:8000` + `coldeye-web` Nginx on `:8080`)
 
@@ -21,10 +24,11 @@ docker compose up --build
 
 ### 2. Local Development
 
-**Python API:**
+**Python API & Data Review CLI:**
 ```bash
 cd coldeye_project
 pip install -e ".[api,dev]"
+coldeye audit --check-code-integrity
 coldeye serve --port 8000
 ```
 

@@ -1,0 +1,528 @@
+{
+  "date": "2027-01-02",
+  "purpose": "Second-source spot check for all 29 decision-relevant 4-5 star stocks (price +/-1%, EPS +/-5%, DPS +/-3%).",
+  "stocks": {
+    "1066.KL": {
+      "name": "RHB Bank Berhad",
+      "stars": 5,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 7.49,
+        "per": 9.727273,
+        "dividendYieldPct": 6.68,
+        "impliedEps": 0.77,
+        "impliedDps": 0.5003
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1155.KL": {
+      "name": "Malayan Banking Berhad",
+      "stars": 5,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 10.46,
+        "per": 11.886364,
+        "dividendYieldPct": 5.93,
+        "impliedEps": 0.88,
+        "impliedDps": 0.6203
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1023.KL": {
+      "name": "CIMB Group Holdings Berhad",
+      "stars": 5,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 7.8,
+        "per": 10.985916,
+        "dividendYieldPct": 5.13,
+        "impliedEps": 0.71,
+        "impliedDps": 0.4001
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5819.KL": {
+      "name": "Hong Leong Bank Berhad",
+      "stars": 5,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 21.46,
+        "per": 9.623318,
+        "dividendYieldPct": 5.13,
+        "impliedEps": 2.23,
+        "impliedDps": 1.1009
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1295.KL": {
+      "name": "Public Bank Berhad",
+      "stars": 5,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 4.67,
+        "per": 12.621622,
+        "dividendYieldPct": 4.5,
+        "impliedEps": 0.37,
+        "impliedDps": 0.2101
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "2488.KL": {
+      "name": "Alliance Bank Malaysia Berhad",
+      "stars": 5,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 4.59,
+        "per": 9.3103,
+        "dividendYieldPct": 5.18,
+        "impliedEps": 0.493,
+        "impliedDps": 0.2378
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1082.KL": {
+      "name": "Hong Leong Financial Group Berhad",
+      "stars": 5,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 17.32,
+        "per": 5.792642,
+        "dividendYieldPct": 4.56,
+        "impliedEps": 2.99,
+        "impliedDps": 0.7898
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5246.KL": {
+      "name": "Westports Holdings Berhad",
+      "stars": 5,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 7.02,
+        "per": 18.473684,
+        "dividendYieldPct": 4.27,
+        "impliedEps": 0.38,
+        "impliedDps": 0.2998
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "3026.KL": {
+      "name": "Dutch Lady Milk Industries Berhad",
+      "stars": 5,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 30.0,
+        "per": 14.634147,
+        "dividendYieldPct": 2.67,
+        "impliedEps": 2.05,
+        "impliedDps": 0.801
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "4197.KL": {
+      "name": "Sime Darby Berhad",
+      "stars": 4,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 2.26,
+        "per": 8.37037,
+        "dividendYieldPct": 6.19,
+        "impliedEps": 0.27,
+        "impliedDps": 0.1399
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5106.KL": {
+      "name": "Axis Real Estate Investment Trust",
+      "stars": 4,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 1.79,
+        "per": 12.785714,
+        "dividendYieldPct": 5.25,
+        "impliedEps": 0.14,
+        "impliedDps": 0.094
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1015.KL": {
+      "name": "AMMB Holdings Berhad",
+      "stars": 4,
+      "valuation": "pass",
+      "yfReference": {
+        "price": 6.6,
+        "per": 10.3125,
+        "dividendYieldPct": 4.55,
+        "impliedEps": 0.64,
+        "impliedDps": 0.3003
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5180.KL": {
+      "name": "CapitaLand Malaysia Trust",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 0.565,
+        "per": 9.416667,
+        "dividendYieldPct": 8.07,
+        "impliedEps": 0.06,
+        "impliedDps": 0.0456
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5212.KL": {
+      "name": "Pavilion Real Estate Investment Trust",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 1.65,
+        "per": 12.692308,
+        "dividendYieldPct": 6.18,
+        "impliedEps": 0.13,
+        "impliedDps": 0.102
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5296.KL": {
+      "name": "Mr D.I.Y. Group (M) Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 1.11,
+        "per": 15.857143,
+        "dividendYieldPct": 5.59,
+        "impliedEps": 0.07,
+        "impliedDps": 0.062
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5235SS.KL": {
+      "name": "KLCC Property Holdings Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 8.59,
+        "per": 12.098592,
+        "dividendYieldPct": 5.49,
+        "impliedEps": 0.71,
+        "impliedDps": 0.4716
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "6947.KL": {
+      "name": "Celcomdigi Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 2.5,
+        "per": 19.23077,
+        "dividendYieldPct": 5.44,
+        "impliedEps": 0.13,
+        "impliedDps": 0.136
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5176.KL": {
+      "name": "Sunway Real Estate Investment Trust",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 2.07,
+        "per": 13.799999,
+        "dividendYieldPct": 5.36,
+        "impliedEps": 0.15,
+        "impliedDps": 0.111
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "4863.KL": {
+      "name": "Telekom Malaysia Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 7.4,
+        "per": 20.0,
+        "dividendYieldPct": 5.14,
+        "impliedEps": 0.37,
+        "impliedDps": 0.3804
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "6033.KL": {
+      "name": "PETRONAS Gas Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 18.42,
+        "per": 19.389475,
+        "dividendYieldPct": 3.91,
+        "impliedEps": 0.95,
+        "impliedDps": 0.7202
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5285.KL": {
+      "name": "SD Guthrie Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 6.02,
+        "per": 14.682927,
+        "dividendYieldPct": 3.82,
+        "impliedEps": 0.41,
+        "impliedDps": 0.23
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "4707.KL": {
+      "name": "Nestl\u00e9 (Malaysia) Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 98.76,
+        "per": 33.938145,
+        "dividendYieldPct": 3.24,
+        "impliedEps": 2.91,
+        "impliedDps": 3.1998
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "1961.KL": {
+      "name": "IOI Corporation Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 4.45,
+        "per": 16.48148,
+        "dividendYieldPct": 3.15,
+        "impliedEps": 0.27,
+        "impliedDps": 0.1402
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5031.KL": {
+      "name": "TIME dotCom Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 5.6,
+        "per": 21.538462,
+        "dividendYieldPct": 3.09,
+        "impliedEps": 0.26,
+        "impliedDps": 0.173
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "3689.KL": {
+      "name": "Fraser & Neave Holdings Bhd",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 20.72,
+        "per": 17.411764,
+        "dividendYieldPct": 2.9,
+        "impliedEps": 1.19,
+        "impliedDps": 0.6009
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5878.KL": {
+      "name": "KPJ Healthcare Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 2.03,
+        "per": 22.555553,
+        "dividendYieldPct": 2.36,
+        "impliedEps": 0.09,
+        "impliedDps": 0.0479
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "8869.KL": {
+      "name": "Press Metal Aluminium Holdings Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 6.69,
+        "per": 19.114286,
+        "dividendYieldPct": 1.49,
+        "impliedEps": 0.35,
+        "impliedDps": 0.0997
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "5225.KL": {
+      "name": "IHH Healthcare Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 7.5,
+        "per": 28.846155,
+        "dividendYieldPct": 1.47,
+        "impliedEps": 0.26,
+        "impliedDps": 0.1103
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    },
+    "7084.KL": {
+      "name": "QL Resources Berhad",
+      "stars": 4,
+      "valuation": "fail",
+      "yfReference": {
+        "price": 3.76,
+        "per": 31.333334,
+        "dividendYieldPct": 1.33,
+        "impliedEps": 0.12,
+        "impliedDps": 0.05
+      },
+      "price": null,
+      "eps": null,
+      "dps": null,
+      "source": "",
+      "checkedBy": "",
+      "notes": "Pending Bursa filing / second quote check"
+    }
+  }
+}

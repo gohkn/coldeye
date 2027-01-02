@@ -1,0 +1,22 @@
+[
+  {
+    "code": "2488",
+    "ticker": "2488.KL",
+    "field": "per",
+    "rawValue": 0.36,
+    "overrideValue": 9.3103,
+    "reason": "Yahoo trailingPE (0.36x) reflects unit/split glitch in trailingEps (12.78); replaced with Price / FY Basic EPS (4.59 / 0.493)",
+    "approvedBy": "KN",
+    "date": "2027-01-01"
+  },
+  {
+    "code": "5819",
+    "ticker": "5819.KL",
+    "field": "payout_ratio",
+    "rawValue": 0.799,
+    "overrideValue": 0.4933,
+    "reason": "Yahoo payoutRatio (79.9%) diverged >20pp from both TTM DPS/EPS (49.3%) and Cash Dividends / Net Income (44.3%)",
+    "approvedBy": "KN",
+    "date": "2027-01-01"
+  }
+]

@@ -1,9 +1,99 @@
 {
   "generated_at": "2027-01-02T08:20:00+00:00",
-  "snapshot_version": "20270102-0820",
+  "snapshot_version": "20270102-0956",
   "source_name": "Yahoo Finance (yfinance)",
   "universe_size": 52,
+  "universe_policy": "Validated 52-stock Bursa Malaysia large & mid-cap core (excludes unverified small/micro caps and unfiltered 986-stock split/unit noise).",
+  "gates_sha256": "ad404161fd29feea4c0f404c2cc31820dc11aa92dda700aed0d5dbb28ee8d67c",
+  "audit_report": "data/audit/2027-01-02.md",
+  "track_record": [
+    {
+      "ticker": "1066.KL",
+      "name": "RHB Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 7.49,
+      "current_price": 7.49,
+      "dividend_yield": 0.0668,
+      "per": 9.727273
+    },
+    {
+      "ticker": "1155.KL",
+      "name": "Malayan Banking Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 10.46,
+      "current_price": 10.46,
+      "dividend_yield": 0.0593,
+      "per": 11.886364
+    },
+    {
+      "ticker": "1023.KL",
+      "name": "CIMB Group Holdings Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 7.8,
+      "current_price": 7.8,
+      "dividend_yield": 0.0513,
+      "per": 10.985916
+    },
+    {
+      "ticker": "5819.KL",
+      "name": "Hong Leong Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 21.46,
+      "current_price": 21.46,
+      "dividend_yield": 0.0513,
+      "per": 9.623318
+    },
+    {
+      "ticker": "1295.KL",
+      "name": "Public Bank Berhad",
+      "stars": 5,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 4.67,
+      "current_price": 4.67,
+      "dividend_yield": 0.045,
+      "per": 12.621622
+    },
+    {
+      "ticker": "4197.KL",
+      "name": "Sime Darby Berhad",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 2.26,
+      "current_price": 2.26,
+      "dividend_yield": 0.061900000000000004,
+      "per": 8.37037
+    },
+    {
+      "ticker": "5106.KL",
+      "name": "Axis Real Estate Investment Trust",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 1.79,
+      "current_price": 1.79,
+      "dividend_yield": 0.0525,
+      "per": 12.785714
+    },
+    {
+      "ticker": "1015.KL",
+      "name": "AMMB Holdings Berhad",
+      "stars": 4,
+      "baseline_date": "2027-01-01",
+      "baseline_price": 6.6,
+      "current_price": 6.6,
+      "dividend_yield": 0.0455,
+      "per": 10.3125
+    }
+  ],
   "changelog": [
+    {
+      "version": "20270102-0956",
+      "date": "2027-01-02 09:56 UTC",
+      "summary": "v0.2.0: Display-only removal of the 3 Portfolio rules cards; added /news Stock News Consolidator and Fetch->Audit->Publish pipeline."
+    },
     {
       "version": "20270102-0820",
       "date": "2027-01-02 08:20 UTC",
@@ -1050,13 +1140,13 @@
       "data_warnings": [],
       "basis_notes": [],
       "raw_audit_notes": [
-        "Payout audit: Reconciled TTM DPS/EPS (49.3%; Yahoo 79.9% vs Cash 44.3%)"
+        "payout_ratio override (KN, 2027-01-01): raw=0.799 -> 0.4933 (Yahoo payoutRatio (79.9%) diverged >20pp from both TTM DPS/EPS (49.3%) and Cash Dividends / Net Income (44.3%))"
       ],
       "dividend_streak_years": 27,
       "dps_cagr_5y": 0.1708,
       "data_period": "FY 2026-06-30 \u00b7 MRQ 2026-09-30",
       "per_source": "Yahoo trailingPE (TTM)",
-      "payout_source": "Reconciled TTM DPS/EPS",
+      "payout_source": "Reconciled TTM DPS/EPS (approved override)",
       "notes": "Financial Services: FCF N/A (exempt); D/E ex-deposits",
       "star1_management": true,
       "star2_growth": true,
@@ -1804,12 +1894,12 @@
         "Basis differs (9.7% gap): Stated TTM Payout 38.6% vs Trailing Yield\u00d7PER 48.2%"
       ],
       "raw_audit_notes": [
-        "PER audit: FY Basic EPS (PER 9.31x; Yahoo trailingPE 0.36x)"
+        "per override (KN, 2027-01-01): raw=0.36 -> 9.3103 (Yahoo trailingPE (0.36x) reflects unit/split glitch in trailingEps (12.78); replaced with Price / FY Basic EPS (4.59 / 0.493))"
       ],
       "dividend_streak_years": 6,
       "dps_cagr_5y": 0.0951,
       "data_period": "FY 2026-03-31 \u00b7 MRQ 2026-09-30",
-      "per_source": "FY Basic EPS (sanity fallback)",
+      "per_source": "FY Basic EPS (approved override)",
       "payout_source": "Yahoo payoutRatio (TTM)",
       "notes": "Financial Services: FCF N/A (exempt); D/E ex-deposits",
       "star1_management": true,
@@ -13083,89 +13173,6 @@
           "close": 0.565
         }
       ]
-    }
-  ],
-  "universe_policy": "Validated 52-stock Bursa Malaysia large & mid-cap core (excludes unverified small/micro caps and unfiltered 986-stock split/unit noise).",
-  "track_record": [
-    {
-      "ticker": "1066.KL",
-      "name": "RHB Bank Berhad",
-      "stars": 5,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 7.49,
-      "current_price": 7.49,
-      "dividend_yield": 0.0668,
-      "per": 9.727273
-    },
-    {
-      "ticker": "1155.KL",
-      "name": "Malayan Banking Berhad",
-      "stars": 5,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 10.46,
-      "current_price": 10.46,
-      "dividend_yield": 0.0593,
-      "per": 11.886364
-    },
-    {
-      "ticker": "1023.KL",
-      "name": "CIMB Group Holdings Berhad",
-      "stars": 5,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 7.8,
-      "current_price": 7.8,
-      "dividend_yield": 0.0513,
-      "per": 10.985916
-    },
-    {
-      "ticker": "5819.KL",
-      "name": "Hong Leong Bank Berhad",
-      "stars": 5,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 21.46,
-      "current_price": 21.46,
-      "dividend_yield": 0.0513,
-      "per": 9.623318
-    },
-    {
-      "ticker": "1295.KL",
-      "name": "Public Bank Berhad",
-      "stars": 5,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 4.67,
-      "current_price": 4.67,
-      "dividend_yield": 0.045,
-      "per": 12.621622
-    },
-    {
-      "ticker": "4197.KL",
-      "name": "Sime Darby Berhad",
-      "stars": 4,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 2.26,
-      "current_price": 2.26,
-      "dividend_yield": 0.061900000000000004,
-      "per": 8.37037
-    },
-    {
-      "ticker": "5106.KL",
-      "name": "Axis Real Estate Investment Trust",
-      "stars": 4,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 1.79,
-      "current_price": 1.79,
-      "dividend_yield": 0.0525,
-      "per": 12.785714
-    },
-    {
-      "ticker": "1015.KL",
-      "name": "AMMB Holdings Berhad",
-      "stars": 4,
-      "baseline_date": "2027-01-01",
-      "baseline_price": 6.6,
-      "current_price": 6.6,
-      "dividend_yield": 0.0455,
-      "per": 10.3125
     }
   ]
 }

@@ -46,44 +46,11 @@
   align-items: center;
 }
 
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-
-  @media (max-width: 960px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (max-width: 520px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
-}
-
 .kpi-value {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-
-  &--accent {
-    color: var(--accent-deep);
-  }
-}
-
-.kpi-note {
-  font-size: 12px;
-  color: var(--ink-soft);
 }
 
 .cash-input-row {
@@ -103,83 +70,6 @@
 .input--price {
   width: 92px;
   text-align: right;
-}
-
-.rule-card {
-  padding: 14px 16px;
-}
-
-.rule-zh {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 4px;
-}
-
-.rule-en {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-soft);
-}
-
-.table-card {
-  padding: 0;
-  overflow: hidden;
-}
-
-.table-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--card-border);
-}
-
-.table-toolbar__title {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.table-wrapper {
-  overflow: auto;
-  max-inline-size: 100%;
-}
-
-.data-table {
-  width: 100%;
-  min-inline-size: 760px;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: left;
-  font-size: 13.5px;
-}
-
-th {
-  padding: 10px 14px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--card-border);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-tbody th,
-tbody td {
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--card-border);
-  vertical-align: middle;
-}
-
-.num {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.ticker-cell {
-  font-weight: 700;
-  color: var(--accent-deep);
 }
 
 .notes-cell {
@@ -226,18 +116,6 @@ tbody td {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.field__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-soft);
 }
 
 .empty-cell {

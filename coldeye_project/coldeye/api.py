@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import math
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,11 @@ from pydantic import BaseModel, Field
 
 from coldeye import __version__
 from coldeye.config import DEFAULT_TICKERS, ColdEyeConfig
+from coldeye.news import (
+    DEFAULT_WATCH_ONLY_TICKERS,
+    fetch_consolidated_news,
+    official_links_for_ticker,
+)
 from coldeye.screener import (
     ColdEyeMetrics,
     evaluate,
@@ -300,6 +306,69 @@ def create_app(config: ColdEyeConfig | None = None) -> FastAPI:
         normalized = _normalize_ticker(ticker)
         points = fetch_price_history(normalized, period=period, interval=interval)
         return {"ticker": normalized, "period": period, "points": points}
+
+    news_cache: dict[str, tuple[float, int, dict[str, Any]]] = {}
+    news_ttl_sec = 900.0
+
+    @app.get("/api/news")
+    def get_consolidated_news(
+        tickers: str | None = None,
+        limit: int = 6,
+        refresh: bool = False,
+    ) -> dict[str, Any]:
+        safe_limit = max(1, min(limit, 20))
+        raw_list = (
+            [t.strip() for t in tickers.split(",") if t.strip()]
+            if tickers
+            else [*DEFAULT_TICKERS[:8], *DEFAULT_WATCH_ONLY_TICKERS]
+        )
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for raw_t in raw_list:
+            nt = _normalize_ticker(raw_t)
+            if nt and nt not in seen:
+                seen.add(nt)
+                normalized.append(nt)
+
+        now = time.monotonic()
+        stale: list[str] = []
+        out_blocks: dict[str, dict[str, Any]] = {}
+        for nt in normalized:
+            cached = news_cache.get(nt)
+            if not refresh and cached and (now - cached[0]) < news_ttl_sec and cached[1] >= safe_limit:
+                block = cached[2]
+                out_blocks[nt] = {**block, "items": list(block.get("items") or [])[:safe_limit]}
+            else:
+                stale.append(nt)
+
+        if stale:
+            fetched = fetch_consolidated_news(tickers=stale, limit_per_ticker=safe_limit)
+            stamp = time.monotonic()
+            for nt, block in (fetched.get("tickers") or {}).items():
+                news_cache[nt] = (stamp, safe_limit, block)
+                out_blocks[nt] = {**block, "items": list(block.get("items") or [])[:safe_limit]}
+
+        ordered = {
+            nt: out_blocks.get(
+                nt,
+                {
+                    "ticker": nt,
+                    "code": nt.replace(".KL", ""),
+                    "name": nt,
+                    "links": official_links_for_ticker(nt),
+                    "items": [],
+                },
+            )
+            for nt in normalized
+        }
+        return {
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "source": "Yahoo Finance (yfinance) + Google News MY RSS",
+            "sources_checked": ["yfinance", "google_news_rss"],
+            "ticker_count": len(ordered),
+            "article_count": sum(len(b["items"]) for b in ordered.values()),
+            "tickers": ordered,
+        }
 
     return app
 

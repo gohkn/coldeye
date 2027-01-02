@@ -1,0 +1,332 @@
+<main class="container page">
+  <section class="hero">
+    <div class="hero__copy">
+      <h1 class="hero__title">Stock News Consolidator · 持仓与计划买入资讯</h1>
+      <p class="hero__sub">
+        <span class="tech-tag tabular">
+          {{ news.dataMode() === 'live' ? 'Live API' : news.dataMode() === 'snapshot' ? 'Cached Bundle' : 'Offline Links' }}
+        </span>
+        <span class="tech-tag">{{ news.sourceLabel() }}</span>
+        @if (news.generatedAt(); as ts) {
+          <span class="tech-tag tabular">Updated {{ formatUtc(ts) }}</span>
+        }
+      </p>
+    </div>
+
+    <div class="hero__actions">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        (click)="refreshNews()"
+        [disabled]="news.loading()"
+      >
+        {{ news.loading() ? 'Refreshing…' : 'Refresh News 刷新资讯' }}
+      </button>
+      <a routerLink="/portfolio" class="btn btn--secondary">Portfolio 持仓记录</a>
+    </div>
+  </section>
+
+  <!-- Summary KPIs -->
+  <section class="kpi-grid" aria-label="Tracked news summary">
+    <div class="arch-card kpi-card">
+      <span class="mono-label">Portfolio Holdings 已持仓</span>
+      <span class="kpi-value kpi-value--accent tabular">{{ holdingStocksCount() }}</span>
+      <span class="kpi-note">{{ holdingStocksCount() === 0 ? 'Waiting for Setup Cost breakeven' : 'Active Bursa positions' }}</span>
+    </div>
+    <div class="arch-card kpi-card">
+      <span class="mono-label">Plan Buy Targets 计划买入</span>
+      <span class="kpi-value tabular">{{ planBuyStocksCount() }}</span>
+      <span class="kpi-note">Public Bank · RHB · Maybank plan</span>
+    </div>
+    <div class="arch-card kpi-card">
+      <span class="mono-label">Watchlist 观察名单</span>
+      <span class="kpi-value tabular">{{ watchlistStocksCount() }}</span>
+      <span class="kpi-note">Watch-only &amp; starred screener picks</span>
+    </div>
+    <div class="arch-card kpi-card">
+      <span class="mono-label">Consolidated Stories 已汇总新闻</span>
+      <span class="kpi-value tabular">{{ filteredArticles().length }}</span>
+      <span class="kpi-note">Deduped · newest first</span>
+    </div>
+  </section>
+
+  @if (news.error(); as errMsg) {
+    <div class="arch-card alert-banner" role="alert">
+      <strong>Notice:</strong> {{ errMsg }}
+    </div>
+  }
+
+  <!-- Bucket Tabs & Search Controls -->
+  <section class="arch-card filter-card" aria-label="News filters">
+    <div class="bucket-tabs" role="group" aria-label="Filter news by portfolio role">
+      <button
+        type="button"
+        class="bucket-tab"
+        [attr.aria-pressed]="bucketFilter() === 'plan_and_holdings'"
+        (click)="setBucket('plan_and_holdings')"
+      >
+        <span>Plan Buy + Holdings 持仓与计划</span>
+        <span class="bucket-count mono-label tabular">({{ planAndHoldingsCount() }})</span>
+      </button>
+      <button
+        type="button"
+        class="bucket-tab"
+        [attr.aria-pressed]="bucketFilter() === 'holding'"
+        (click)="setBucket('holding')"
+      >
+        <span>Holdings Only 已持仓</span>
+        <span class="bucket-count mono-label tabular">({{ holdingStocksCount() }})</span>
+      </button>
+      <button
+        type="button"
+        class="bucket-tab"
+        [attr.aria-pressed]="bucketFilter() === 'plan_buy'"
+        (click)="setBucket('plan_buy')"
+      >
+        <span>Plan Buy 计划买入</span>
+        <span class="bucket-count mono-label tabular">({{ planBuyStocksCount() }})</span>
+      </button>
+      <button
+        type="button"
+        class="bucket-tab"
+        [attr.aria-pressed]="bucketFilter() === 'watchlist'"
+        (click)="setBucket('watchlist')"
+      >
+        <span>Watchlist 观察名单</span>
+        <span class="bucket-count mono-label tabular">({{ watchlistStocksCount() }})</span>
+      </button>
+      <button
+        type="button"
+        class="bucket-tab"
+        [attr.aria-pressed]="bucketFilter() === 'all'"
+        (click)="setBucket('all')"
+      >
+        <span>All Tracked 全部</span>
+        <span class="bucket-count mono-label tabular">({{ news.trackedStocks().length }})</span>
+      </button>
+    </div>
+
+    <div class="filter-controls">
+      <div class="field">
+        <label for="news-ticker-select" class="field__label">Stock 股票</label>
+        <select
+          id="news-ticker-select"
+          class="control"
+          [ngModel]="selectedTicker()"
+          (ngModelChange)="selectedTicker.set($event)"
+        >
+          <option value="all">All stocks in view ({{ visibleStocks().length }})</option>
+          @for (s of visibleStocks(); track s.ticker) {
+            <option [value]="s.ticker">{{ s.code }} — {{ s.name }} ({{ articleCountFor(s.ticker) }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="news-source-select" class="field__label">Source 新闻来源</label>
+        <select
+          id="news-source-select"
+          class="control"
+          [ngModel]="sourceFilter()"
+          (ngModelChange)="sourceFilter.set($event)"
+        >
+          <option value="all">All Sources (Yahoo + Google MY RSS)</option>
+          <option value="yfinance">Yahoo Finance</option>
+          <option value="google_news_rss">Google News Malaysia</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="news-search-input" class="field__label">Keyword 关键词</label>
+        <input
+          id="news-search-input"
+          type="search"
+          class="control"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="dividend, ROE, Edge, profit..."
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Tracked Stocks Strip -->
+  <section aria-labelledby="tracked-stocks-heading">
+    <h2 id="tracked-stocks-heading" class="section-heading">
+      Tracked Stocks &amp; Official Filing Links 追踪个股与官方公告
+    </h2>
+
+    @if (visibleStocks().length === 0) {
+      <div class="arch-card empty-card">
+        <p class="mono-label">
+          @if (bucketFilter() === 'holding') {
+            还没有持仓 — 第一手 Public Bank 等 setup cost 回本后买入。Switch to "Plan Buy + Holdings" to follow your buy queue news.
+          } @else {
+            No stocks match this category filter yet.
+          }
+        </p>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="setBucket('plan_and_holdings')">
+          Show Plan Buy + Holdings
+        </button>
+      </div>
+    } @else {
+      <ul class="stocks-strip">
+        @for (s of visibleStocks(); track s.ticker) {
+          <li
+            class="arch-card stock-tile"
+            [class.stock-tile--selected]="selectedTicker() === s.ticker"
+          >
+            <button
+              type="button"
+              class="stock-tile__select"
+              [attr.aria-pressed]="selectedTicker() === s.ticker"
+              (click)="toggleTickerFilter(s.ticker)"
+            >
+              <span class="stock-tile__top">
+                <span class="stock-tile__code tabular">{{ s.code }}</span>
+                <span class="mono-label tabular">{{ articleCountFor(s.ticker) }} stories</span>
+              </span>
+              <span class="stock-tile__name">{{ s.name }}</span>
+              <span class="stock-tile__badges">
+                @if (s.buckets.includes('holding')) {
+                  <span class="pill pill--green">Holding · {{ s.holdingShares }} sh</span>
+                }
+                @if (s.buckets.includes('plan_buy')) {
+                  <span class="pill pill--orange">
+                    Plan #{{ s.targetPriority }} · {{ s.targetLots }} lot(s) ({{ s.targetStatus }})
+                  </span>
+                }
+                @if (s.buckets.includes('watchlist') && !s.buckets.includes('holding') && !s.buckets.includes('plan_buy')) {
+                  <span class="tech-tag">{{ s.watchNote || 'Watchlist' }}</span>
+                }
+              </span>
+            </button>
+
+            <div class="stock-tile__links">
+              <a
+                [href]="news.linksFor(s.ticker).bursa"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ext-link"
+                [attr.aria-label]="s.name + ' Bursa Malaysia company announcements'"
+              >
+                Bursa 公告 ↗
+              </a>
+              <a
+                [href]="news.linksFor(s.ticker).yahoo"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ext-link"
+                [attr.aria-label]="s.name + ' Yahoo Finance news'"
+              >
+                Yahoo ↗
+              </a>
+              <a
+                [href]="news.linksFor(s.ticker).klse_screener"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ext-link"
+                [attr.aria-label]="s.name + ' KLSE Screener page'"
+              >
+                KLSE Screener ↗
+              </a>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- Consolidated Timeline -->
+  <section aria-labelledby="timeline-heading">
+    <div class="hero" style="margin-bottom: 12px;">
+      <h2 id="timeline-heading" class="section-heading" style="margin: 0;">
+        Consolidated News Feed 汇总新闻时间线
+      </h2>
+      <div class="sr-status mono-label tabular" role="status">
+        Showing {{ filteredArticles().length }} story{{ filteredArticles().length === 1 ? '' : 's' }}
+        @if (selectedTicker() !== 'all') {
+          for {{ selectedTicker() }}
+        }
+      </div>
+    </div>
+
+    @if (filteredArticles().length === 0) {
+      <div class="arch-card empty-card">
+        <p>No cached articles matched the current filter or 60-day query window for this stock.</p>
+        <p class="mono-label">Use the Bursa 公告 / Yahoo / KLSE Screener links above to inspect direct filings.</p>
+        @if (selectedTicker() !== 'all' || searchTerm() || sourceFilter() !== 'all') {
+          <button type="button" class="btn btn--secondary btn--sm" (click)="clearFilters()">
+            Clear Filters 清除筛选
+          </button>
+        }
+      </div>
+    } @else {
+      <ul class="news-list">
+        @for (item of filteredArticles(); track item.id) {
+          <li class="arch-card news-card">
+            <article>
+              <div class="news-card__meta">
+                <div class="news-card__tags">
+                  <span class="pill pill--cyan tabular">{{ item.code }} · {{ item.stock_name }}</span>
+                  @if (item.buckets.includes('holding')) {
+                    <span class="pill pill--green">Holding</span>
+                  }
+                  @if (item.buckets.includes('plan_buy')) {
+                    <span class="pill pill--orange">Plan #{{ item.targetPriority }}</span>
+                  }
+                  <span class="tech-tag">{{ item.publisher }}</span>
+                  <span class="tech-tag">
+                    {{ item.source_type === 'yfinance' ? 'Yahoo' : 'Google MY' }}
+                  </span>
+                </div>
+                @if (item.published_at) {
+                  <time [attr.datetime]="item.published_at" class="mono-label tabular">
+                    {{ formatDateLabel(item.published_at) }}
+                  </time>
+                }
+              </div>
+
+              <h3 class="news-card__title">
+                <a
+                  [href]="item.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="item.title + ' — ' + item.publisher + ' (' + item.stock_name + ')'"
+                >
+                  {{ item.title }} ↗
+                </a>
+              </h3>
+
+              @if (item.summary) {
+                <p class="news-card__summary">{{ item.summary }}</p>
+              }
+
+              <div class="news-card__foot">
+                <a
+                  [href]="news.linksFor(item.ticker).bursa"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ext-link"
+                  [attr.aria-label]="item.stock_name + ' official Bursa announcements'"
+                >
+                  Bursa Announcements ↗
+                </a>
+                @if (selectedTicker() !== item.ticker) {
+                  <button
+                    type="button"
+                    class="btn btn--secondary btn--sm"
+                    (click)="toggleTickerFilter(item.ticker)"
+                    [attr.aria-label]="'Filter feed to ' + item.stock_name"
+                  >
+                    Only {{ item.code }}
+                  </button>
+                }
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

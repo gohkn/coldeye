@@ -8,9 +8,60 @@ derived from Cold Eye's《三十年股票投资心得》 framework.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+
+_FALLBACK_GATES: dict[str, dict[str, float | int]] = {
+    "pillars": {
+        "roeMin": 10,
+        "revCagrMin": 3,
+        "epsCagrMin": 5,
+        "profitableYearsMin": 4,
+        "deMax": 1.0,
+        "mcapMinRM": 1_000_000_000,
+    },
+    "valuation": {
+        "perMax": 15.0,
+        "yieldMin": 4,
+        "yieldMax": 15,
+        "payoutMin": 40,
+        "payoutMax": 80,
+        "pntaMax": 2.5,
+    },
+}
+
+
+def repo_root(start: Path | None = None) -> Path:
+    """Locate the Cold Eye repository root containing config/gates.json."""
+    cur = (start or Path(__file__)).resolve()
+    for parent in (cur, *cur.parents):
+        if (parent / "config" / "gates.json").exists():
+            return parent
+    return Path(__file__).resolve().parents[2]
+
+
+def load_approved_gates(gates_path: Path | None = None) -> dict[str, dict[str, float | int]]:
+    """Load threshold gates from canonical config/gates.json."""
+    path = gates_path or (repo_root() / "config" / "gates.json")
+    if path.exists():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "pillars" in data and "valuation" in data:
+            return data
+    return _FALLBACK_GATES
+
+
+def compute_gates_sha256(gates_path: Path | None = None) -> str:
+    """Return lowercase SHA-256 hex digest of config/gates.json."""
+    path = gates_path or (repo_root() / "config" / "gates.json")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+_GATES = load_approved_gates()
+_PILLARS = _GATES["pillars"]
+_VALUATION = _GATES["valuation"]
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Default ticker universe — Bursa Malaysia large/mid caps
@@ -82,35 +133,35 @@ DEFAULT_TICKERS: list[str] = [
 @dataclass(frozen=True)
 class ColdEyeConfig:
     """
-    Screening thresholds — straight from Cold Eye's《三十年股票投资心得》framework.
+    Screening thresholds — loaded from canonical config/gates.json.
 
-    Tweak via constructor, environment variables, or a YAML file.
+    Tweak via constructor, environment variables, or an approved YAML file.
     """
 
     # ⭐ 1 — Management (proxy via profitability)
-    min_roe: float = 0.10  # ≥ 10%
+    min_roe: float = float(_PILLARS["roeMin"]) / 100.0  # ≥ 10%
 
     # ⭐ 2 — Growth
-    min_revenue_cagr: float = 0.03  # ≥ 3% revenue CAGR
-    min_eps_cagr: float = 0.05  # ≥ 5% EPS CAGR
+    min_revenue_cagr: float = float(_PILLARS["revCagrMin"]) / 100.0  # ≥ 3% revenue CAGR
+    min_eps_cagr: float = float(_PILLARS["epsCagrMin"]) / 100.0  # ≥ 5% EPS CAGR
 
     # ⭐ 3 — Earnings stability
-    min_profitable_years: int = 4
+    min_profitable_years: int = int(_PILLARS["profitableYearsMin"])
 
     # ⭐ 4 — Financial strength
-    max_debt_to_equity: float = 1.0
+    max_debt_to_equity: float = float(_PILLARS["deMax"])
     min_free_cash_flow: float = 0.0
 
     # ⭐ 5 — Scale / enduring demand
-    min_market_cap_myr: float = 1_000_000_000  # RM 1 billion
+    min_market_cap_myr: float = float(_PILLARS["mcapMinRM"])  # RM 1 billion
 
     # Cold Eye valuation rules
-    max_per: float = 15.0  # 8x no growth / 10x reasonable / 15x fast growers
-    min_dividend_yield: float = 0.04  # beats FD + inflation
-    max_dividend_yield: float = 0.15  # cap to exclude yield-traps
-    min_payout_ratio: float = 0.40
-    max_payout_ratio: float = 0.80
-    max_price_to_nta: float = 2.5
+    max_per: float = float(_VALUATION["perMax"])
+    min_dividend_yield: float = float(_VALUATION["yieldMin"]) / 100.0
+    max_dividend_yield: float = float(_VALUATION["yieldMax"]) / 100.0
+    min_payout_ratio: float = float(_VALUATION["payoutMin"]) / 100.0
+    max_payout_ratio: float = float(_VALUATION["payoutMax"]) / 100.0
+    max_price_to_nta: float = float(_VALUATION["pntaMax"])
 
     # Runtime
     api_sleep_sec: float = 0.5  # politeness delay

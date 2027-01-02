@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { APPROVED_GATES } from '../../core/config/approved-gates';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
@@ -68,13 +69,13 @@ export class ScreenerComponent implements OnInit {
 
   // Threshold tuning (Cold Eye rules)
   readonly showThresholds = signal<boolean>(false);
-  readonly minRoePct = signal<number>(10);
-  readonly maxPer = signal<number>(15);
-  readonly minYieldPct = signal<number>(4);
-  readonly maxDe = signal<number>(1.0);
-  readonly minProfYears = signal<number>(4);
-  readonly maxPNta = signal<number>(2.5);
-  readonly minMarketCapB = signal<number>(1.0);
+  readonly minRoePct = signal<number>(APPROVED_GATES.pillars.roeMin);
+  readonly maxPer = signal<number>(APPROVED_GATES.valuation.perMax);
+  readonly minYieldPct = signal<number>(APPROVED_GATES.valuation.yieldMin);
+  readonly maxDe = signal<number>(APPROVED_GATES.pillars.deMax);
+  readonly minProfYears = signal<number>(APPROVED_GATES.pillars.profitableYearsMin);
+  readonly maxPNta = signal<number>(APPROVED_GATES.valuation.pntaMax);
+  readonly minMarketCapB = signal<number>(APPROVED_GATES.pillars.mcapMinRM / 1_000_000_000);
   readonly customTickers = signal<string>('');
   readonly autoRelaxedNotice = signal<boolean>(false);
 
@@ -304,13 +305,13 @@ export class ScreenerComponent implements OnInit {
   }
 
   resetThresholds(): void {
-    this.minRoePct.set(10);
-    this.maxPer.set(15);
-    this.minYieldPct.set(4);
-    this.maxDe.set(1.0);
-    this.minProfYears.set(4);
-    this.maxPNta.set(2.5);
-    this.minMarketCapB.set(1.0);
+    this.minRoePct.set(APPROVED_GATES.pillars.roeMin);
+    this.maxPer.set(APPROVED_GATES.valuation.perMax);
+    this.minYieldPct.set(APPROVED_GATES.valuation.yieldMin);
+    this.maxDe.set(APPROVED_GATES.pillars.deMax);
+    this.minProfYears.set(APPROVED_GATES.pillars.profitableYearsMin);
+    this.maxPNta.set(APPROVED_GATES.valuation.pntaMax);
+    this.minMarketCapB.set(APPROVED_GATES.pillars.mcapMinRM / 1_000_000_000);
     this.applyThresholds();
   }
 

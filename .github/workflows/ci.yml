@@ -32,6 +32,9 @@ jobs:
       - name: Lint with Ruff
         run: ruff check coldeye tests scripts
 
+      - name: Verify Gate Hash & Seed Integrity
+        run: coldeye audit --check-code-integrity
+
       - name: Run Python unit tests
         run: pytest
 

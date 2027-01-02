@@ -44,6 +44,14 @@ import { ThemeService } from '../../../core/services/theme.service';
             Portfolio 持仓
           </a>
           <a
+            routerLink="/news"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+          >
+            News 资讯
+          </a>
+          <a
             routerLink="/framework"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
@@ -98,6 +106,15 @@ import { ThemeService } from '../../../core/services/theme.service';
           <path d="M16 10h2m-11-4V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path>
         </svg>
         <span>Portfolio</span>
+      </a>
+      <a routerLink="/news" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="dock-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
+          <path d="M18 14h-8"></path>
+          <path d="M15 18h-5"></path>
+          <path d="M10 6h8v4h-8V6Z"></path>
+        </svg>
+        <span>News</span>
       </a>
       <a routerLink="/framework" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="dock-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -272,8 +289,8 @@ import { ThemeService } from '../../../core/services/theme.service';
         right: 16px;
         z-index: 40;
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
         padding: 8px;
         background: var(--glass-bg);
         backdrop-filter: blur(14px);
@@ -287,7 +304,7 @@ import { ThemeService } from '../../../core/services/theme.service';
         flex-direction: column;
         align-items: center;
         gap: 3px;
-        padding: 8px 12px;
+        padding: 8px 6px;
         border-radius: var(--radius-badge);
         text-decoration: none;
         font-size: 12px;

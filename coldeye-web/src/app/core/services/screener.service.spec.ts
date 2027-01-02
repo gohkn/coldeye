@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { SNAPSHOT_STOCKS, ScreenerService } from './screener.service';
+import { APPROVED_GATES } from '../config/approved-gates';
+import { DEFAULT_CONFIG, SNAPSHOT_STOCKS, ScreenerService } from './screener.service';
 
 describe('ScreenerService', () => {
   let service: ScreenerService;
@@ -257,5 +258,21 @@ describe('ScreenerService', () => {
     expect(countA).toBe(1);
     expect(countB).toBe(1);
   });
+
+  it('keeps DEFAULT_CONFIG strictly aligned with canonical config/gates.json via APPROVED_GATES', () => {
+    expect(DEFAULT_CONFIG.min_roe).toBeCloseTo(APPROVED_GATES.pillars.roeMin / 100, 6);
+    expect(DEFAULT_CONFIG.min_revenue_cagr).toBeCloseTo(APPROVED_GATES.pillars.revCagrMin / 100, 6);
+    expect(DEFAULT_CONFIG.min_eps_cagr).toBeCloseTo(APPROVED_GATES.pillars.epsCagrMin / 100, 6);
+    expect(DEFAULT_CONFIG.min_profitable_years).toBe(APPROVED_GATES.pillars.profitableYearsMin);
+    expect(DEFAULT_CONFIG.max_debt_to_equity).toBe(APPROVED_GATES.pillars.deMax);
+    expect(DEFAULT_CONFIG.min_market_cap_myr).toBe(APPROVED_GATES.pillars.mcapMinRM);
+    expect(DEFAULT_CONFIG.max_per).toBe(APPROVED_GATES.valuation.perMax);
+    expect(DEFAULT_CONFIG.min_dividend_yield).toBeCloseTo(APPROVED_GATES.valuation.yieldMin / 100, 6);
+    expect(DEFAULT_CONFIG.max_dividend_yield).toBeCloseTo(APPROVED_GATES.valuation.yieldMax / 100, 6);
+    expect(DEFAULT_CONFIG.min_payout_ratio).toBeCloseTo(APPROVED_GATES.valuation.payoutMin / 100, 6);
+    expect(DEFAULT_CONFIG.max_payout_ratio).toBeCloseTo(APPROVED_GATES.valuation.payoutMax / 100, 6);
+    expect(DEFAULT_CONFIG.max_price_to_nta).toBe(APPROVED_GATES.valuation.pntaMax);
+  });
 });
+
 

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { APPROVED_GATES } from '../config/approved-gates';
 import {
   ColdEyeQuote,
   PricePoint,
@@ -13,19 +14,19 @@ import {
 } from '../models/screener.models';
 
 export const DEFAULT_CONFIG: ScreenerConfig = {
-  min_roe: 0.1,
-  min_revenue_cagr: 0.03,
-  min_eps_cagr: 0.05,
-  min_profitable_years: 4,
-  max_debt_to_equity: 1.0,
+  min_roe: APPROVED_GATES.pillars.roeMin / 100,
+  min_revenue_cagr: APPROVED_GATES.pillars.revCagrMin / 100,
+  min_eps_cagr: APPROVED_GATES.pillars.epsCagrMin / 100,
+  min_profitable_years: APPROVED_GATES.pillars.profitableYearsMin,
+  max_debt_to_equity: APPROVED_GATES.pillars.deMax,
   min_free_cash_flow: 0.0,
-  min_market_cap_myr: 1_000_000_000,
-  max_per: 15.0,
-  min_dividend_yield: 0.04,
-  max_dividend_yield: 0.15,
-  min_payout_ratio: 0.4,
-  max_payout_ratio: 0.8,
-  max_price_to_nta: 2.5,
+  min_market_cap_myr: APPROVED_GATES.pillars.mcapMinRM,
+  max_per: APPROVED_GATES.valuation.perMax,
+  min_dividend_yield: APPROVED_GATES.valuation.yieldMin / 100,
+  max_dividend_yield: APPROVED_GATES.valuation.yieldMax / 100,
+  min_payout_ratio: APPROVED_GATES.valuation.payoutMin / 100,
+  max_payout_ratio: APPROVED_GATES.valuation.payoutMax / 100,
+  max_price_to_nta: APPROVED_GATES.valuation.pntaMax,
   tickers: [
     '1155.KL', '1295.KL', '1023.KL', '1066.KL', '5819.KL', '5347.KL',
     '5209.KL', '6033.KL', '5031.KL', '4863.KL', '4707.KL', '2089.KL',

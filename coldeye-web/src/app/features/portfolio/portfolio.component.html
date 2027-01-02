@@ -17,6 +17,7 @@
     </div>
 
     <div class="hero__actions">
+      <a routerLink="/news" class="btn btn--secondary">Stock News 持仓资讯</a>
       <button type="button" class="btn btn--secondary" (click)="exportBackup()">
         Export JSON 导出备份
       </button>
@@ -153,16 +154,7 @@
     </article>
   </section>
 
-  <!-- Rules & Sector Guard -->
-  <section class="portfolio-rules-grid" aria-label="Grab fund investing rules">
-    @for (r of rules; track r.zh) {
-      <article class="arch-card rule-card">
-        <strong class="rule-zh">{{ r.zh }}</strong>
-        <p class="rule-en">{{ r.en }}</p>
-      </article>
-    }
-  </section>
-
+  <!-- Sector Guard -->
   @if (portfolio.bankGuardTriggered()) {
     <div class="alert" role="status">
       <strong>Sector Concentration Guard:</strong> All 3 planned bank targets are filled/resolved — the next purchase must be a <strong>non-bank stock</strong>.
