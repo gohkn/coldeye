@@ -140,6 +140,40 @@ export class PortfolioComponent implements OnInit {
     });
   });
 
+  readonly planContractTotal = computed(() => this.portfolio.planContractTotal());
+
+  readonly planEstCostTotal = computed(() =>
+    round2(
+      this.portfolio.activePlanTargets().reduce((sum, t) => sum + this.targetEstCost(t), 0),
+    ),
+  );
+
+  readonly buyPlanSegments = computed(() => {
+    const active = this.portfolio.activePlanTargets();
+    const total = this.planContractTotal();
+    if (active.length === 0 || total <= 0) return [];
+    return active.map((t, idx) => {
+      const val = this.targetContractValue(t);
+      return {
+        code: t.code,
+        name: t.name,
+        val,
+        pct: (val / total) * 100,
+        color: ALLOC_COLORS[idx % ALLOC_COLORS.length],
+      };
+    });
+  });
+
+  readonly planShareSumPct = computed(() =>
+    this.buyPlanSegments().reduce((sum, seg) => sum + seg.pct, 0),
+  );
+
+  readonly deploymentPct = computed(() => {
+    const cap = this.portfolio.state().settings.capital;
+    if (cap === null || cap <= 0) return null;
+    return (this.portfolio.totalInvested() / cap) * 100;
+  });
+
   readonly bankAllocationPct = computed(() => {
     const hs = this.portfolio.holdings();
     const total = this.portfolio.totalMarketValue();
@@ -182,11 +216,24 @@ export class PortfolioComponent implements OnInit {
     return this.boughtSharesByCode()[normalizeBursaCode(code)] ?? 0;
   }
 
+  targetContractValue(t: BuyTarget): number {
+    return this.portfolio.targetContractValue(t);
+  }
+
+  buyPlanSharePct(t: BuyTarget): number | null {
+    return this.portfolio.planSharePct(t);
+  }
+
   targetEstCost(t: BuyTarget): number {
     const fees = this.portfolio.computeTransactionFees(t.refPrice, t.plannedLots);
     return round2(
       t.refPrice * t.plannedLots * 100 + fees.brokerage + fees.clearingFee + fees.stampDuty,
     );
+  }
+
+  onCapitalChange(raw: number | string | null): void {
+    const n = raw === '' || raw === null ? null : Number(raw);
+    this.portfolio.setCapital(n !== null && Number.isFinite(n) ? n : null);
   }
 
   onCashBalanceChange(raw: number | string | null): void {

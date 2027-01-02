@@ -23,6 +23,24 @@ describe('PortfolioComponent', () => {
     expect(text).toContain('Public Bank');
     expect(text).toContain('RHB Bank');
     expect(text).toContain('Maybank');
+    expect(text).toContain('Not set');
+    expect(text).toContain('RM 0.00');
+    expect(text).not.toContain('4,000');
+    expect(text).not.toContain('1,271');
+    expect(text).toContain('RM 2,729.00');
+    expect(text).toContain('34.2%');
+    expect(text).toContain('27.4%');
+    expect(text).toContain('38.3%');
+    expect(text).toContain('100.0%');
+
+    const comp = fixture.componentInstance;
+    comp.onCapitalChange('2500');
+    comp.onCashBalanceChange('1000');
+    fixture.detectChanges();
+    const updatedText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(updatedText).toContain('RM 2,500.00');
+    expect(updatedText).toContain('RM 1,000.00');
+    expect(updatedText).toContain('Cash ready!');
 
     compStepAndRecord(fixture);
   });

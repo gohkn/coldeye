@@ -614,6 +614,14 @@ dialog::backdrop {
   container-type: inline-size;
 }
 
+.table-wrapper--cards .data-table tfoot th,
+.table-wrapper--cards .data-table tfoot td {
+  padding: 11px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--card-border);
+  font-size: 13px;
+}
+
 @container (width < 680px) {
   .table-wrapper--cards .data-table {
     min-inline-size: 0;
@@ -622,6 +630,7 @@ dialog::backdrop {
   .table-wrapper--cards .data-table,
   .table-wrapper--cards .data-table thead,
   .table-wrapper--cards .data-table tbody,
+  .table-wrapper--cards .data-table tfoot,
   .table-wrapper--cards .data-table tr,
   .table-wrapper--cards .data-table th,
   .table-wrapper--cards .data-table td {
@@ -632,7 +641,8 @@ dialog::backdrop {
     display: none;
   }
 
-  .table-wrapper--cards .data-table tbody tr {
+  .table-wrapper--cards .data-table tbody tr,
+  .table-wrapper--cards .data-table tfoot tr {
     margin: 12px;
     border: 1px solid var(--card-border);
     border-radius: var(--radius-control);
@@ -641,7 +651,8 @@ dialog::backdrop {
   }
 
   .table-wrapper--cards .data-table tbody th,
-  .table-wrapper--cards .data-table tbody td {
+  .table-wrapper--cards .data-table tbody td,
+  .table-wrapper--cards .data-table tfoot td {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -650,7 +661,8 @@ dialog::backdrop {
     max-width: none;
   }
 
-  .table-wrapper--cards .data-table tbody th[scope='row'] {
+  .table-wrapper--cards .data-table tbody th[scope='row'],
+  .table-wrapper--cards .data-table tfoot th[scope='row'] {
     background: var(--bg-subtle);
     justify-content: flex-start;
   }

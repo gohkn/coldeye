@@ -213,6 +213,43 @@ describe('PortfolioService (Spec §5 Acceptance Tests)', () => {
     expect(service.holdings()[0].code).toBe('1295');
     expect(service.holdings()[0].latestPrice).toBe(4.8);
     expect(service.holdings()[0].costBasisHeld).toBe(467);
+    expect(service.state().settings.capital).toBeNull();
+    expect(service.state().settings.cashBalance).toBeNull();
+  });
+
+  it('10. Defaults capital & cashBalance to null (RM0 / not set), persists user amounts, and computes RM2,729 plan shares (34.2%, 27.4%, 38.3%)', () => {
+    expect(service.state().settings.capital).toBeNull();
+    expect(service.state().settings.cashBalance).toBeNull();
+    expect(service.planContractTotal()).toBe(2729);
+
+    const targets = service.state().targets;
+    const shares = targets.map((t) => service.planSharePct(t)!);
+    expect(shares[0]).toBeCloseTo(34.225, 2); // Public Bank 934 / 2729 -> 34.2%
+    expect(shares[1]).toBeCloseTo(27.446, 2); // RHB Bank 749 / 2729 -> 27.4%
+    expect(shares[2]).toBeCloseTo(38.329, 2); // Maybank 1046 / 2729 -> 38.3%
+    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
+
+    service.setCapital(2500);
+    service.setCashBalance(800);
+    expect(service.state().settings.capital).toBe(2500);
+    expect(service.state().settings.cashBalance).toBe(800);
+
+    const savedJson = service.exportBackupJson();
+    service.clearAll();
+    expect(service.state().settings.capital).toBeNull();
+    expect(service.state().settings.cashBalance).toBeNull();
+
+    service.importBackupJson(savedJson);
+    expect(service.state().settings.capital).toBe(2500);
+    expect(service.state().settings.cashBalance).toBe(800);
+
+    service.setTargetStatus('1066', 'skipped');
+    expect(service.planContractTotal()).toBe(1980);
+    expect(service.planSharePct(service.state().targets[1])).toBeNull();
+    expect(
+      (service.planSharePct(service.state().targets[0]) ?? 0) +
+        (service.planSharePct(service.state().targets[2]) ?? 0),
+    ).toBeCloseTo(100, 6);
   });
 });
 

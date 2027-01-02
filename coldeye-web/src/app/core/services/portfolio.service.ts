@@ -92,6 +92,7 @@ export function defaultInitialState(): PortfolioState {
     targets: SEED_BUY_TARGETS.map((t) => ({ ...t })),
     settings: {
       accountType: 'cash',
+      capital: null,
       cashBalance: null,
     },
   };
@@ -267,6 +268,30 @@ export class PortfolioService {
     const boughtBankTargets = bankTargets.filter((t) => t.status === 'bought').length;
     return allBanksResolved && boughtBankTargets >= 3;
   });
+
+  readonly activePlanTargets = computed(() =>
+    this.state().targets.filter((t) => t.status !== 'skipped'),
+  );
+
+  readonly planContractTotal = computed(() =>
+    round2(
+      this.activePlanTargets().reduce(
+        (sum, t) => sum + this.targetContractValue(t),
+        0,
+      ),
+    ),
+  );
+
+  targetContractValue(t: BuyTarget): number {
+    return round2(Math.max(0, t.refPrice) * Math.max(0, t.plannedLots) * 100);
+  }
+
+  planSharePct(t: BuyTarget): number | null {
+    if (t.status === 'skipped') return null;
+    const total = this.planContractTotal();
+    if (total <= 0) return null;
+    return (this.targetContractValue(t) / total) * 100;
+  }
 
   readonly nextTarget = computed(() => {
     const pending = [...this.state().targets]
@@ -522,12 +547,22 @@ export class PortfolioService {
     });
   }
 
+  setCapital(capital: number | null): void {
+    this.updateState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        capital: capital !== null && Number.isFinite(capital) && capital >= 0 ? round2(capital) : null,
+      },
+    }));
+  }
+
   setCashBalance(cash: number | null): void {
     this.updateState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        cashBalance: cash !== null && Number.isFinite(cash) && cash >= 0 ? cash : null,
+        cashBalance: cash !== null && Number.isFinite(cash) && cash >= 0 ? round2(cash) : null,
       },
     }));
   }
@@ -630,10 +665,15 @@ export class PortfolioService {
     const acct = parsed.settings?.accountType;
     const validAcct =
       acct === 'collateralised' || acct === 'offline' || acct === 'cash_upfront' ? acct : 'cash';
+    const rawCapital = parsed.settings?.capital;
+    const validCapital =
+      rawCapital !== null && rawCapital !== undefined && Number.isFinite(Number(rawCapital)) && Number(rawCapital) >= 0
+        ? round2(Number(rawCapital))
+        : null;
     const rawCash = parsed.settings?.cashBalance;
     const validCash =
       rawCash !== null && rawCash !== undefined && Number.isFinite(Number(rawCash)) && Number(rawCash) >= 0
-        ? Number(rawCash)
+        ? round2(Number(rawCash))
         : null;
 
     const next: PortfolioState = {
@@ -643,6 +683,7 @@ export class PortfolioService {
       targets,
       settings: {
         accountType: validAcct,
+        capital: validCapital,
         cashBalance: validCash,
       },
     };
@@ -668,6 +709,16 @@ export class PortfolioService {
       const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
       if (!raw) return defaultInitialState();
       const parsed = JSON.parse(raw) as Partial<PortfolioState>;
+      const rawCapital = parsed.settings?.capital;
+      const validCapital =
+        rawCapital !== null && rawCapital !== undefined && Number.isFinite(Number(rawCapital)) && Number(rawCapital) >= 0
+          ? round2(Number(rawCapital))
+          : null;
+      const rawCash = parsed.settings?.cashBalance;
+      const validCash =
+        rawCash !== null && rawCash !== undefined && Number.isFinite(Number(rawCash)) && Number(rawCash) >= 0
+          ? round2(Number(rawCash))
+          : null;
       return {
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
         dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
@@ -678,7 +729,8 @@ export class PortfolioService {
             : SEED_BUY_TARGETS.map((t) => ({ ...t })),
         settings: {
           accountType: parsed.settings?.accountType ?? 'cash',
-          cashBalance: parsed.settings?.cashBalance ?? null,
+          capital: validCapital,
+          cashBalance: validCash,
         },
       };
     } catch {

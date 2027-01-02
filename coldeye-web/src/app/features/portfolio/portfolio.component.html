@@ -56,14 +56,37 @@
   <!-- §2.1 Summary Header -->
   <section class="kpi-grid" aria-label="Portfolio summary">
     <article class="arch-card kpi-card">
-      <span class="mono-label">Total Invested 净投入</span>
-      <strong class="kpi-value kpi-value--accent tabular">{{ fmtRm(portfolio.totalInvested()) }}</strong>
+      <span class="mono-label">Capital &amp; Invested 本金与净投入</span>
+      <strong class="kpi-value kpi-value--accent tabular">
+        {{ portfolio.state().settings.capital === null ? 'RM 0.00' : fmtRm(portfolio.state().settings.capital) }}
+        @if (portfolio.state().settings.capital === null) {
+          <span class="tech-tag">Not set 未设置</span>
+        }
+      </strong>
       <span class="kpi-note tabular">
-        Cost held: {{ fmtRm(portfolio.totalCostBasisHeld()) }}
+        Invested: {{ fmtRm(portfolio.totalInvested()) }} · Held: {{ fmtRm(portfolio.totalCostBasisHeld()) }}
+        @if (deploymentPct(); as dp) {
+          · Deployed: {{ dp.toFixed(1) }}%
+        }
         @if (portfolio.totalRealisedPl() !== 0) {
           · Realised P/L: {{ (portfolio.totalRealisedPl() > 0 ? '+' : '') + fmtRm(portfolio.totalRealisedPl()) }}
         }
       </span>
+      <div class="cash-input-row">
+        <label for="capital-input" class="val-label">Grab Capital 本金 (RM):</label>
+        <input
+          id="capital-input"
+          name="capital"
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          class="input input--sm tabular"
+          placeholder="Not set (0)"
+          [ngModel]="portfolio.state().settings.capital"
+          (ngModelChange)="onCapitalChange($event)"
+        />
+      </div>
     </article>
 
     <article class="arch-card kpi-card">
@@ -91,28 +114,38 @@
     </article>
 
     <article class="arch-card kpi-card">
-      <span class="mono-label">Next Target 下一买入目标</span>
+      <span class="mono-label">Next Target &amp; Cash 下一目标与现金</span>
       @if (portfolio.nextTarget(); as nt) {
         <strong class="kpi-value tabular">{{ nt.target.name }} ({{ nt.target.code }})</strong>
         <span class="kpi-note tabular">
           {{ nt.target.plannedLots }} lots · Est. {{ fmtRm(nt.estTotalCost) }}
-          @if (nt.shortfall !== null) {
-            · {{ nt.shortfall > 0 ? 'Need ' + fmtRm(nt.shortfall) + ' more' : 'Cash ready!' }}
+          @if (portfolio.state().settings.cashBalance === null) {
+            · Cash: RM 0.00 (Not set 未设置)
+          } @else {
+            · Cash: {{ fmtRm(portfolio.state().settings.cashBalance) }}
+            @if (nt.shortfall !== null) {
+              · {{ nt.shortfall > 0 ? 'Need ' + fmtRm(nt.shortfall) + ' more' : 'Cash ready!' }}
+            }
           }
         </span>
       } @else {
         <strong class="kpi-value">All Bank Lots Done</strong>
-        <span class="kpi-note">Next buy must be non-bank!</span>
+        <span class="kpi-note tabular">
+          Next buy must be non-bank! · Cash:
+          {{ portfolio.state().settings.cashBalance === null ? 'RM 0.00 (Not set 未设置)' : fmtRm(portfolio.state().settings.cashBalance) }}
+        </span>
       }
       <div class="cash-input-row">
         <label for="cash-balance-input" class="val-label">Grab Cash 现金 (RM):</label>
         <input
           id="cash-balance-input"
+          name="cashBalance"
           type="number"
           min="0"
-          step="10"
+          step="0.01"
+          inputmode="decimal"
           class="input input--sm tabular"
-          placeholder="e.g. 500"
+          placeholder="Not set (0)"
           [ngModel]="portfolio.state().settings.cashBalance"
           (ngModelChange)="onCashBalanceChange($event)"
         />
@@ -141,7 +174,7 @@
     <div class="table-toolbar">
       <div>
         <span id="targets-caption" class="table-toolbar__title">Buy Order Plan 买入计划 (Confirmed 2 Jan 2027)</span>
-        <span class="mono-label"> · Ref snapshot @ 2027-01-02 00:07 MYT (not live)</span>
+        <span class="mono-label tabular"> · Plan Total 总额: {{ fmtRm(planContractTotal()) }} (100% of plan) · Ref snapshot @ 2027-01-02 00:07 MYT</span>
       </div>
       <button
         type="button"
@@ -253,6 +286,8 @@
             <th scope="col">Stock</th>
             <th scope="col" class="num">Ref Price</th>
             <th scope="col" class="num">Planned (Filled)</th>
+            <th scope="col" class="num">Plan Value</th>
+            <th scope="col" class="num">Plan Share %</th>
             <th scope="col" class="num">Est. Buy Cost</th>
             <th scope="col" class="num">Ref Yield</th>
             <th scope="col">Status 状态</th>
@@ -269,6 +304,14 @@
               <td class="num tabular" data-label="Ref Price">{{ fmtRm(t.refPrice) }}</td>
               <td class="num tabular" data-label="Planned Lots">
                 {{ t.plannedLots }} lots ({{ boughtSharesFor(t.code) }}/{{ t.plannedLots * 100 }} shs)
+              </td>
+              <td class="num tabular" data-label="Plan Value">{{ fmtRm(targetContractValue(t)) }}</td>
+              <td class="num tabular" data-label="Plan Share">
+                @if (buyPlanSharePct(t); as share) {
+                  <strong>{{ share.toFixed(1) }}%</strong>
+                } @else {
+                  <span class="mono-label">Skipped</span>
+                }
               </td>
               <td class="num tabular" data-label="Est. Buy Cost">{{ fmtRm(targetEstCost(t)) }}</td>
               <td class="num tabular" data-label="Ref Yield">{{ t.refYieldPct.toFixed(2) }}%</td>
@@ -300,8 +343,45 @@
             </tr>
           }
         </tbody>
+        @if (planContractTotal() > 0) {
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="5">Active Plan Total 计划合计 ({{ portfolio.activePlanTargets().length }} items)</th>
+              <td class="num tabular" data-label="Plan Total"><strong>{{ fmtRm(planContractTotal()) }}</strong></td>
+              <td class="num tabular" data-label="Total Share"><strong>{{ planShareSumPct().toFixed(1) }}%</strong></td>
+              <td class="num tabular" data-label="Est. Cost Total"><strong>{{ fmtRm(planEstCostTotal()) }}</strong></td>
+              <td colspan="4" class="notes-cell">Share of buy-plan total {{ fmtRm(planContractTotal()) }} (excl. fees)</td>
+            </tr>
+          </tfoot>
+        }
       </table>
     </div>
+
+    @if (buyPlanSegments().length > 0) {
+      <div class="alloc-wrap">
+        <div class="alloc-bar" role="img" aria-label="Buy-plan target allocation bar">
+          @for (seg of buyPlanSegments(); track seg.code) {
+            <div
+              class="alloc-seg"
+              [style.width.%]="seg.pct"
+              [style.background]="seg.color"
+              [title]="seg.name + ' (' + seg.code + '): ' + seg.pct.toFixed(1) + '% of plan (' + fmtRm(seg.val) + ')'"
+            ></div>
+          }
+        </div>
+        <div class="legend-strip">
+          @for (seg of buyPlanSegments(); track seg.code) {
+            <span>
+              <i class="alloc-dot" [style.background]="seg.color"></i>
+              <strong>{{ seg.name }}</strong> {{ seg.pct.toFixed(1) }}% ({{ fmtRm(seg.val) }})
+            </span>
+          }
+          <span class="tabular">
+            <strong>Plan Total:</strong> {{ fmtRm(planContractTotal()) }} ({{ planShareSumPct().toFixed(0) }}%)
+          </span>
+        </div>
+      </div>
+    }
 
     <div class="legend-strip">
       <strong>Watch-only (not in buy order):</strong>

@@ -49,6 +49,7 @@ export interface WatchOnlyStock {
 
 export interface PortfolioSettings {
   accountType: StoredAccountSetting;
+  capital: number | null;
   cashBalance: number | null;
 }
 
