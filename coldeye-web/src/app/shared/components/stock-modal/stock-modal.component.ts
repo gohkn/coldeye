@@ -130,7 +130,7 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
           @if (priceStats(); as ps) {
             <section class="score-section">
               <div class="price-head">
-                <h3 class="section-heading mono-label">1-Year Price Trend (52W Range)</h3>
+                <h2 class="section-heading mono-label">1-Year Price Trend (52W Range)</h2>
                 <span class="mono-label tabular">
                   52W: RM {{ ps.low.toFixed(2) }} – RM {{ ps.high.toFixed(2) }} ·
                   Pos {{ ps.rangePosPct.toFixed(0) }}% ·
@@ -166,7 +166,7 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
           }
 
           <section class="score-section radar-section">
-            <h3 class="section-heading mono-label">Five-Star Visual Profile</h3>
+            <h2 class="section-heading mono-label">Five-Star Visual Profile</h2>
             <svg viewBox="0 0 260 210" class="radar-svg" role="img" aria-label="Five-star criteria radar chart">
               <polygon points="130,30 215,92 183,188 77,188 45,92" class="radar-ring" />
               <polygon points="130,68 176,102 158,154 102,154 84,102" class="radar-ring" />
@@ -180,7 +180,7 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
           </section>
 
           <section class="score-section">
-            <h3 class="section-heading mono-label">Five-Star Criteria (五星级标准)</h3>
+            <h2 class="section-heading mono-label">Five-Star Criteria (五星级标准)</h2>
             <ul class="criteria-list">
               <li class="criteria-item" [class.is-pass]="stock.star1_management">
                 <span class="criteria-icon">{{ stock.star1_management ? '✓' : '✗' }}</span>
@@ -231,7 +231,7 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
           </section>
 
           <section class="score-section">
-            <h3 class="section-heading mono-label">Valuation Rules (估值准则)</h3>
+            <h2 class="section-heading mono-label">Valuation Rules (估值准则)</h2>
             <div class="val-grid">
               <div class="val-box">
                 <span class="val-label">PER (本益比 ≤ 15)</span>
@@ -298,7 +298,7 @@ import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calc
 
           @if (fairValue(stock); as fv) {
             <section class="score-section">
-              <h3 class="section-heading mono-label">Cold Eye Buy-Zone Estimate (安全边际估算)</h3>
+              <h2 class="section-heading mono-label">Cold Eye Buy-Zone Estimate (安全边际估算)</h2>
               <div class="val-grid">
                 <div class="val-box">
                   <span class="val-label">Implied EPS</span>

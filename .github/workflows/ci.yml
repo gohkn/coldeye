@@ -30,7 +30,7 @@ jobs:
         run: pip install -e ".[api,dev]"
 
       - name: Lint with Ruff
-        run: ruff check coldeye tests
+        run: ruff check coldeye tests scripts
 
       - name: Run Python unit tests
         run: pytest

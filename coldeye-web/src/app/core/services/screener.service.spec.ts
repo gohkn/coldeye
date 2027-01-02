@@ -233,5 +233,29 @@ describe('ScreenerService', () => {
     expect(cleaned.raw_audit_notes?.some((n) => n.includes('Yahoo trailingPE 0.36x'))).toBe(true);
     expect(cleaned.raw_audit_notes?.some((n) => n.includes('Yahoo 79.9%'))).toBe(true);
   });
+
+  it('deduplicates concurrent ensureSnapshotLoaded calls and names 5106.KL as Axis REIT', () => {
+    expect(SNAPSHOT_STOCKS.find((s) => s.ticker === '5106.KL')?.name).toBe(
+      'Axis Real Estate Investment Trust',
+    );
+
+    let countA = 0;
+    let countB = 0;
+    service.ensureSnapshotLoaded().subscribe((rows) => {
+      countA = rows.length;
+    });
+    service.ensureSnapshotLoaded().subscribe((rows) => {
+      countB = rows.length;
+    });
+
+    const req = httpMock.expectOne('data/coldeye_snapshot.json');
+    req.flush({
+      snapshot_version: '20270102-0820',
+      stocks: [SNAPSHOT_STOCKS[0]],
+    });
+
+    expect(countA).toBe(1);
+    expect(countB).toBe(1);
+  });
 });
 

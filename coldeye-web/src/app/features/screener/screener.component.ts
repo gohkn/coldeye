@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StockMetrics } from '../../core/models/screener.models';
 import { ScreenerService } from '../../core/services/screener.service';
 import { WatchlistService } from '../../core/services/watchlist.service';
@@ -32,7 +32,7 @@ type ValuationFilter = 'all' | 'pass' | 'insufficient' | 'fail';
 @Component({
   selector: 'app-screener',
   standalone: true,
-  imports: [FormsModule, StockModalComponent, CompareModalComponent, ScreenerChartsComponent],
+  imports: [FormsModule, RouterLink, StockModalComponent, CompareModalComponent, ScreenerChartsComponent],
   templateUrl: './screener.component.html',
   styleUrl: './screener.component.scss',
 })
@@ -49,7 +49,6 @@ export class ScreenerComponent implements OnInit {
   readonly selectedStock = signal<StockMetrics | null>(null);
   readonly sortStatusText = signal<string>('');
   readonly showFullMetrics = signal<boolean>(false);
-  readonly showChangelog = signal<boolean>(false);
 
   // Filters
   readonly searchQuery = signal<string>('');
@@ -285,6 +284,7 @@ export class ScreenerComponent implements OnInit {
   }
 
   applyThresholds(): void {
+    this.autoRelaxedNotice.set(false);
     const overrides = {
       min_roe: this.minRoePct() / 100,
       max_per: this.maxPer(),
@@ -316,6 +316,7 @@ export class ScreenerComponent implements OnInit {
 
   runLiveScreen(): void {
     this.runningLive.set(true);
+    this.autoRelaxedNotice.set(false);
     this.errorMsg.set(null);
     const parsedTickers = this.customTickers()
       .split(',')

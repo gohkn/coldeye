@@ -132,23 +132,6 @@
   color: var(--ink-soft);
 }
 
-.field--toggle {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 40px;
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink);
-  cursor: pointer;
-}
-
 .table-card {
   padding: 0;
   overflow: hidden;

@@ -23,11 +23,15 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the Cold Eye navbar brand', async () => {
+  it('should render the Cold Eye navbar brand and small footer changelog link', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Cold Eye');
+    const changelogLink = compiled.querySelector('footer a[href="/changelog"]');
+    expect(changelogLink).toBeTruthy();
+    expect(changelogLink?.textContent).toContain('Changelog');
+    expect(routes.some((r) => r.path === 'changelog')).toBe(true);
   });
 });

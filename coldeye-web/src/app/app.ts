@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ScreenerService } from './core/services/screener.service';
 import { ThemeService } from './core/services/theme.service';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
@@ -7,14 +7,24 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NavbarComponent],
   template: `
     <app-navbar />
     <router-outlet />
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>Cold Eye Screener (冷眼五星级股票筛选器) · Educational use only, not investment advice.</span>
-        <span class="mono-label">不亏本 — Don't lose capital</span>
+        <div class="footer-meta">
+          <a
+            routerLink="/changelog"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            class="footer-link mono-label"
+          >
+            Changelog · 更新日志@if (screener.snapshotVersion(); as ver) { (v{{ ver }})}
+          </a>
+          <span class="mono-label">不亏本 — Don't lose capital</span>
+        </div>
       </div>
     </footer>
   `,
@@ -34,6 +44,29 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
       gap: 12px;
     }
 
+    .footer-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .footer-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 24px;
+      padding: 2px 6px;
+      color: var(--accent-deep);
+      text-decoration: underline;
+      border-radius: var(--radius-tag);
+
+      &:hover,
+      &.is-active {
+        color: var(--ink);
+        background: var(--bg-subtle);
+      }
+    }
+
     @media (max-width: 860px) {
       .site-footer {
         padding-bottom: 92px;
@@ -43,10 +76,11 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
 })
 export class App implements OnInit {
   private readonly theme = inject(ThemeService);
-  private readonly screener = inject(ScreenerService);
+  readonly screener = inject(ScreenerService);
 
   ngOnInit(): void {
     void this.theme.theme();
     this.screener.checkHealth().subscribe();
+    this.screener.ensureSnapshotLoaded().subscribe();
   }
 }

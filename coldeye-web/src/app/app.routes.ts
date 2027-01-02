@@ -20,6 +20,12 @@ export const routes: Routes = [
       import('./features/framework/framework.component').then((m) => m.FrameworkComponent),
     title: 'Cold Eye Framework & Quotes',
   },
+  {
+    path: 'changelog',
+    loadComponent: () =>
+      import('./features/changelog/changelog.component').then((m) => m.ChangelogComponent),
+    title: 'Changelog & Track Record — Cold Eye Screener',
+  },
   { path: '**', redirectTo: 'screener' },
 ];
 

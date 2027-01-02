@@ -378,17 +378,9 @@
           }
           Click row for scorecard
         </span>
-        @if (screener.snapshotChangelog().length || screener.trackRecord().length) {
-          <button
-            type="button"
-            class="chip"
-            [class.is-active]="showChangelog()"
-            [attr.aria-expanded]="showChangelog()"
-            (click)="showChangelog.set(!showChangelog())"
-          >
-            {{ showChangelog() ? 'Hide History & Track Record' : 'Changelog & Track Record' }}
-          </button>
-        }
+        <a routerLink="/changelog" class="link-btn mono-label">
+          Changelog · 更新日志 →
+        </a>
         <button
           type="button"
           class="chip"
@@ -408,34 +400,6 @@
             {{ p.label }}: <strong>{{ p.pct }}%</strong> ({{ p.count }}/{{ p.total }})
           </span>
         }
-      </div>
-    }
-
-    @if (showChangelog() && (screener.snapshotChangelog().length || screener.trackRecord().length)) {
-      <div class="legend-strip changelog-strip" aria-label="Snapshot version history and track record">
-        <div>
-          <strong>Universe Policy ({{ stocks().length }} stocks):</strong>
-          {{ screener.universePolicy() || 'Core Bursa Malaysia large & mid caps with audited annual statements (deliberate replacement for the temporary 986-ticker unfiltered test run whose unverified rows had unit/split noise).' }}
-          @for (entry of screener.snapshotChangelog(); track entry.version) {
-            <div class="changelog-row tabular">
-              <strong>v{{ entry.version }}</strong> ({{ entry.date }}): {{ entry.summary }}
-            </div>
-          }
-          @if (screener.trackRecord().length) {
-            <div class="changelog-row">
-              <strong>Winner Track Record (Baseline 2027-01-01 → Current Ref):</strong>
-              @for (tr of screener.trackRecord(); track tr.ticker) {
-                <span class="pillar-chip tabular">
-                  {{ tr.ticker.replace('.KL', '') }}:
-                  RM {{ tr.baseline_price?.toFixed(2) ?? '—' }} → RM {{ tr.current_price?.toFixed(2) ?? '—' }}
-                  @if (trackRecordReturnPct(tr.baseline_price, tr.current_price); as ret) {
-                    ({{ ret >= 0 ? '+' : '' }}{{ ret.toFixed(1) }}%)
-                  }
-                </span>
-              }
-            </div>
-          }
-        </div>
       </div>
     }
 

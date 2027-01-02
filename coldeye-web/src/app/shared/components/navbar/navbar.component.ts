@@ -26,10 +26,11 @@ import { ThemeService } from '../../../core/services/theme.service';
           </span>
         </a>
 
-        <nav class="nav-links" aria-label="Primary navigation">
+        <nav class="nav-links" aria-label="Primary">
           <a
             routerLink="/screener"
             routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
             class="nav-link"
           >
             Screener
@@ -37,6 +38,7 @@ import { ThemeService } from '../../../core/services/theme.service';
           <a
             routerLink="/portfolio"
             routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
             class="nav-link"
           >
             Portfolio 持仓
@@ -44,6 +46,7 @@ import { ThemeService } from '../../../core/services/theme.service';
           <a
             routerLink="/framework"
             routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
             class="nav-link"
           >
             Framework &amp; Quotes
@@ -81,22 +84,22 @@ import { ThemeService } from '../../../core/services/theme.service';
       </div>
     </header>
 
-    <nav class="mobile-dock" aria-label="Mobile navigation">
-      <a routerLink="/screener" routerLinkActive="is-active" class="dock-item">
+    <nav class="mobile-dock" aria-label="Mobile">
+      <a routerLink="/screener" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="dock-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M3 3v18h18"></path>
           <path d="m19 9-5 5-4-4-3 3"></path>
         </svg>
         <span>Screener</span>
       </a>
-      <a routerLink="/portfolio" routerLinkActive="is-active" class="dock-item">
+      <a routerLink="/portfolio" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="dock-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="6" width="18" height="14" rx="2"></rect>
           <path d="M16 10h2m-11-4V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"></path>
         </svg>
         <span>Portfolio</span>
       </a>
-      <a routerLink="/framework" routerLinkActive="is-active" class="dock-item">
+      <a routerLink="/framework" routerLinkActive="is-active" ariaCurrentWhenActive="page" class="dock-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>

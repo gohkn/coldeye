@@ -25,9 +25,9 @@ const STORAGE_KEY = 'coldeye_broker_account_type';
   imports: [FormsModule],
   template: `
     <section class="score-section" aria-label="Buy Cost Calculator">
-      <h3 class="section-heading mono-label">
+      <h2 class="section-heading mono-label">
         Buy Cost Calculator · 买入交易成本 (M+ Global)
-      </h3>
+      </h2>
 
       <div class="buy-calc-card">
         <div class="calc-inputs">

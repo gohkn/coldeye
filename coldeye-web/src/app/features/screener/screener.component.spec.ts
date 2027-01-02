@@ -134,5 +134,14 @@ describe('ScreenerComponent', () => {
 
     expect(comp.trackRecordReturnPct(4.67, 5.137)).toBeCloseTo(10.0, 2);
     expect(comp.trackRecordReturnPct(null, 5.0)).toBeNull();
+
+    const changelogLink = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href*="/changelog"]',
+    );
+    expect(changelogLink).toBeTruthy();
+
+    comp.autoRelaxedNotice.set(true);
+    comp.applyThresholds();
+    expect(comp.autoRelaxedNotice()).toBe(false);
   });
 });

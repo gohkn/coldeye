@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import {
   ColdEyeQuote,
   PricePoint,
@@ -290,7 +290,7 @@ export const SNAPSHOT_STOCKS: StockMetrics[] = [
   },
   {
     ticker: '5106.KL',
-    name: 'IGB Real Estate Investment Trust',
+    name: 'Axis Real Estate Investment Trust',
     sector: 'Real Estate',
     price: 2.16,
     market_cap: 7_810_000_000,
@@ -369,6 +369,7 @@ export class ScreenerService {
   readonly trackRecord = signal<TrackRecordEntry[]>([]);
   readonly knownStocks = signal<StockMetrics[]>(SNAPSHOT_STOCKS);
   private cachedSnapshotStocks: StockMetrics[] = [];
+  private snapshotInFlight$?: Observable<StockMetrics[]>;
 
   private parseStringList(raw: unknown): string[] {
     if (Array.isArray(raw)) return raw.map(String);
@@ -433,7 +434,10 @@ export class ScreenerService {
     if (this.cachedSnapshotStocks.length > 0) {
       return of(this.cachedSnapshotStocks);
     }
-    return this.http
+    if (this.snapshotInFlight$) {
+      return this.snapshotInFlight$;
+    }
+    this.snapshotInFlight$ = this.http
       .get<
         | StockMetrics[]
         | {
@@ -454,7 +458,12 @@ export class ScreenerService {
           return resolved;
         }),
         catchError(() => of(SNAPSHOT_STOCKS)),
+        finalize(() => {
+          this.snapshotInFlight$ = undefined;
+        }),
+        shareReplay(1),
       );
+    return this.snapshotInFlight$;
   }
 
   findByCode(code: string): StockMetrics | undefined {
