@@ -1,10 +1,12 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, ViewChild, inject, signal } from '@angular/core';
 import { PricePoint, StockMetrics } from '../../../core/models/screener.models';
 import { ScreenerService } from '../../../core/services/screener.service';
+import { BuyCostCalculatorComponent } from '../buy-cost-calculator/buy-cost-calculator.component';
 
 @Component({
   selector: 'app-stock-modal',
   standalone: true,
+  imports: [BuyCostCalculatorComponent],
   template: `
     <dialog
       #dialogEl
@@ -290,6 +292,12 @@ import { ScreenerService } from '../../../core/services/screener.service';
               </div>
             </section>
           }
+
+          <app-buy-cost-calculator
+            [price]="stock.price"
+            [dividendYield]="stock.dividend_yield"
+            [sector]="stock.sector"
+          />
         </div>
       }
     </dialog>
